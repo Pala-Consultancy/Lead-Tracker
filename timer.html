@@ -1540,7 +1540,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   .tm-undo{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:1000;display:flex;align-items:center;gap:16px;padding:12px 12px 12px 18px;border-radius:14px;background:#16202C;color:#fff;font:600 13.5px 'Inter',sans-serif;box-shadow:0 20px 40px -16px rgba(0,0,0,.5);animation:tmPop .25s ease-out;}
   .tm-undo[hidden]{display:none;}
   .tm-undo button{height:34px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#16202C;font:800 13px 'Inter',sans-serif;cursor:pointer;}
-  .tm-wide{content-visibility:auto;contain-intrinsic-size:auto 640px;}
+  .tm-day i,.tm-donut circle,.tm-cbar i,.tm-pbar i u,.tm-share i u,.tm-heat .hc{transition:none !important;}
   .tm-card,.kpi{contain:layout style;}
   /* the right column: numbers, then the import card */
   .tm-side{display:flex;flex-direction:column;gap:20px;min-width:0;}
@@ -2314,7 +2314,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   let dmLogs = null;
   function loadDmLogs(){ if(!wsId || !uid) return;
     db.collection('linkedinDmLogs').where('workspaceId', '==', wsId).where('createdBy', '==', uid).get()
-      .then((snap) => { dmLogs = snap.docs.map((d) => d.data()); renderResults(); }).catch(() => { dmLogs = []; renderResults(); }); }
+      .then((snap) => { dmLogs = snap.docs.map((d) => d.data()); if(shown) renderResults(); else arrived('dm'); }).catch(() => { dmLogs = []; if(shown) renderResults(); else arrived('dm'); }); }
   const ms = (v) => !v ? 0 : v.toMillis ? v.toMillis() : (typeof v === 'number' ? v : Date.parse(v) || 0);
   function renderResults(){
     if(!dmLogs){ return; }
@@ -2489,22 +2489,26 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
     const csv = '\ufeff' + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = `palatrack-time-${dayKey(new Date())}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  renderStats();
-
   // ---------- loading ----------
   function reveal(){ $('pageLoader').style.display = 'none'; const root = $('appRoot'); root.style.display = 'flex'; root.classList.add('reveal'); }
+  // the page is shown once, complete: when your sessions, settings and DM log are in (or after 2.5 s on a slow connection)
+  const got = {sessions: false, settings: false, dm: false}; let shown = false;
+  function arrived(what){ got[what] = true; if(!shown && got.sessions && got.settings && got.dm) showAll(); }
+  function showAll(){ if(shown) return; shown = true; statsQueued = false; renderStatsNow(); paintFocus(); reveal(); }
+  setTimeout(showAll, 2500);
   auth.onAuthStateChanged((user) => {
     if(!user){ location.href = 'home.html'; return; }
-    uid = user.uid; reveal();
+    uid = user.uid;
     const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 366 * 864e5);
     db.collection('timeLogs').doc(uid).collection('sessions').where('endedAt', '>=', since).orderBy('endedAt', 'desc').limit(4000).onSnapshot((snap) => {
-      sessions = snap.docs.map((d) => { const x = d.data(); return {...x, _raw: x, id: d.id, endedAt: x.endedAt && x.endedAt.toMillis ? x.endedAt.toMillis() : Date.now()}; }); renderStats();
-    }, (e) => showToast('Couldn’t load your sessions: ' + (e.code || e.message), true));
+      sessions = snap.docs.map((d) => { const x = d.data(); return {...x, _raw: x, id: d.id, endedAt: x.endedAt && x.endedAt.toMillis ? x.endedAt.toMillis() : Date.now()}; });
+      if(shown) renderStats(); else arrived('sessions');
+    }, (e) => { arrived('sessions'); showToast('Couldn’t load your sessions: ' + (e.code || e.message), true); });
     setRef().onSnapshot((d) => { const x = d.exists ? d.data() : {};
       settings = {categories: x.categories || {}, plan: x.plan || [], focus: Object.assign({on: false, sites: DEFAULT_SITES.slice()}, x.focus || {})};
-      renderStats(); paintFocus(); }, () => {});
+      if(shown){ renderStats(); paintFocus(); } else arrived('settings'); }, () => arrived('settings'));
     db.doc(`userDirectory/${uid}`).get().then((doc) => {
-      wsId = doc.exists ? doc.data().workspaceId : null; if(!wsId) return;
+      wsId = doc.exists ? doc.data().workspaceId : null; if(!wsId){ dmLogs = []; arrived('dm'); return; }
       loadDmLogs();
       const base = db.collection('tasks').where('workspaceId', '==', wsId);
       Promise.all([base.where('createdBy', '==', uid).get(), base.where('assignees', 'array-contains', uid).get()]).then(([a, b]) => {
