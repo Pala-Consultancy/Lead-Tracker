@@ -1804,7 +1804,8 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   let weekOff = 0, period = 'week', actFilter = '', query = '';
   const mondayOf = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   const actName = (s) => (s.label || s.taskTitle || 'Focus session').trim();
-  const actKey = (s) => actName(s).toLowerCase();
+  // "AI video PalaTrack" and "AI video for PalaTrack" are one activity: small words and punctuation don't count
+  const actKey = (s) => actName(s).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w && !/^(for|the|a|an|and|of|to|on|in|with|voor|de|het|een|en|van|op|aan|met)$/.test(w)).join(' ') || actName(s).toLowerCase();
   function periodRange(p){
     const now = new Date(), start = new Date(now); start.setHours(0, 0, 0, 0);
     if(p === 'week') return [mondayOf(now).getTime(), Infinity];
@@ -1881,7 +1882,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   }
   // ---------- bringing in earlier tracking (Excel, CSV, Word, text) ----------
   const loadScript = (src) => new Promise((res, rej) => { if(document.querySelector(`script[src="${src}"]`)) return res(); const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('Couldn’t load the file reader')); document.head.appendChild(sc); });
-  const ROLE = {date: 'Date', start: 'Start time', end: 'End time', dur: 'Duration', act: 'Activity', note: 'What you did', skip: 'Ignore'};
+  const ROLE = {date: 'Date', start: 'Start time', end: 'End time', dur: 'Duration', act: 'Activity', note: 'What you did', brk: 'Break (not counted)', skip: 'Ignore'};
   let imp = null;   // {rows:[[...]], head:[...], roles:[...], fname}
   async function readRows(file){
     const name = file.name.toLowerCase();
@@ -1896,14 +1897,23 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
       await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
       const html = (await mammoth.convertToHtml({arrayBuffer: await file.arrayBuffer()})).value, doc = new DOMParser().parseFromString(html, 'text/html');
       const tables = [...doc.querySelectorAll('table')].map((t) => [...t.querySelectorAll('tr')].map((tr) => [...tr.querySelectorAll('td,th')].map((c) => c.textContent.trim())));
-      if(tables.length) return tables.sort((a, b) => b.length - a.length)[0];
+      if(tables.length && tables.sort((a, b) => b.length - a.length)[0].length >= 2) return tables[0];
       return textRows([...doc.querySelectorAll('p,li')].map((p) => p.textContent).join('\n'));
     }
     return textRows(await file.text());
   }
   // a CSV or text file: split on the separator it uses most (tab, semicolon, comma), or on spaces around times and durations
+  const DUR_LINE = /^(\d+(?:[.,]\d+)?\s*(?:minutes?|minuten|mins?|m|hours?|hrs?|h|uur|uren|u)\b|\d{1,2}:\d{2})\s*(break|pause|pauze)?\s*[:\-–—]\s*(.+)$/i;
   function textRows(txt){
     const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean); if(!lines.length) return [];
+    // a time log written as lines: "15 minutes: DM outreach", "1 hour break: Lunch", "AI video - changing the text"
+    if(lines.filter((l) => DUR_LINE.test(l)).length >= Math.max(2, lines.length * .5)){
+      return [['Date', 'Duration', 'Activity', 'What you did', 'Break']].concat(lines.filter((l) => DUR_LINE.test(l)).map((l) => {
+        const m = l.match(DUR_LINE), rest = m[3].trim(), sp = rest.split(/\s+[-–—]\s+/);
+        const isBreak = !!m[2] || /^(break|pause|pauze|lunch|lunchpauze)\b/i.test(rest);
+        return ['', m[1], sp[0].trim(), sp.slice(1).join(' - ').trim(), isBreak ? 'yes' : ''];
+      }));
+    }
     const sep = ['\t', ';', ',', '|'].map((c) => [c, lines.slice(0, 20).reduce((n, l) => n + (l.split(c).length - 1), 0)]).sort((a, b) => b[1] - a[1])[0];
     if(sep[1] >= lines.slice(0, 20).length) return lines.map((l) => splitCsv(l, sep[0]));
     // free text: "24-11-2026 09:00-10:30 DM outreach: sent 20 messages"
@@ -1918,7 +1928,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
       const t = String(h || '').toLowerCase();
       const tests = [['date', /^(date|datum|day|dag)\b|date|datum/], ['start', /start|begin|from|van\b|starttijd/], ['end', /\bend|eind|einde|till|until|tot\b|stop/],
         ['dur', /duration|duur|minutes|minuten|\bmin\b|hours|uren|\buur\b|time spent|tijd|hrs|total|totaal/], ['act', /activity|activiteit|task|taak|project|what|wat|category|categorie|client|klant|label|onderwerp|subject/],
-        ['note', /note|notes|notitie|description|omschrijving|beschrijving|did|gedaan|comment|opmerking|details/]];
+        ['note', /note|notes|notitie|description|omschrijving|beschrijving|did|gedaan|comment|opmerking|details/], ['brk', /^break$|^pauze$/]];
       for(const [r, re] of tests){ if(!used.has(r) && re.test(t)){ used.add(r); return r; } }
       return 'skip'; };
     return head.map(pick);
@@ -1950,13 +1960,18 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   }
   function buildSessions(){
     const out = [], roles = imp.roles, H = imp.head, idx = (r) => roles.indexOf(r);
+    const fallbackDay = imp.day ? parseDate(imp.day) : null; let cursor = {}, startAt = parseTime(imp.startAt || '09:00') || 540;
     imp.rows.forEach((row) => {
-      const d = idx('date') >= 0 ? parseDate(row[idx('date')]) : null; if(!d) return;
+      const d = (idx('date') >= 0 ? parseDate(row[idx('date')]) : null) || fallbackDay; if(!d) return;
       const st = idx('start') >= 0 ? parseTime(row[idx('start')]) : null, en = idx('end') >= 0 ? parseTime(row[idx('end')]) : null;
       let min = idx('dur') >= 0 ? parseDur(row[idx('dur')], H[idx('dur')]) : null;
       if((min == null || !min) && st != null && en != null) min = (en - st + 1440) % 1440;
       if(!min || min <= 0 || min > 1440) return;
-      const endMin = en != null ? en : (st != null ? st + min : 17 * 60), end = new Date(d); end.setMinutes(endMin);
+      const dk = dayKey(d); if(cursor[dk] == null) cursor[dk] = startAt;          // no times: one after the other from your start time
+      const isBreak = idx('brk') >= 0 && /^(yes|ja|x|true|1)$/i.test(String(row[idx('brk')] || '').trim());
+      const endMin = en != null ? en : (st != null ? st + min : cursor[dk] + min); cursor[dk] = endMin;
+      if(isBreak) return;                                                           // a break: time passes, but it isn't work
+      const end = new Date(d); end.setMinutes(endMin);
       const act = idx('act') >= 0 ? String(row[idx('act')] || '').trim() : '', note = idx('note') >= 0 ? String(row[idx('note')] || '').trim() : '';
       out.push({label: act.slice(0, 120) || 'Imported session', note: note.slice(0, 2000), seconds: min * 60, end});
     });
@@ -1968,11 +1983,16 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
     const opts = (cur) => Object.entries(ROLE).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${v}</option>`).join('');
     const fmtD = (d) => d.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
     box.hidden = false;
-    box.innerHTML = `<div class="tm-imp-sum${list.length ? '' : ' warn'}"><span>${list.length ? `<b>${list.length}</b> sessions found, ${dur(total)} in total${list.length ? ` (${fmtD(list.reduce((a, x) => x.end < a ? x.end : a, list[0].end))} – ${fmtD(list.reduce((a, x) => x.end > a ? x.end : a, list[0].end))})` : ''}` : 'No sessions recognized yet. Check what each column is below.'}</span><small>${esc(imp.fname)}</small></div>
-      ${bad > 0 && list.length ? `<p style="margin:0 0 10px;font-size:12.5px;color:var(--slate-light)">${bad} ${bad === 1 ? 'row was' : 'rows were'} skipped (no date or no time).</p>` : ''}
+    const noDates = !imp.roles.includes('date') || imp.rows.every((r) => !parseDate(r[imp.roles.indexOf('date')]));
+    const noTimes = !imp.roles.includes('start') && !imp.roles.includes('end');
+    const dayBox = noDates || noTimes ? `<div class="tm-map" style="grid-template-columns:1fr 1fr">${noDates ? `<label><span>These sessions are from</span><input type="date" id="tmImpDay" value="${esc(imp.day || dayKey(new Date()))}" style="height:32px;border:1px solid var(--border);border-radius:8px;padding:0 8px;font:600 12.5px Inter,sans-serif"></label>` : ''}${noTimes ? `<label><span>You started at</span><input type="time" id="tmImpStart" value="${esc(imp.startAt || '09:00')}" style="height:32px;border:1px solid var(--border);border-radius:8px;padding:0 8px;font:600 12.5px Inter,sans-serif"></label>` : ''}</div>` : '';
+    const breaks = imp.roles.includes('brk') ? imp.rows.filter((r) => /^(yes|ja|x|true|1)$/i.test(String(r[imp.roles.indexOf('brk')] || '').trim())).length : 0;
+    box.innerHTML = dayBox + `<div class="tm-imp-sum${list.length ? '' : ' warn'}"><span>${list.length ? `<b>${list.length}</b> sessions found, ${dur(total)} in total${list.length ? ` (${fmtD(list.reduce((a, x) => x.end < a ? x.end : a, list[0].end))} – ${fmtD(list.reduce((a, x) => x.end > a ? x.end : a, list[0].end))})` : ''}` : 'No sessions recognized yet. Check what each column is below.'}</span><small>${esc(imp.fname)}</small></div>
+      ${breaks ? `<p style="margin:0 0 10px;font-size:12.5px;color:var(--slate-light)">${breaks} ${breaks === 1 ? 'break' : 'breaks'} left out of your work time.</p>` : ''}
+      ${bad - breaks > 0 && list.length ? `<p style="margin:0 0 10px;font-size:12.5px;color:var(--slate-light)">${bad - breaks} ${bad - breaks === 1 ? 'row was' : 'rows were'} skipped (no date or no time).</p>` : ''}
       <p style="margin:0 0 8px;font:700 12px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--slate-light)">What each column is</p>
       <div class="tm-map">${imp.head.map((h, i) => `<label><span title="${esc(h)}">${esc(h || 'Column ' + (i + 1))}</span><select data-col="${i}">${opts(imp.roles[i])}</select></label>`).join('')}</div>
-      ${list.length ? `<table class="tm-prev"><thead><tr><th>Date</th><th>Time</th><th>Activity</th><th>What you did</th></tr></thead><tbody>${list.slice(0, 6).map((x) => `<tr><td>${fmtD(x.end)}</td><td>${dur(x.seconds)}</td><td>${esc(x.label)}</td><td>${esc(x.note) || '–'}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${list.length ? `<table class="tm-prev"><thead><tr><th>Date</th><th>When</th><th>Time</th><th>Activity</th><th>What you did</th></tr></thead><tbody>${list.slice(0, 8).map((x) => `<tr><td>${fmtD(x.end)}</td><td>${new Date(x.end - x.seconds * 1000).toTimeString().slice(0, 5)}–${x.end.toTimeString().slice(0, 5)}</td><td>${dur(x.seconds)}</td><td>${esc(x.label)}</td><td>${esc(x.note) || '–'}</td></tr>`).join('')}</tbody></table>` : ''}
       <div class="tm-imp-btns"><button type="button" class="tm-save" id="tmImpGo" ${list.length ? '' : 'disabled style="opacity:.5"'}>Import ${list.length || ''} ${list.length === 1 ? 'session' : 'sessions'}</button><button type="button" class="tm-sec" id="tmImpX">Cancel</button></div>`;
   }
   async function handleFile(file){
@@ -1991,7 +2011,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
       const data = rows.slice(hi + 1).map((r) => { const x = r.slice(); while(x.length < width) x.push(''); return x; });
       let roles = guessRoles(head);
       if(!roles.includes('date')){ const ci = head.findIndex((_, i) => data.slice(0, 10).filter((r) => parseDate(r[i])).length >= Math.min(3, data.length)); if(ci >= 0) roles[ci] = 'date'; }   // no heading said "date": find the column with dates
-      imp = {rows: data, head, roles, fname: file.name}; renderImport();
+      imp = {rows: data, head, roles, fname: file.name, day: dayKey(new Date()), startAt: '09:00'}; renderImport();
     }catch(e){ showToast('Couldn’t read that file: ' + (e.message || e), true); }
     finally{ $('tmDrop').querySelector('b').textContent = 'Drop a file here, or click to choose'; $('tmFile').value = ''; }
   }
@@ -2000,7 +2020,10 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   $('tmDrop').addEventListener('dragleave', () => $('tmDrop').classList.remove('over'));
   $('tmDrop').addEventListener('drop', (e) => { e.preventDefault(); $('tmDrop').classList.remove('over'); handleFile(e.dataTransfer.files[0]); });
   $('tmDrop').addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('tmFile').click(); } });
-  $('tmImpStep').addEventListener('change', (e) => { const sel = e.target.closest('select[data-col]'); if(!sel) return; const i = +sel.dataset.col, r = sel.value;
+  $('tmImpStep').addEventListener('change', (e) => {
+    if(e.target.id === 'tmImpDay'){ imp.day = e.target.value; renderImport(); return; }
+    if(e.target.id === 'tmImpStart'){ imp.startAt = e.target.value; renderImport(); return; }
+    const sel = e.target.closest('select[data-col]'); if(!sel) return; const i = +sel.dataset.col, r = sel.value;
     if(r !== 'skip') imp.roles = imp.roles.map((x, j) => (x === r && j !== i ? 'skip' : x)); imp.roles[i] = r; renderImport(); });
   $('tmImpStep').addEventListener('click', async (e) => {
     if(e.target.id === 'tmImpX'){ imp = null; renderImport(); return; }
