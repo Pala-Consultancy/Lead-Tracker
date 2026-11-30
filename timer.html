@@ -720,6 +720,29 @@
   .tm-val-set b{font:700 13.5px 'Inter',sans-serif;color:var(--ink);}
   .tm-val-set input{width:84px;border:0;background:none;font:700 14px 'Inter',sans-serif;color:var(--ink);outline:none;}
   .tm-rc.neg b{color:#BE123C;} .tm-rc.pos b{color:#047857;}
+  /* interactive bits */
+  .tm-ring svg{touch-action:none;}
+  .tm-ring .knob{fill:#fff;stroke:#6D3BDB;stroke-width:3;cursor:grab;filter:none;transition:r .15s;}
+  .tm-ring .knob:hover{r:11;} .tm-ring.dragging .knob{cursor:grabbing;r:12;}
+  .tm-ring.dragging{cursor:grabbing;} .tm-ring.running .knob{display:none;}
+  .tm-digits{cursor:ns-resize;user-select:none;}
+  .tm-tip{position:fixed;z-index:1200;pointer-events:none;max-width:260px;padding:8px 11px;border-radius:10px;background:#16202C;color:#fff;font:600 12.5px/1.45 'Inter',sans-serif;box-shadow:0 12px 28px -12px rgba(0,0,0,.45);transform:translate(-50%,calc(-100% - 12px));white-space:nowrap;}
+  .tm-tip b{color:#C4B5FD;} .tm-tip small{display:block;font-weight:500;color:#A8B0C2;}
+  .tm-tip[hidden]{display:none;}
+  .tm-day{cursor:pointer;} .tm-day:hover i{filter:brightness(1.08);} .tm-day.sel i{outline:2.5px solid #16202C;outline-offset:2px;}
+  .tm-heat .hc{cursor:pointer;} .tm-heat .hc.sel{outline:2px solid #16202C;outline-offset:1px;}
+  .tm-donut circle[data-k]{transition:stroke-width .18s ease,opacity .18s ease !important;}
+  .tm-donut circle.hot{stroke-width:34;} .tm-donut.hov circle[data-k]:not(.hot){opacity:.35;}
+  .tm-tbl tbody tr.hot{background:var(--panel-alt);}
+  .kpi .spark{cursor:crosshair;} .kpi .spark .hv{pointer-events:none;}
+  .tm-whatif{grid-column:1 / -1;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:12px;border-top:1px dashed #F6C9BE;font:600 13px 'Inter',sans-serif;color:#7A4B4B;}
+  .tm-whatif input[type=range]{flex:1;min-width:160px;accent-color:#E11D48;}
+  .tm-whatif b{color:#047857;font-family:'Inter Tight','Inter',sans-serif;font-size:16px;}
+  .tm-keys{display:flex;flex-direction:column;gap:9px;font:600 13.5px 'Inter',sans-serif;color:var(--ink);}
+  .tm-keys span{display:flex;align-items:center;gap:8px;}
+  .tm-keys kbd{min-width:22px;padding:3px 7px;border-radius:7px;border:1px solid #DCE1EB;border-bottom-width:2px;background:#F8F9FC;font:700 12px 'Inter',sans-serif;text-align:center;color:var(--ink);}
+  .tm-pbar small b{cursor:pointer;border-bottom:1px dashed #A89CF0;} .tm-pbar small b:hover{color:#4B32C8;}
+  .tm-pbar small input{width:58px;height:24px;border:1px solid #A89CF0;border-radius:6px;padding:0 6px;font:700 12px 'Inter',sans-serif;}
   /* the calculator button */
   .tm-calc-btn{align-self:flex-end;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:11px;border:1px solid #D9D0FA;background:linear-gradient(180deg,#FFFFFF,#F6F3FF);font:700 13px 'Inter',sans-serif;color:#4B32C8;cursor:pointer;transition:all .15s;}
   .tm-calc-btn:hover{border-color:#A898F0;transform:translateY(-1px);}
@@ -901,7 +924,7 @@
       <div class="tm-ring">
         <svg viewBox="-4 -4 228 228" aria-hidden="true">
           <defs><linearGradient id="tmGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B6BEA"/><stop offset=".55" stop-color="#6D3BDB"/><stop offset="1" stop-color="#B23AD8"/></linearGradient></defs>
-          <g id="tmTicks"></g><circle class="trk" cx="110" cy="110" r="96"/><circle class="bar" id="tmBar" cx="110" cy="110" r="96"/>
+          <g id="tmTicks"></g><circle class="trk" cx="110" cy="110" r="96"/><circle class="bar" id="tmBar" cx="110" cy="110" r="96"/><circle class="knob" id="tmKnob" cx="206" cy="110" r="9"/>
         </svg>
         <div class="tm-center" id="tmCenter">
           <div class="tm-digits" id="tmDigits">25:00</div>
@@ -922,7 +945,7 @@
         <button type="button" class="tm-go" id="tmGo" aria-label="Start"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
         <button type="button" class="tm-sec" id="tmFinish">Finish</button>
       </div>
-      <div class="tm-hint" id="tmHint">Space to start or pause</div>
+      <div class="tm-hint" id="tmHint">Drag the ring or scroll on the time to set it · Space to start · <button type="button" class="tm-link" id="tmKeysBtn">? Shortcuts</button></div>
       <div class="tm-focus">
         <label class="tm-switch" title="Focus mode"><input type="checkbox" id="tmFocusOn"><i></i></label>
         <div class="tm-focus-t"><b>Focus mode</b><span id="tmFocusMsg">Pause distracting sites while the timer runs</span></div>
@@ -1029,7 +1052,7 @@
   <section class="tm-card tm-wide" aria-label="Your activity">
     <div class="tm-sec-head">
       <div><span class="tm-eyebrow">Log</span><h2>Your activity</h2><p id="tmCount">Everything you worked on, day by day. Click a session to change it.</p></div>
-      <div class="tm-tools"><input id="tmSearch" type="search" placeholder="Search your activity…"><span class="tm-filter" id="tmFilter" hidden></span><button type="button" class="tm-sec" id="tmExport">Export</button><button type="button" class="tm-sec tm-danger" id="tmDelAll">Delete all</button></div>
+      <div class="tm-tools"><input id="tmSearch" type="search" placeholder="Search your activity…"><span class="tm-filter" id="tmFilter" hidden></span><span class="tm-filter" id="tmFilter2" hidden></span><button type="button" class="tm-sec" id="tmExport">Export</button><button type="button" class="tm-sec tm-danger" id="tmDelAll">Delete all</button></div>
     </div>
     <div class="tm-list" id="tmList"><div class="tm-empty">Your sessions will show up here.</div></div>
   </section>
@@ -1047,6 +1070,19 @@
     <textarea class="tm-did" id="tmDidAlarm" placeholder="For example: wrote 3 posts and scheduled them for next week"></textarea>
     <button type="button" class="tm-stop" id="tmStop">Stop</button>
     <button type="button" class="tm-snooze" id="tmSnooze">+5 minutes</button>
+  </div>
+</div>
+
+<div class="tm-tip" id="tmTip" hidden></div>
+<div class="tm-alarm" id="tmKeys" hidden role="dialog" aria-labelledby="tmKeysTitle">
+  <div class="tm-abox" style="text-align:left;width:min(400px,100%)">
+    <h2 id="tmKeysTitle" style="text-align:center;font-size:22px;margin-bottom:14px">Keyboard shortcuts</h2>
+    <div class="tm-keys">
+      <span><kbd>Space</kbd>Start or pause</span><span><kbd>R</kbd>Reset</span><span><kbd>F</kbd>Finish and save</span>
+      <span><kbd>1</kbd>–<kbd>6</kbd>5, 15, 25, 45, 60 or 90 minutes</span><span><kbd>↑</kbd> <kbd>↓</kbd>One minute more or less</span>
+      <span><kbd>S</kbd>Switch timer / stopwatch</span><span><kbd>/</kbd>Search your activity</span><span><kbd>?</kbd>Show this list</span>
+    </div>
+    <button type="button" class="tm-save" id="tmKeysClose" style="margin-top:16px">Got it</button>
   </div>
 </div>
 
@@ -1180,8 +1216,10 @@
     const bar = $('tmBar'); if(last.dash !== C){ bar.style.strokeDasharray = C; last.dash = C; }
     const isT = st.mode === 'timer', run = running();
     let digits, frac, sub;
-    if(isT){ const l = leftNow(); digits = fmt(l); frac = st.total ? Math.ceil(l) / st.total : 0; sub = run ? 'Focus' : (l < st.total ? 'Paused' : 'Ready'); }
-    else { const ms = swNow(); digits = fmt(ms / 1000); frac = (Math.floor(ms / 1000) % 3600) / 3600; sub = run ? 'Tracking' : (ms ? 'Paused' : 'Ready'); }
+    if(isT){ const l = leftNow(), ready = !run && l >= st.total; digits = fmt(l); frac = ready ? ((st.total % 3600) || 3600) / 3600 : (st.total ? Math.ceil(l) / st.total : 0); sub = run ? 'Focus' : (l < st.total ? 'Paused' : 'Ready');
+      if(ready){ const a = frac * 2 * Math.PI, kx = (110 + 96 * Math.cos(a)).toFixed(1), ky = (110 + 96 * Math.sin(a)).toFixed(1); if(last.knob !== kx + ky){ last.knob = kx + ky; $('tmKnob').setAttribute('cx', kx); $('tmKnob').setAttribute('cy', ky); } }
+      const showKnob = ready; if(last.showKnob !== showKnob){ last.showKnob = showKnob; $('tmKnob').style.display = showKnob ? '' : 'none'; } }
+    else { const ms = swNow(); digits = fmt(ms / 1000); frac = (Math.floor(ms / 1000) % 3600) / 3600; sub = run ? 'Tracking' : (ms ? 'Paused' : 'Ready'); if(last.showKnob !== false){ last.showKnob = false; $('tmKnob').style.display = 'none'; } }
     setText('tmDigits', digits); setText('tmSub', sub);
     const off = (C * (1 - frac)).toFixed(1); if(last.off !== off){ last.off = off; bar.style.strokeDashoffset = off; }
     const title = run ? `${digits} · ${st.label || (isT ? 'Timer' : 'Stopwatch')} · PalaTrack` : 'PALATRACK - Timer';
@@ -1288,7 +1326,17 @@
     if(!$('tmEdit').hidden){ if(e.key === 'Escape') closeEdit(); return; }
     if(!$('tmAlarm').hidden && (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA'))){ e.preventDefault(); stopAlarm(); return; }
     if(!$('tmAlarm').hidden) return;
-    if(e.code === 'Space' && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)){ e.preventDefault(); startPause(); }
+    if(!$('tmKeys').hidden){ if(e.key === 'Escape' || e.key === 'Enter' || e.key === '?') $('tmKeys').hidden = true; return; }
+    if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if(e.code === 'Space' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); startPause(); return; }
+    const k = e.key.toLowerCase();
+    if(k === 'r'){ reset(); return; }
+    if(k === 'f'){ if(!$('tmFinish').disabled) finish(); return; }
+    if(k === 's'){ const b = document.querySelector(`.tm-modes [data-mode="${st.mode === 'timer' ? 'sw' : 'timer'}"]`); if(b) b.click(); return; }
+    if(k === '/'){ e.preventDefault(); $('tmSearch').focus(); return; }
+    if(k === '?'){ $('tmKeys').hidden = false; return; }
+    if(k === 'arrowup' || k === 'arrowdown'){ if(st.mode === 'timer' && !running()){ e.preventDefault(); setMinutes(st.total / 60 + (k === 'arrowup' ? 1 : -1)); } return; }
+    const n = '123456'.indexOf(k); if(n >= 0 && st.mode === 'timer' && !running()){ setMinutes([5, 15, 25, 45, 60, 90][n]); }
   });
   $('tmLabel').value = st.label || '';
   if(st.mode === 'timer' && st.endAt && Date.now() >= st.endAt){ setTimeout(done, 300); }   // it ran out while the page was closed
@@ -1332,7 +1380,8 @@
     const max = Math.max(1, ...days.map((d) => byDay[dayKey(d)] || 0));
     const avgV = activeDays ? week / activeDays : 0;
     $('tmWeek').innerHTML = days.map((d) => { const v = byDay[dayKey(d)] || 0, h = v ? Math.max(6, Math.round(v / max * 100)) : 4, fut = d > today && dayKey(d) !== dayKey(today);
-      return `<div class="tm-day${dayKey(d) === dayKey(today) ? ' today' : ''}" style="${fut ? 'opacity:.45' : ''}" title="${d.toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'})}: ${dur(v)}"><i class="${v ? '' : 'zero'}" style="height:${h}%">${v ? `<em>${dur(v)}</em>` : ''}</i><small>${d.toLocaleDateString(undefined, {weekday: 'short'})}</small></div>`; }).join('') + (avgV ? `<div class="tm-avg" style="bottom:calc(${(avgV / max * 100 * .82).toFixed(1)}% + 20px)"><span>avg ${dur(avgV)}</span></div>` : '');
+      const tipT = `<b>${dur(v)}</b><small>${d.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'short'})}${v ? ' · click to see the sessions' : ''}</small>`;
+      return `<div class="tm-day${dayKey(d) === dayKey(today) ? ' today' : ''}${dayFilter === dayKey(d) ? ' sel' : ''}" data-day="${dayKey(d)}" style="${fut ? 'opacity:.45' : ''}" data-tip="${esc(tipT)}"><i class="${v ? '' : 'zero'}" style="height:${h}%">${v ? `<em>${dur(v)}</em>` : ''}</i><small>${d.toLocaleDateString(undefined, {weekday: 'short'})}</small></div>`; }).join('') + (avgV ? `<div class="tm-avg" style="bottom:calc(${(avgV / max * 100 * .82).toFixed(1)}% + 20px)"><span>avg ${dur(avgV)}</span></div>` : '');
     // best day and best hour of the last 30 days
     const cut = dayKey(Date.now() - 30 * 864e5), best = Object.entries(byDay).filter(([k]) => k >= cut).sort((x, y) => y[1] - x[1])[0], hours = {};
     sessions.filter((s) => s.endedAt >= Date.now() - 30 * 864e5).forEach((s) => { const h = new Date(s.endedAt - (s.seconds || 0) * 500).getHours(); hours[h] = (hours[h] || 0) + (s.seconds || 0); });
@@ -1353,13 +1402,13 @@
     list.forEach((s) => { const k = actKey(s), g = groups.get(k) || {name: actName(s), sec: 0, n: 0, last: 0}; g.sec += s.seconds || 0; g.n++; g.last = Math.max(g.last, s.endedAt); groups.set(k, g); });
     const rows = [...groups.entries()].sort((a, b) => b[1].sec - a[1].sec);
     const colorOf = new Map(rows.map(([k], i) => [k, COLORS[i % COLORS.length]]));
-    $('tmBdTotal').textContent = dur(total); $('tmBdSessions').textContent = list.length + (list.length === 1 ? ' session' : ' sessions');
+    $('tmBdTotal').textContent = $('tmBdTotal').dataset.t = dur(total); $('tmBdSessions').textContent = $('tmBdSessions').dataset.t = list.length + (list.length === 1 ? ' session' : ' sessions');
     $('tmBdSub').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'activity' : 'activities'}, by share of your focus time.` : 'Your activities, by share of your focus time.';
     // the ring
     const R = 80, C2 = 2 * Math.PI * R; let off = 0;
     $('tmDonut').innerHTML = `<circle cx="100" cy="100" r="${R}" style="stroke:#EEF1F8"></circle>` + (total ? rows.map(([k, g]) => {
       const len = g.sec / total * C2, gap = rows.length > 1 ? Math.min(3, len * .2) : 0;
-      const c = `<circle data-k="${esc(k)}" cx="100" cy="100" r="${R}" style="stroke:${colorOf.get(k)};stroke-dasharray:${Math.max(0, len - gap)} ${C2};stroke-dashoffset:${-off}${actFilter && actFilter !== k ? ';opacity:.25' : ''}"><title>${esc(g.name)}: ${Math.round(g.sec / total * 100)}%</title></circle>`;
+      const c = `<circle data-k="${esc(k)}" cx="100" cy="100" r="${R}" style="stroke:${colorOf.get(k)};stroke-dasharray:${Math.max(0, len - gap)} ${C2};stroke-dashoffset:${-off}${actFilter && actFilter !== k ? ';opacity:.25' : ''}"></circle>`;
       off += len; return c; }).join('') : '');
     // the table
     const fmtLast = (t) => { const d = new Date(t); return dayKey(d) === dayKey(new Date()) ? d.toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'}) : d.toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'}); };
@@ -1375,10 +1424,11 @@
   // ---- your activity, day by day ----
   function renderLog(){
     const q = query.toLowerCase(), today = new Date(), yest = new Date(); yest.setDate(yest.getDate() - 1);
-    const list = sessions.filter((s) => (!actFilter || actKey(s) === actFilter) && (!q || (actName(s) + ' ' + (s.note || '')).toLowerCase().includes(q)));
+    const list = sessions.filter((s) => (!actFilter || actKey(s) === actFilter) && (!dayFilter || dayKey(s.endedAt) === dayFilter) && inSlot(s) && (!q || (actName(s) + ' ' + (s.note || '')).toLowerCase().includes(q)));
+    const f2 = $('tmFilter2'); if(dayFilter || slotFilter){ f2.hidden = false; f2.innerHTML = esc(dayFilter ? new Date(dayFilter + 'T12:00').toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'short'}) : slotFilter.label + ' (last 4 weeks)') + '<button type="button" id="tmFilter2X" aria-label="Show all">×</button>'; } else f2.hidden = true;
     const f = $('tmFilter'); if(actFilter){ const g = sessions.find((s) => actKey(s) === actFilter); f.hidden = false; f.innerHTML = `${esc(g ? actName(g) : actFilter)}<button type="button" id="tmFilterX" aria-label="Show all">×</button>`; } else f.hidden = true;
-    $('tmCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'session' : 'sessions'}${actFilter || q ? ' found' : ' in the last 12 months'} · click a session to change it` : 'Everything you worked on, day by day. Click a session to change it.';
-    if(!list.length){ $('tmList').innerHTML = `<div class="tm-empty">${actFilter || q ? 'Nothing matches.' : 'Your sessions will show up here.'}</div>`; return; }
+    $('tmCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'session' : 'sessions'}${actFilter || q || dayFilter || slotFilter ? ' found' : ' in the last 12 months'} · click a session to change it` : 'Everything you worked on, day by day. Click a session to change it.';
+    if(!list.length){ $('tmList').innerHTML = `<div class="tm-empty">${actFilter || q || dayFilter || slotFilter ? 'Nothing matches.' : 'Your sessions will show up here.'}</div>`; return; }
     const groups = []; list.forEach((s) => { const k = dayKey(s.endedAt); let g = groups[groups.length - 1]; if(!g || g.k !== k){ g = {k, d: new Date(s.endedAt), items: [], sec: 0}; groups.push(g); } g.items.push(s); g.sec += s.seconds || 0; });
     const dayName = (d) => dayKey(d) === dayKey(today) ? 'Today' : dayKey(d) === dayKey(yest) ? 'Yesterday' : d.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
     const shown = groups.slice(0, logDays);
@@ -1586,7 +1636,7 @@
       const k = actKey({label: p.label}), need = p.min * 60, have = done[k] || 0, pct = Math.min(100, have / need * 100), c = catOf(k, p.label);
       planned += need; got += Math.min(have, need);
       return `<div class="tm-prow"><div class="tm-pname"><em style="background:${CATS[c].color}"></em><span title="${esc(p.label)}">${esc(p.label)}</span></div>
-        <div class="tm-pbar"><i><u class="${pct >= 100 ? 'full' : ''}" style="width:${pct.toFixed(1)}%"></u></i><small>${dur(have)} of ${dur(need)}${pct >= 100 ? ' · done ✓' : ` · ${dur(need - have)} to go`}</small></div>
+        <div class="tm-pbar"><i><u class="${pct >= 100 ? 'full' : ''}" style="width:${pct.toFixed(1)}%"></u></i><small>${dur(have)} of <b data-pe="${i}" title="Click to change">${dur(need)}</b>${pct >= 100 ? ' · done ✓' : ` · ${dur(need - have)} to go`}</small></div>
         ${pct >= 100 ? '<button type="button" class="tm-pgo done" disabled>Done</button>' : `<button type="button" class="tm-pgo" data-go="${i}">Start ${Math.round((need - have) / 60)} min</button>`}
         <button type="button" class="tm-px" data-rm="${i}" aria-label="Remove from plan" title="Remove">×</button></div>`; }).join('');
     const pk = new Set(plan.map((p) => actKey({label: p.label}))), outside = today.filter((s) => !pk.has(actKey(s))), outSec = outside.reduce((n, s) => n + (s.seconds || 0), 0);
@@ -1670,8 +1720,8 @@
     settings.focus = Object.assign({on: false}, settings.focus, {sites}); saveSettings({focus: settings.focus}); $('tmFocusDlg').hidden = true; paintFocus(); syncFocus(); };
   window.addEventListener('focus', () => syncFocus());   // back from allowing it in Chrome
   // ---------- the key numbers with their trend ----------
-  function spark(svg, vals, color){
-    const el = $(svg); if(!el) return; const max = Math.max(1, ...vals), n = vals.length, W = 120, H = 34;
+  function spark(svg, vals, color, labels, fmt){
+    const el = $(svg); if(!el) return; sparkData[svg] = {vals, color, labels: labels || vals.map(() => ''), fmt: fmt || ((v) => String(v))}; const max = Math.max(1, ...vals), n = vals.length, W = 120, H = 34;
     const pts = vals.map((v, i) => [(i / Math.max(1, n - 1)) * W, H - 3 - (v / max) * (H - 8)]);
     const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
     const id = svg + 'g'; el.innerHTML = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
@@ -1688,20 +1738,21 @@
   function renderKpis(byDay){
     const today = new Date(), dk = (o) => { const d = new Date(today); d.setDate(d.getDate() - o); return dayKey(d); };
     const days14 = [...Array(14)].map((_, i) => byDay[dk(13 - i)] || 0);
-    spark('spToday', days14, '#6366F1'); delta('kdToday', byDay[dk(0)] || 0, byDay[dk(1)] || 0, 'yesterday');
+    const lbl14 = [...Array(14)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() - (13 - i)); return d.toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'}); });
+    spark('spToday', days14, '#6366F1', lbl14, (v) => dur(v) + ' focused'); delta('kdToday', byDay[dk(0)] || 0, byDay[dk(1)] || 0, 'yesterday');
     // this week so far vs the same days last week
     const mon = mondayOf(today), elapsed = Math.round((new Date(dayKey(today) + 'T12:00') - new Date(dayKey(mon) + 'T12:00')) / 864e5) + 1;
     let thisW = 0, lastW = 0; for(let i = 0; i < elapsed; i++){ const a = new Date(mon); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() - 7); thisW += byDay[dayKey(a)] || 0; lastW += byDay[dayKey(b)] || 0; }
     delta('kdWeek', thisW, lastW, 'last week');
     const weeks = [...Array(8)].map((_, w) => { const m = new Date(mon); m.setDate(m.getDate() - (7 - w) * 7); let t = 0; for(let i = 0; i < 7; i++){ const d = new Date(m); d.setDate(d.getDate() + i); t += byDay[dayKey(d)] || 0; } return t; });
-    spark('spWeek', weeks, '#7C3AED');
+    spark('spWeek', weeks, '#7C3AED', [...Array(8)].map((_, w) => { const m = new Date(mon); m.setDate(m.getDate() - (7 - w) * 7); return 'Week of ' + m.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}); }), (v) => dur(v) + ' that week');
     // revenue work share this week, and per day for the trend
     const revOf = (from, to) => { let r = 0, t = 0; sessions.forEach((s) => { if(s.endedAt < from || s.endedAt >= to) return; t += s.seconds || 0; if(catOf(actKey(s), actName(s)) === 'rev') r += s.seconds || 0; }); return t ? r / t : null; };
     const wk = revOf(mon.getTime(), Infinity), lw = revOf(mon.getTime() - 7 * 864e5, mon.getTime());
     $('tmRevKpi').textContent = wk == null ? '–' : Math.round(wk * 100) + '%';
     const rd = $('kdRev'); if(wk == null){ rd.className = 'k-d'; rd.textContent = 'No sessions this week'; } else if(lw == null){ rd.className = 'k-d'; rd.textContent = 'of your focus time'; }
     else { const pts = Math.round((wk - lw) * 100); rd.className = 'k-d ' + (pts > 0 ? 'up' : pts < 0 ? 'down' : ''); rd.textContent = (pts > 0 ? '▲ ' : pts < 0 ? '▼ ' : '') + Math.abs(pts) + ' pts vs last week'; }
-    spark('spRev', [...Array(14)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() - (13 - i)); d.setHours(0, 0, 0, 0); const v = revOf(d.getTime(), d.getTime() + 864e5); return v == null ? 0 : v * 100; }), '#10B981');
+    spark('spRev', [...Array(14)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() - (13 - i)); d.setHours(0, 0, 0, 0); const v = revOf(d.getTime(), d.getTime() + 864e5); return v == null ? 0 : v * 100; }), '#10B981', lbl14, (v) => Math.round(v) + '% revenue work');
     // streak: the last 14 days as dots, and your best streak
     $('spStreak').innerHTML = days14.map((v) => `<i class="${v ? 'on' : ''}"></i>`).join('');
     const keys = Object.keys(byDay).filter((k) => byDay[k]).sort(); let best = 0, run = 0, prev = null;
@@ -1718,7 +1769,8 @@
     const max = Math.max(1, ...Object.values(cells)), names = [...Array(7)].map((_, i) => { const d = mondayOf(new Date()); d.setDate(d.getDate() + i); return d.toLocaleDateString(undefined, {weekday: 'short'}); });
     let html = '<span></span>' + [...Array(H1 - H0)].map((_, h) => `<span class="hh">${(H0 + h) % 3 === 0 ? String(H0 + h).padStart(2, '0') : ''}</span>`).join('');
     for(let d = 0; d < 7; d++){ html += `<span class="hl">${names[d]}</span>`;
-      for(let h = H0; h < H1; h++){ const v = cells[d + '-' + h] || 0; html += `<span class="hc" title="${names[d]} ${String(h).padStart(2, '0')}:00 · ${Math.round(v)} min">${v ? `<i style="opacity:${(.15 + .85 * v / max).toFixed(2)}"></i>` : ''}</span>`; } }
+      for(let h = H0; h < H1; h++){ const v = cells[d + '-' + h] || 0; const lab = `${names[d]} ${String(h).padStart(2, '0')}:00`, sel = slotFilter && slotFilter.wd === d && slotFilter.h === h;
+        html += `<span class="hc${sel ? ' sel' : ''}" data-slot="${d}-${h}" data-label="${lab}" data-tip="${esc(`<b>${Math.round(v)} min</b><small>${lab}–${String(h + 1).padStart(2, '0')}:00 · last 4 weeks${v ? ' · click to see them' : ''}</small>`)}">${v ? `<i style="opacity:${(.15 + .85 * v / max).toFixed(2)}"></i>` : ''}</span>`; } }
     $('tmHeat').innerHTML = html;
     const top = Object.entries(cells).sort((a, b) => b[1] - a[1])[0];
     $('tmHeatSub').textContent = top ? `Over the last 4 weeks you focused most on ${names[+top[0].split('-')[0]]} around ${String(top[0].split('-')[1]).padStart(2, '0')}:00.` : 'Your focus time per weekday and hour, over the last 4 weeks.';
@@ -1785,7 +1837,74 @@
     }
     $('tmVal').innerHTML = cards.join('');
   }
+  // ---------- interactive: drag the ring, scroll the time ----------
+  (function(){
+    const ring = document.querySelector('.tm-ring'), svg = ring.querySelector('svg'); let drag = null;
+    const geo = (e) => { const r = svg.getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
+      return {a: ((Math.atan2(y, x) * 180 / Math.PI) + 90 + 360) % 360, d: Math.hypot(x, y) / (r.width / 2)}; };   // a: 0 = top, clockwise; d: 1 = the edge
+    ring.addEventListener('pointerdown', (e) => {
+      if(e.target.closest('button') || st.mode !== 'timer' || running() || leftNow() < st.total) return;   // only when ready
+      const g = geo(e); if(g.d < .68) return;                                       // grab the ring itself, not the digits
+      drag = {lap: Math.floor((st.total - 1) / 3600), prev: g.a}; ring.classList.add('dragging'); ring.setPointerCapture(e.pointerId); move(e); e.preventDefault(); });
+    function move(e){ if(!drag) return; const a = geo(e).a;
+      if(drag.prev > 270 && a < 90) drag.lap++; else if(drag.prev < 90 && a > 270) drag.lap = Math.max(0, drag.lap - 1); drag.prev = a;
+      const min = Math.max(1, Math.min(360, drag.lap * 60 + Math.round(a / 6))); if(min * 60 !== st.total){ setMinutes(min); if(navigator.vibrate) try{ navigator.vibrate(4); }catch(err){} } }
+    ring.addEventListener('pointermove', move);
+    const end = () => { if(!drag) return; drag = null; ring.classList.remove('dragging'); };
+    ring.addEventListener('pointerup', end); ring.addEventListener('pointercancel', end);
+    ring.addEventListener('pointermove', (e) => { if(drag) return; const ok = st.mode === 'timer' && !running() && leftNow() >= st.total && !e.target.closest('button') && geo(e).d >= .68; ring.style.cursor = ok ? 'grab' : ''; });
+    $('tmDigits').addEventListener('wheel', (e) => { if(st.mode !== 'timer' || running()) return; e.preventDefault(); setMinutes(st.total / 60 + (e.deltaY < 0 ? 1 : -1)); }, {passive: false});
+  })();
+  // ---------- interactive: one tooltip for the whole page ----------
+  const tip = $('tmTip');
+  function showTip(html, x, y){ tip.innerHTML = html; tip.hidden = false; const w = tip.offsetWidth; tip.style.left = Math.min(window.innerWidth - w / 2 - 8, Math.max(w / 2 + 8, x)) + 'px'; tip.style.top = Math.max(50, y) + 'px'; }
+  function hideTip(){ tip.hidden = true; }
+  document.addEventListener('pointerover', (e) => { const t = e.target.closest && e.target.closest('[data-tip]'); if(!t) return;
+    const r = t.getBoundingClientRect(); showTip(t.getAttribute('data-tip'), r.left + r.width / 2, r.top); });
+  document.addEventListener('pointerout', (e) => { const t = e.target.closest && e.target.closest('[data-tip]'); if(t && !(e.relatedTarget && t.contains(e.relatedTarget))) hideTip(); });
+  window.addEventListener('scroll', hideTip, true);
+  // ---------- interactive: the trend lines show each point ----------
+  const sparkData = {};
+  document.querySelectorAll('.kpi .spark').forEach((svg) => {
+    svg.addEventListener('pointermove', (e) => { const d = sparkData[svg.id]; if(!d) return; const r = svg.getBoundingClientRect(), n = d.vals.length;
+      const i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left) / r.width * (n - 1)))), max = Math.max(1, ...d.vals);
+      const x = i / Math.max(1, n - 1) * 120, y = 34 - 3 - (d.vals[i] / max) * 26;
+      let hv = svg.querySelector('.hv'); if(!hv){ svg.insertAdjacentHTML('beforeend', '<g class="hv"><line y1="0" y2="34" stroke="#C7CDDA" stroke-width="1" vector-effect="non-scaling-stroke"/><circle r="3" fill="#fff" stroke-width="2"/></g>'); hv = svg.querySelector('.hv'); }
+      hv.style.display = ''; hv.querySelector('line').setAttribute('x1', x); hv.querySelector('line').setAttribute('x2', x);
+      const c = hv.querySelector('circle'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('stroke', d.color);
+      showTip(`<b>${d.fmt(d.vals[i])}</b><small>${d.labels[i]}</small>`, r.left + (x / 120) * r.width, r.top); });
+    svg.addEventListener('pointerleave', () => { const hv = svg.querySelector('.hv'); if(hv) hv.style.display = 'none'; hideTip(); });
+  });
+  // ---------- interactive: the ring chart lifts the slice you point at ----------
+  function hotAct(k){
+    const donut = $('tmDonut'); donut.classList.toggle('hov', !!k);
+    donut.querySelectorAll('circle[data-k]').forEach((c) => c.classList.toggle('hot', c.dataset.k === k));
+    document.querySelectorAll('#tmBd tr[data-k]').forEach((r) => r.classList.toggle('hot', r.dataset.k === k));
+    const row = k && document.querySelector(`#tmBd tr[data-k="${CSS.escape(k)}"]`);
+    if(row){ const tds = row.querySelectorAll('td'); $('tmBdTotal').textContent = tds[3].innerText.trim(); $('tmBdSessions').textContent = tds[0].innerText.trim() + ' · ' + tds[4].innerText.trim().split('\n').pop(); }
+    else { $('tmBdTotal').textContent = $('tmBdTotal').dataset.t || ''; $('tmBdSessions').textContent = $('tmBdSessions').dataset.t || ''; }
+  }
+  $('tmDonut').addEventListener('pointerover', (e) => { const c = e.target.closest('circle[data-k]'); if(c) hotAct(c.dataset.k); });
+  $('tmDonut').addEventListener('pointerleave', () => hotAct(null));
+  $('tmBd').addEventListener('pointerover', (e) => { const r = e.target.closest('tr[data-k]'); if(r) hotAct(r.dataset.k); });
+  $('tmBd').addEventListener('pointerleave', () => hotAct(null));
+  // ---------- interactive: click a day or an hour to see those sessions ----------
+  let dayFilter = '', slotFilter = null;
+  $('tmWeek').addEventListener('click', (e) => { const d = e.target.closest('.tm-day[data-day]'); if(!d) return;
+    dayFilter = dayFilter === d.dataset.day ? '' : d.dataset.day; slotFilter = null; logDays = 60; renderStatsNow(true); renderLog(); if(dayFilter) $('tmList').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  $('tmHeat').addEventListener('click', (e) => { const c = e.target.closest('.hc[data-slot]'); if(!c) return;
+    const [wd, h] = c.dataset.slot.split('-').map(Number); slotFilter = slotFilter && slotFilter.wd === wd && slotFilter.h === h ? null : {wd, h, label: c.dataset.label}; dayFilter = ''; logDays = 60;
+    renderHeat(); renderLog(); if(slotFilter) $('tmList').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  $('tmFilter2').addEventListener('click', (e) => { if(e.target.id === 'tmFilter2X'){ dayFilter = ''; slotFilter = null; logDays = 5; renderStatsNow(true); renderHeat(); renderLog(); } });
+  const inSlot = (s) => { if(!slotFilter) return true; const st0 = s.endedAt - (s.seconds || 0) * 1000, from = Date.now() - 28 * 864e5;
+    if(s.endedAt < from) return false; for(let t = st0; t < s.endedAt; t += 15 * 60000){ const d = new Date(t); if((d.getDay() + 6) % 7 === slotFilter.wd && d.getHours() === slotFilter.h) return true; } return false; };
+  // ---------- interactive: change a plan budget in place ----------
+  $('tmPlan').addEventListener('click', (e) => { const b = e.target.closest('b[data-pe]'); if(!b) return; const i = +b.dataset.pe, p = settings.plan[i]; if(!p) return;
+    b.outerHTML = `<input type="number" min="5" max="720" step="5" value="${p.min}" data-pi="${i}" aria-label="Minutes">`; const inp = $('tmPlan').querySelector(`input[data-pi="${i}"]`); inp.focus(); inp.select();
+    const done = () => { const v = Math.max(5, Math.min(720, Math.round(+inp.value || p.min))); settings.plan = settings.plan.map((x, j) => j === i ? Object.assign({}, x, {min: v}) : x); saveSettings({plan: settings.plan}); renderPlan(); };
+    inp.addEventListener('blur', done, {once: true}); inp.addEventListener('keydown', (k) => { if(k.key === 'Enter') inp.blur(); if(k.key === 'Escape'){ inp.removeEventListener('blur', done); renderPlan(); } }); });
   // ---------- money left on the table: distraction time that could have been revenue work ----------
+  let whatIf = 50;
   function renderLost(){
     const v = settings.value || {}, cur = v.cur || '€', rate = +v.rate || 0, callV = +v.callValue || 0, box = $('tmLost');
     const [from] = periodRange(period), list = sessions.filter((s) => s.endedAt >= from);
@@ -1806,7 +1925,10 @@
     box.innerHTML = `<div><div class="big">${money(lost)}</div><div class="lbl">left on the table ${pname}</div>
       <div class="why">${dur(dis * 3600)} went to distraction. Spent on revenue work instead, at ${basis}, that's what it could have brought in.</div></div>
       <div class="proj"><div><b>${money(perDay * 30.4)}</b><span>a month at your current pace</span></div><div><b>${money(perDay * 365)}</b><span>a year at your current pace</span></div>
-        <small style="grid-column:1 / -1;font-size:11.5px;color:#9A6B6B">Based on your distraction time over the last ${Math.round(span)} days.</small></div>`;
+        <small style="grid-column:1 / -1;font-size:11.5px;color:#9A6B6B">Based on your distraction time over the last ${Math.round(span)} days.</small></div>
+      <div class="tm-whatif">If you cut distraction by <input type="range" id="tmWhatIf" min="10" max="100" step="10" value="${whatIf}" aria-label="How much distraction you cut"> <span id="tmWhatIfOut"></span></div>`;
+    const wi = () => { const pct = +$('tmWhatIf').value; whatIf = pct; $('tmWhatIfOut').innerHTML = `<strong>${pct}%</strong>, you'd win back <b>${money(perDay * 30.4 * pct / 100)}</b> a month and <b>${money(perDay * 365 * pct / 100)}</b> a year.`; };
+    $('tmWhatIf').addEventListener('input', wi); wi();
   }
   // ---------- the calculator: what is your hour worth? ----------
   let calcTab = 'income', calcResult = null;
@@ -1824,6 +1946,7 @@
     }
     $('tmCalcUse').textContent = calcResult.callValue != null ? `Use ${money(calcResult.rate)}/h and ${money(calcResult.callValue)} per call` : `Use ${money(calcResult.rate)} as my hourly rate`;
   }
+  $('tmKeysBtn').onclick = () => { $('tmKeys').hidden = false; }; $('tmKeysClose').onclick = () => { $('tmKeys').hidden = true; };
   $('tmCalcOpen').onclick = () => { $('tmCalc').hidden = false; calc(); setTimeout(() => $(calcTab === 'income' ? 'cIncome' : 'cClient').focus(), 50); };
   $('tmCalcClose').onclick = () => { $('tmCalc').hidden = true; };
   $('tmCalc').addEventListener('input', calc);
