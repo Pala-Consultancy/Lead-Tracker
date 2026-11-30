@@ -1494,7 +1494,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   /* the watch-style timer */
   .tm-ring{width:min(360px,82vw);}
   .tm-ring .trk{stroke:#F0F2F8;stroke-width:12;}
-  .tm-ring .bar{stroke-width:12;filter:drop-shadow(0 6px 10px rgba(91,63,214,.25));}
+  .tm-ring .bar{stroke-width:12;transition:none;}
   .tm-ring .tick{stroke:#D5DAE6;stroke-width:1.2;stroke-linecap:round;}
   .tm-ring .tick.big{stroke:#A8B0C2;stroke-width:2;}
   .tm-digits{font-family:'Inter Tight','Inter',sans-serif;font-weight:700;letter-spacing:-.04em;font-size:clamp(50px,9.5vw,74px);}
@@ -1527,6 +1527,21 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   .tm-heat .hc:hover{transform:scale(1.12);z-index:1;}
   .heat-legend{display:flex;align-items:center;gap:5px;font:600 11.5px 'Inter',sans-serif;color:var(--slate-light);}
   .heat-legend i{width:14px;height:14px;border-radius:4px;background:linear-gradient(135deg,#6366F1,#9333EA);}
+  .tm-danger{color:#B42318 !important;border-color:#F5C2BD !important;}
+  .tm-danger:hover{background:#FEF2F2 !important;}
+  .tm-rowdel{width:30px;height:30px;border-radius:8px;border:1px solid transparent;background:none;color:var(--slate-light);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:.55;transition:all .15s;}
+  .tm-tbl tr:hover .tm-rowdel{opacity:1;} .tm-rowdel:hover{color:#B42318;background:#FEF2F2;border-color:#F5C2BD;}
+  .tm-rowdel svg{width:15px;height:15px;}
+  .tm-daydel{margin-left:10px;border:0;background:none;padding:0;font:600 12px 'Inter',sans-serif;color:var(--slate-light);cursor:pointer;opacity:0;transition:opacity .15s;}
+  .tm-dayhead:hover .tm-daydel{opacity:1;} .tm-daydel:hover{color:#B42318;text-decoration:underline;}
+  .tm-del-type{width:100%;box-sizing:border-box;height:46px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;padding:0 14px;font:600 14px 'Inter',sans-serif;text-align:center;letter-spacing:.08em;}
+  .tm-del-type:focus{outline:none;border-color:#F87171;box-shadow:0 0 0 4px rgba(220,38,38,.12);}
+  .tm-stop:disabled{opacity:.45;cursor:default;}
+  .tm-undo{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:1000;display:flex;align-items:center;gap:16px;padding:12px 12px 12px 18px;border-radius:14px;background:#16202C;color:#fff;font:600 13.5px 'Inter',sans-serif;box-shadow:0 20px 40px -16px rgba(0,0,0,.5);animation:tmPop .25s ease-out;}
+  .tm-undo[hidden]{display:none;}
+  .tm-undo button{height:34px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#16202C;font:800 13px 'Inter',sans-serif;cursor:pointer;}
+  .tm-wide{content-visibility:auto;contain-intrinsic-size:auto 640px;}
+  .tm-card,.kpi{contain:layout style;}
   /* the right column: numbers, then the import card */
   .tm-side{display:flex;flex-direction:column;gap:20px;min-width:0;}
   .tm-imp h3{margin:0 0 4px;font:700 16px 'Inter',sans-serif;color:var(--ink);}
@@ -1732,8 +1747,8 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
       <div class="tm-donut-wrap"><svg class="tm-donut" id="tmDonut" viewBox="0 0 200 200" aria-hidden="true"></svg><div class="tm-donut-c"><b id="tmBdTotal">0m</b><span id="tmBdSessions">0 sessions</span></div></div>
       <div class="tm-tbl-wrap">
         <table class="tm-tbl">
-          <thead><tr><th>Activity</th><th>Type</th><th class="r">Sessions</th><th class="r">Time</th><th style="width:30%">Share</th><th class="r">Avg</th><th class="r">Last</th></tr></thead>
-          <tbody id="tmBd"><tr><td colspan="7" class="tm-empty">Your activities will show up here.</td></tr></tbody>
+          <thead><tr><th>Activity</th><th>Type</th><th class="r">Sessions</th><th class="r">Time</th><th style="width:30%">Share</th><th class="r">Avg</th><th class="r">Last</th><th></th></tr></thead>
+          <tbody id="tmBd"><tr><td colspan="8" class="tm-empty">Your activities will show up here.</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -1758,7 +1773,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   <section class="tm-card tm-wide" aria-label="Your activity">
     <div class="tm-sec-head">
       <div><span class="tm-eyebrow">Log</span><h2>Your activity</h2><p id="tmCount">Everything you worked on, day by day. Click a session to change it.</p></div>
-      <div class="tm-tools"><input id="tmSearch" type="search" placeholder="Search your activity…"><span class="tm-filter" id="tmFilter" hidden></span><button type="button" class="tm-sec" id="tmExport">Export</button></div>
+      <div class="tm-tools"><input id="tmSearch" type="search" placeholder="Search your activity…"><span class="tm-filter" id="tmFilter" hidden></span><button type="button" class="tm-sec" id="tmExport">Export</button><button type="button" class="tm-sec tm-danger" id="tmDelAll">Delete all</button></div>
     </div>
     <div class="tm-list" id="tmList"><div class="tm-empty">Your sessions will show up here.</div></div>
   </section>
@@ -1778,6 +1793,19 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
     <button type="button" class="tm-snooze" id="tmSnooze">+5 minutes</button>
   </div>
 </div>
+
+<!-- deleting: are you sure? -->
+<div class="tm-alarm" id="tmDelDlg" hidden role="alertdialog" aria-labelledby="tmDelTitle">
+  <div class="tm-abox">
+    <div class="tm-bell" style="background:linear-gradient(135deg,#F87171,#DC2626);animation:none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="animation:none"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></div>
+    <h2 id="tmDelTitle">Delete?</h2>
+    <p id="tmDelText"></p>
+    <input id="tmDelType" class="tm-del-type" placeholder="Type DELETE to confirm" autocomplete="off" hidden>
+    <button type="button" class="tm-stop" id="tmDelGo">Delete</button>
+    <button type="button" class="tm-snooze" id="tmDelNo">Cancel</button>
+  </div>
+</div>
+<div class="tm-undo" id="tmUndo" hidden><span id="tmUndoText"></span><button type="button" id="tmUndoBtn">Undo</button></div>
 
 <!-- focus mode: which sites -->
 <div class="tm-alarm" id="tmFocusDlg" hidden role="dialog" aria-labelledby="tmFocusTitle">
@@ -1853,29 +1881,37 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   const swNow = () => (st.acc || 0) + (st.startAt ? Date.now() - st.startAt : 0);
   const fmt = (sec) => { sec = Math.max(0, Math.ceil(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
   const C = 2 * Math.PI * 96;
+  const last = {};                                        // what's on screen now, so only real changes are drawn
+  const setText = (id, v) => { if(last[id] !== v){ last[id] = v; $(id).textContent = v; } };
   function paint(){
-    const bar = $('tmBar'); bar.style.strokeDasharray = C;
-    document.querySelectorAll('.tm-modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === st.mode));
-    const isT = st.mode === 'timer';
-    $('tmPresets').style.display = isT ? '' : 'none'; $('tmAdj').style.visibility = isT && !running() ? 'visible' : 'hidden';
+    const bar = $('tmBar'); if(last.dash !== C){ bar.style.strokeDasharray = C; last.dash = C; }
+    const isT = st.mode === 'timer', run = running();
     let digits, frac, sub;
-    if(isT){ const l = leftNow(); digits = fmt(l); frac = st.total ? l / st.total : 0; sub = running() ? 'Focus' : (l < st.total ? 'Paused' : 'Ready'); }
-    else { const ms = swNow(); digits = fmt(ms / 1000); frac = (ms / 1000 % 3600) / 3600; sub = running() ? 'Tracking' : (ms ? 'Paused' : 'Ready'); }
-    $('tmDigits').textContent = digits; $('tmSub').textContent = sub; $('tmCenter').classList.toggle('running', running());
-    bar.style.strokeDashoffset = isT ? C * (1 - frac) : C * (1 - frac);
-    $('tmGo').classList.toggle('pause', running());
-    $('tmGo').innerHTML = running() ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
-    $('tmGo').setAttribute('aria-label', running() ? 'Pause' : 'Start');
-    $('tmFinish').disabled = isT ? !(running() || leftNow() < st.total) : !swNow();
+    if(isT){ const l = leftNow(); digits = fmt(l); frac = st.total ? Math.ceil(l) / st.total : 0; sub = run ? 'Focus' : (l < st.total ? 'Paused' : 'Ready'); }
+    else { const ms = swNow(); digits = fmt(ms / 1000); frac = (Math.floor(ms / 1000) % 3600) / 3600; sub = run ? 'Tracking' : (ms ? 'Paused' : 'Ready'); }
+    setText('tmDigits', digits); setText('tmSub', sub);
+    const off = (C * (1 - frac)).toFixed(1); if(last.off !== off){ last.off = off; bar.style.strokeDashoffset = off; }
+    const title = run ? `${digits} · ${st.label || (isT ? 'Timer' : 'Stopwatch')} · PalaTrack` : 'PALATRACK - Timer';
+    if(last.title !== title){ last.title = title; document.title = title; }
+    // the rest only changes when you start, pause, switch mode or pick another time
+    const key = [st.mode, run, st.total, isT ? (leftNow() < st.total) : !!swNow()].join('|'); if(last.key === key) return; last.key = key;
+    document.querySelectorAll('.tm-modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === st.mode));
+    $('tmPresets').style.display = isT ? '' : 'none'; $('tmAdj').style.visibility = isT && !run ? 'visible' : 'hidden';
+    $('tmCenter').classList.toggle('running', run);
+    $('tmGo').classList.toggle('pause', run);
+    $('tmGo').innerHTML = run ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+    $('tmGo').setAttribute('aria-label', run ? 'Pause' : 'Start');
+    $('tmFinish').disabled = isT ? !(run || leftNow() < st.total) : !swNow();
     $('tmFinish').textContent = isT ? 'Finish early' : 'Stop & save';
     document.querySelectorAll('#tmPresets button').forEach((b) => b.classList.toggle('on', +b.dataset.min * 60 === st.total));
-    document.title = running() ? `${digits} · ${st.label || (isT ? 'Timer' : 'Stopwatch')} · PalaTrack` : 'PALATRACK - Timer';
   }
   function tick(){
     if(st.mode === 'timer' && st.endAt && Date.now() >= st.endAt){ done(); return; }
+    if(document.hidden && !running()) return;              // nothing to update in a hidden tab (the tab title still counts down)
     paint();
   }
   setInterval(tick, 250);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) paint(); });
   function startPause(){
     audio();                                                  // unlock the sound now, so the alarm can ring later
     if(window.Notification && Notification.permission === 'default') try{ Notification.requestPermission(); }catch(e){}
@@ -1939,9 +1975,13 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
     catch(e){ showToast('Couldn’t save: ' + (e.code || e.message), true); }
   };
   $('tmEdCancel').onclick = closeEdit;
-  $('tmEdDel').onclick = async () => { if(!editId || !confirm('Delete this session?')) return;
-    try{ await sessRef(editId).delete(); showToast('Session deleted'); closeEdit(); }catch(e){ showToast('Couldn’t delete: ' + (e.code || e.message), true); } };
-  $('tmList').onclick = (e) => { if(e.target.id === 'tmMore'){ logDays += 5; renderLog(); return; } const r = e.target.closest('[data-sid]'); if(r) openEdit(r.dataset.sid, false); };
+  $('tmEdDel').onclick = async () => { if(!editId) return; const one = sessions.find((x) => x.id === editId);
+    try{ await sessRef(editId).delete(); closeEdit(); showUndo([{id: one ? one.id : editId, data: one ? one._raw : null}], 'Session deleted'); }catch(e){ showToast('Couldn’t delete: ' + (e.code || e.message), true); } };
+  $('tmList').onclick = (e) => { if(e.target.id === 'tmMore'){ logDays += 5; renderLog(); return; }
+    const dd = e.target.closest('[data-delday]');
+    if(dd){ e.stopPropagation(); const k = dd.dataset.delday, list = sessions.filter((x) => dayKey(x.endedAt) === k && (!actFilter || actKey(x) === actFilter)), tot = list.reduce((n, x) => n + (x.seconds || 0), 0);
+      const name = new Date(k + 'T12:00').toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
+      askDelete('day', list, `Delete ${name}?`, `This deletes <b>${list.length} ${list.length === 1 ? 'session' : 'sessions'}</b> (${dur(tot)})${actFilter ? ' of the activity you filtered on' : ''} from that day.`); return; } const r = e.target.closest('[data-sid]'); if(r) openEdit(r.dataset.sid, false); };
   $('tmGo').onclick = startPause; $('tmReset').onclick = reset; $('tmFinish').onclick = finish; $('tmStop').onclick = stopAlarm; $('tmSnooze').onclick = snooze;
   $('tmPresets').onclick = (e) => { const b = e.target.closest('[data-min]'); if(b) setMinutes(+b.dataset.min); };
   $('tmAdj').onclick = (e) => { const b = e.target.closest('[data-adj]'); if(b) setMinutes((st.total + +b.dataset.adj) / 60); };
@@ -1950,6 +1990,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   $('tmLabel').oninput = () => { st.label = $('tmLabel').value.trim(); save(); };
   $('tmTask').onchange = () => { st.taskId = $('tmTask').value; if(st.taskId && !$('tmLabel').value.trim()){ $('tmLabel').value = $('tmTask').selectedOptions[0].textContent; st.label = $('tmLabel').value; } save(); };
   document.addEventListener('keydown', (e) => {
+    if(!$('tmDelDlg').hidden){ if(e.key === 'Escape') $('tmDelNo').click(); return; }
     if(!$('tmEdit').hidden){ if(e.key === 'Escape') closeEdit(); return; }
     if(!$('tmAlarm').hidden && (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA'))){ e.preventDefault(); stopAlarm(); return; }
     if(!$('tmAlarm').hidden) return;
@@ -1975,7 +2016,9 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
     if(p === '30') return [Date.now() - 30 * 864e5, Infinity];
     return [start.getTime(), Infinity];
   }
-  function renderStats(){
+  let statsQueued = false;
+  function renderStats(){ if(statsQueued) return; statsQueued = true; requestAnimationFrame(() => { statsQueued = false; renderStatsNow(); }); }
+  function renderStatsNow(){
     const byDay = {}; sessions.forEach((s) => { const k = dayKey(s.endedAt); byDay[k] = (byDay[k] || 0) + (s.seconds || 0); });
     const today = new Date();
     // ---- the week: Monday → Sunday ----
@@ -2027,8 +2070,9 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
       return `<tr data-k="${esc(k)}" class="${actFilter === k ? 'on' : ''}" title="Show only this activity below"><td><span class="act"><span class="sw" style="background:${col}"></span>${esc(g.name)}</span></td>
         <td><button type="button" class="tm-cat" data-cat="${esc(k)}" title="Click to change" style="background:${CATS[c].bg};color:${CATS[c].fg}">${CATS[c].name}</button></td>
         <td class="r">${g.n}</td><td class="r"><b>${dur(g.sec)}</b></td><td><span class="tm-share"><i><u style="width:${pct.toFixed(1)}%;background:${col}"></u></i><b>${pct < 1 && pct > 0 ? '<1' : Math.round(pct)}%</b></span></td>
-        <td class="r">${dur(g.sec / g.n)}</td><td class="r">${fmtLast(g.last)}</td></tr>`; }).join('')
-      : `<tr><td colspan="7" class="tm-empty">No sessions ${period === 'today' ? 'today' : period === 'week' ? 'this week' : period === 'month' ? 'this month' : 'in the last 30 days'} yet.</td></tr>`;
+        <td class="r">${dur(g.sec / g.n)}</td><td class="r">${fmtLast(g.last)}</td>
+        <td class="r"><button type="button" class="tm-rowdel" data-delact="${esc(k)}" aria-label="Delete all ${esc(g.name)} sessions" title="Delete all sessions of this activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td></tr>`; }).join('')
+      : `<tr><td colspan="8" class="tm-empty">No sessions ${period === 'today' ? 'today' : period === 'week' ? 'this week' : period === 'month' ? 'this month' : 'in the last 30 days'} yet.</td></tr>`;
   }
   // ---- your activity, day by day ----
   function renderLog(){
@@ -2040,7 +2084,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
     const groups = []; list.forEach((s) => { const k = dayKey(s.endedAt); let g = groups[groups.length - 1]; if(!g || g.k !== k){ g = {k, d: new Date(s.endedAt), items: [], sec: 0}; groups.push(g); } g.items.push(s); g.sec += s.seconds || 0; });
     const dayName = (d) => dayKey(d) === dayKey(today) ? 'Today' : dayKey(d) === dayKey(yest) ? 'Yesterday' : d.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
     const shown = groups.slice(0, logDays);
-    $('tmList').innerHTML = shown.map((g) => `<div class="tm-dayhead"><b>${dayName(g.d)}</b><span>${dur(g.sec)} · ${g.items.length} ${g.items.length === 1 ? 'session' : 'sessions'}</span></div>` + g.items.map((s) => {
+    $('tmList').innerHTML = shown.map((g) => `<div class="tm-dayhead"><b>${dayName(g.d)}</b><span>${dur(g.sec)} · ${g.items.length} ${g.items.length === 1 ? 'session' : 'sessions'}<button type="button" class="tm-daydel" data-delday="${g.k}">Delete day</button></span></div>` + g.items.map((s) => {
       const kind = s.kind === 'stopwatch' ? 'sw' : s.kind === 'import' ? 'imp' : (s.completed ? '' : 'early'), note = s.kind === 'stopwatch' ? 'stopwatch' : s.kind === 'import' ? 'imported' : (s.completed ? 'finished' : 'stopped early');
       const end = new Date(s.endedAt), start = new Date(s.endedAt - (s.seconds || 0) * 1000), hm = (d) => d.toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
       return `<div class="tm-row" data-sid="${esc(s.id)}" role="button" tabindex="0" title="Click to change"><span class="tm-dot ${kind}" title="${note}"></span>
@@ -2381,12 +2425,55 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   // the bezel: 60 minute ticks around the ring
   (function(){ const g = $('tmTicks'); if(!g) return; let h = ''; for(let i = 0; i < 60; i++){ const a = i / 60 * Math.PI * 2, big = i % 5 === 0, r1 = big ? 106 : 107.5, r2 = 111;
     h += `<line class="tick${big ? ' big' : ''}" x1="${(110 + r1 * Math.cos(a)).toFixed(2)}" y1="${(110 + r1 * Math.sin(a)).toFixed(2)}" x2="${(110 + r2 * Math.cos(a)).toFixed(2)}" y2="${(110 + r2 * Math.sin(a)).toFixed(2)}"/>`; } g.innerHTML = h; })();
-  // controls
+  // ---------- deleting: one activity, one day, or everything (with Undo) ----------
+  let delPlan = null, undoData = null, undoTimer = null;
+  const sessCol = () => db.collection('timeLogs').doc(uid).collection('sessions');
+  function askDelete(kind, list, title, text){
+    delPlan = {kind, list}; $('tmDelTitle').textContent = title; $('tmDelText').innerHTML = text;
+    const all = kind === 'all'; $('tmDelType').hidden = !all; $('tmDelType').value = ''; $('tmDelGo').disabled = all;
+    $('tmDelDlg').hidden = false; setTimeout(() => (all ? $('tmDelType') : $('tmDelNo')).focus(), 50);
+  }
+  $('tmDelType').oninput = () => { $('tmDelGo').disabled = $('tmDelType').value.trim().toUpperCase() !== 'DELETE'; };
+  $('tmDelNo').onclick = () => { $('tmDelDlg').hidden = true; delPlan = null; };
+  async function removeDocs(ids){ for(let i = 0; i < ids.length; i += 400){ const b = db.batch(); ids.slice(i, i + 400).forEach((id) => b.delete(sessCol().doc(id))); await b.commit(); } }
+  $('tmDelGo').onclick = async () => {
+    if(!delPlan || !uid) return; const btn = $('tmDelGo'); btn.disabled = true; btn.textContent = 'Deleting…';
+    try{
+      let docs = delPlan.list.map((x) => ({id: x.id, data: x._raw}));
+      if(delPlan.kind === 'all'){                          // everything: also sessions older than the 12 months shown here
+        const snap = await sessCol().get(); docs = snap.docs.map((d) => ({id: d.id, data: d.data()}));
+      }
+      await removeDocs(docs.map((d) => d.id));
+      $('tmDelDlg').hidden = true; if(delPlan.kind === 'act') actFilter = '';
+      showUndo(docs, `${docs.length} ${docs.length === 1 ? 'session' : 'sessions'} deleted`);
+    }catch(e){ showToast('Couldn’t delete: ' + (e.code || e.message), true); }
+    finally{ btn.textContent = 'Delete'; btn.disabled = false; delPlan = null; }
+  };
+  function showUndo(docs, text){
+    undoData = docs; $('tmUndoText').textContent = text; $('tmUndo').hidden = false;
+    clearTimeout(undoTimer); undoTimer = setTimeout(() => { $('tmUndo').hidden = true; undoData = null; }, 10000);
+  }
+  $('tmUndoBtn').onclick = async () => {
+    if(!undoData) return; const docs = undoData; undoData = null; clearTimeout(undoTimer); $('tmUndo').hidden = true;
+    try{ for(let i = 0; i < docs.length; i += 400){ const b = db.batch(); docs.slice(i, i + 400).forEach((d) => d.data && b.set(sessCol().doc(d.id), d.data)); await b.commit(); }
+      showToast(`${docs.length} ${docs.length === 1 ? 'session' : 'sessions'} restored`); }
+    catch(e){ showToast('Couldn’t restore: ' + (e.code || e.message), true); }
+  };
+  $('tmDelAll').onclick = () => {
+    if(!sessions.length){ showToast('There are no sessions to delete'); return; }
+    const tot = sessions.reduce((n, x) => n + (x.seconds || 0), 0);
+    askDelete('all', sessions, 'Delete all your sessions?', `This deletes <b>every session</b> you tracked (${sessions.length}${sessions.length >= 4000 ? '+' : ''} sessions, ${dur(tot)}${sessions.length ? ' in the last 12 months' : ''}), including older ones. Your plan and settings stay.`);
+  };
+  // the delete-session button in the edit window gets Undo too
+  // ---------- controls
   $('tmWkPrev').onclick = () => { weekOff = Math.max(-12, weekOff - 1); renderStats(); };
   $('tmWkNext').onclick = () => { weekOff = Math.min(0, weekOff + 1); renderStats(); };
   $('tmPeriods').onclick = (e) => { const b = e.target.closest('[data-p]'); if(b){ period = b.dataset.p; renderBreakdown(); } };
   const pick = (k) => { actFilter = actFilter === k ? '' : k; renderBreakdown(); renderLog(); if(actFilter) $('tmList').scrollIntoView({behavior: 'smooth', block: 'start'}); };
   $('tmBd').onclick = (e) => {
+    const da = e.target.closest('[data-delact]');
+    if(da){ e.stopPropagation(); const k = da.dataset.delact, list = sessions.filter((x) => actKey(x) === k), tot = list.reduce((n, x) => n + (x.seconds || 0), 0);
+      askDelete('act', list, `Delete “${list[0] ? actName(list[0]) : k}”?`, `This deletes all <b>${list.length} ${list.length === 1 ? 'session' : 'sessions'}</b> of this activity (${dur(tot)}), in every period, not only the one shown.`); return; }
     const cb = e.target.closest('[data-cat]');
     if(cb){ const k = cb.dataset.cat, row = sessions.find((s) => actKey(s) === k), cur = catOf(k, row ? actName(row) : k), next = ORDER[(ORDER.indexOf(cur) + 1) % 3];
       settings.categories = Object.assign({}, settings.categories, {[k]: next}); saveSettings({categories: {[k]: next}}); renderBreakdown(); renderPlan(); return; }
@@ -2411,7 +2498,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
     uid = user.uid; reveal();
     const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 366 * 864e5);
     db.collection('timeLogs').doc(uid).collection('sessions').where('endedAt', '>=', since).orderBy('endedAt', 'desc').limit(4000).onSnapshot((snap) => {
-      sessions = snap.docs.map((d) => { const x = d.data(); return {...x, id: d.id, endedAt: x.endedAt && x.endedAt.toMillis ? x.endedAt.toMillis() : Date.now()}; }); renderStats();
+      sessions = snap.docs.map((d) => { const x = d.data(); return {...x, _raw: x, id: d.id, endedAt: x.endedAt && x.endedAt.toMillis ? x.endedAt.toMillis() : Date.now()}; }); renderStats();
     }, (e) => showToast('Couldn’t load your sessions: ' + (e.code || e.message), true));
     setRef().onSnapshot((d) => { const x = d.exists ? d.data() : {};
       settings = {categories: x.categories || {}, plan: x.plan || [], focus: Object.assign({on: false, sites: DEFAULT_SITES.slice()}, x.focus || {})};
