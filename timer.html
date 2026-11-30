@@ -1396,7 +1396,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   .tm-row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid var(--border-soft);}
   .tm-row:first-child{border-top:0;}
   .tm-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;background:#22C55E;}
-  .tm-dot.early{background:#F59E0B;} .tm-dot.sw{background:#6D3BDB;}
+  .tm-dot.early{background:#F59E0B;} .tm-dot.sw{background:#6D3BDB;} .tm-dot.imp{background:#0EA5E9;}
   .tm-row b{flex:1;min-width:0;font:600 14px 'Inter',sans-serif;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .tm-row span{font-size:12.5px;color:var(--slate-light);white-space:nowrap;}
   .tm-row strong{font:700 13.5px 'Inter',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;}
@@ -1416,6 +1416,29 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   .tm-stop{width:100%;height:56px;border:0;border-radius:16px;font:800 17px 'Inter',sans-serif;color:#fff;cursor:pointer;background:linear-gradient(135deg,#DC2626,#EA580C);box-shadow:0 16px 30px -12px rgba(220,38,38,.7);}
   .tm-snooze{margin-top:10px;width:100%;height:46px;border-radius:14px;border:1px solid var(--border);background:var(--panel);font:700 14px 'Inter',sans-serif;color:var(--ink);cursor:pointer;}
   @media (prefers-reduced-motion:reduce){.tm-bell,.tm-bell svg,.tm-abox{animation:none}}
+  /* the right column: numbers, then the import card */
+  .tm-side{display:flex;flex-direction:column;gap:20px;min-width:0;}
+  .tm-imp h3{margin:0 0 4px;font:700 16px 'Inter',sans-serif;color:var(--ink);}
+  .tm-imp p{margin:0 0 14px;font-size:13.5px;line-height:1.5;color:var(--slate);}
+  .tm-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px 16px;border:2px dashed #D5CCF7;border-radius:16px;background:linear-gradient(180deg,#FBFAFF,#F5F2FF);cursor:pointer;text-align:center;transition:all .2s;}
+  .tm-drop:hover,.tm-drop.over{border-color:#8B7BEA;background:#F1EDFF;transform:translateY(-1px);}
+  .tm-drop:focus-visible{outline:2px solid #8B7BEA;outline-offset:2px;}
+  .tm-drop-ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#3B49C9,#6D3BDB);box-shadow:0 10px 20px -10px rgba(91,63,214,.7);margin-bottom:4px;}
+  .tm-drop-ic svg{width:22px;height:22px;}
+  .tm-drop b{font:700 14px 'Inter',sans-serif;color:var(--ink);} .tm-drop small{font-size:12.5px;color:var(--slate-light);}
+  .tm-imp-sum{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 10px;padding:10px 12px;border-radius:12px;background:#ECFDF3;border:1px solid #BBF7D0;font:600 13.5px 'Inter',sans-serif;color:#166534;}
+  .tm-imp-sum.warn{background:#FFF7ED;border-color:#FED7AA;color:#9A3412;}
+  .tm-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 12px;}
+  .tm-map label{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--border-soft);border-radius:12px;background:var(--panel-alt);font:600 12px 'Inter',sans-serif;color:var(--slate);min-width:0;}
+  .tm-map label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);}
+  .tm-map select{height:32px;border:1px solid var(--border);border-radius:8px;padding:0 6px;font:600 12.5px 'Inter',sans-serif;color:var(--ink);background:#fff;}
+  .tm-prev{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:12px;}
+  .tm-prev th{text-align:left;font:700 11px 'Inter',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--slate-light);padding:0 8px 6px;border-bottom:1px solid var(--border-soft);}
+  .tm-prev td{padding:7px 8px;border-bottom:1px solid var(--border-soft);color:var(--ink);white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;}
+  .tm-prev td.bad{color:#B42318;}
+  .tm-imp-btns{display:flex;gap:8px;}
+  .tm-imp-btns .tm-save{flex:1;height:46px;}
+  .tm-imp-btns .tm-sec{height:46px;}
   /* the wide sections below */
   .tm-wide{margin-top:20px;}
   .tm-sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px;}
@@ -1536,7 +1559,8 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
       <div class="tm-hint" id="tmHint">Space to start or pause</div>
     </section>
 
-    <!-- your productivity -->
+    <!-- your productivity, and bringing in earlier tracking -->
+    <div class="tm-side">
     <section class="tm-card" aria-label="Your time">
       <div class="tm-stats">
         <div class="tm-stat"><b id="tmToday">0m</b><span>focused today</span></div>
@@ -1547,6 +1571,17 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
       <div class="tm-week" id="tmWeek"></div>
       <div class="tm-best" id="tmBest"></div>
     </section>
+
+    <section class="tm-card tm-imp" aria-label="Bring in your past tracking">
+      <div class="tm-imp-head"><div><h3>Bring in your past tracking</h3><p>Already tracked your time in Excel, a CSV or a Word document? Bring it in, and it counts in your overview.</p></div></div>
+      <label class="tm-drop" id="tmDrop" tabindex="0">
+        <input type="file" id="tmFile" accept=".xlsx,.xls,.csv,.txt,.docx,.tsv" hidden>
+        <span class="tm-drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+        <b>Drop a file here, or click to choose</b><small>Excel (.xlsx, .xls), CSV, Word (.docx) or a text file</small>
+      </label>
+      <div id="tmImpStep" hidden></div>
+    </section>
+    </div>
   </div>
 
   <!-- where your time goes -->
@@ -1833,17 +1868,155 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
     const q = query.toLowerCase(), today = new Date(), yest = new Date(); yest.setDate(yest.getDate() - 1);
     const list = sessions.filter((s) => (!actFilter || actKey(s) === actFilter) && (!q || (actName(s) + ' ' + (s.note || '')).toLowerCase().includes(q)));
     const f = $('tmFilter'); if(actFilter){ const g = sessions.find((s) => actKey(s) === actFilter); f.hidden = false; f.innerHTML = `${esc(g ? actName(g) : actFilter)}<button type="button" id="tmFilterX" aria-label="Show all">×</button>`; } else f.hidden = true;
-    $('tmCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'session' : 'sessions'}${actFilter || q ? ' found' : ' in the last 90 days'} · click a session to change it` : 'Everything you worked on, day by day. Click a session to change it.';
+    $('tmCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'session' : 'sessions'}${actFilter || q ? ' found' : ' in the last 12 months'} · click a session to change it` : 'Everything you worked on, day by day. Click a session to change it.';
     if(!list.length){ $('tmList').innerHTML = `<div class="tm-empty">${actFilter || q ? 'Nothing matches.' : 'Your sessions will show up here.'}</div>`; return; }
     const groups = []; list.forEach((s) => { const k = dayKey(s.endedAt); let g = groups[groups.length - 1]; if(!g || g.k !== k){ g = {k, d: new Date(s.endedAt), items: [], sec: 0}; groups.push(g); } g.items.push(s); g.sec += s.seconds || 0; });
     const dayName = (d) => dayKey(d) === dayKey(today) ? 'Today' : dayKey(d) === dayKey(yest) ? 'Yesterday' : d.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
     $('tmList').innerHTML = groups.slice(0, 40).map((g) => `<div class="tm-dayhead"><b>${dayName(g.d)}</b><span>${dur(g.sec)} · ${g.items.length} ${g.items.length === 1 ? 'session' : 'sessions'}</span></div>` + g.items.map((s) => {
-      const kind = s.kind === 'stopwatch' ? 'sw' : (s.completed ? '' : 'early'), note = s.kind === 'stopwatch' ? 'stopwatch' : (s.completed ? 'finished' : 'stopped early');
+      const kind = s.kind === 'stopwatch' ? 'sw' : s.kind === 'import' ? 'imp' : (s.completed ? '' : 'early'), note = s.kind === 'stopwatch' ? 'stopwatch' : s.kind === 'import' ? 'imported' : (s.completed ? 'finished' : 'stopped early');
       const end = new Date(s.endedAt), start = new Date(s.endedAt - (s.seconds || 0) * 1000), hm = (d) => d.toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
       return `<div class="tm-row" data-sid="${esc(s.id)}" role="button" tabindex="0" title="Click to change"><span class="tm-dot ${kind}" title="${note}"></span>
         <div class="tm-rb"><b>${esc(actName(s))}</b>${s.note ? `<p>${esc(s.note)}</p>` : '<p class="none">Add what you did…</p>'}</div>
         <div class="tm-rm"><strong>${dur(s.seconds)}</strong><span>${hm(start)}–${hm(end)} · ${note}</span><i class="tm-edit-ic">Edit</i></div></div>`; }).join('')).join('');
   }
+  // ---------- bringing in earlier tracking (Excel, CSV, Word, text) ----------
+  const loadScript = (src) => new Promise((res, rej) => { if(document.querySelector(`script[src="${src}"]`)) return res(); const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('Couldn’t load the file reader')); document.head.appendChild(sc); });
+  const ROLE = {date: 'Date', start: 'Start time', end: 'End time', dur: 'Duration', act: 'Activity', note: 'What you did', skip: 'Ignore'};
+  let imp = null;   // {rows:[[...]], head:[...], roles:[...], fname}
+  async function readRows(file){
+    const name = file.name.toLowerCase();
+    if(/\.(xlsx|xls)$/.test(name)){
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+      const wb = XLSX.read(await file.arrayBuffer(), {type: 'array', cellDates: true});
+      let best = [];
+      wb.SheetNames.forEach((n) => { const r = XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: ''}); if(r.length > best.length) best = r; });
+      return best;
+    }
+    if(/\.docx$/.test(name)){
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
+      const html = (await mammoth.convertToHtml({arrayBuffer: await file.arrayBuffer()})).value, doc = new DOMParser().parseFromString(html, 'text/html');
+      const tables = [...doc.querySelectorAll('table')].map((t) => [...t.querySelectorAll('tr')].map((tr) => [...tr.querySelectorAll('td,th')].map((c) => c.textContent.trim())));
+      if(tables.length) return tables.sort((a, b) => b.length - a.length)[0];
+      return textRows([...doc.querySelectorAll('p,li')].map((p) => p.textContent).join('\n'));
+    }
+    return textRows(await file.text());
+  }
+  // a CSV or text file: split on the separator it uses most (tab, semicolon, comma), or on spaces around times and durations
+  function textRows(txt){
+    const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean); if(!lines.length) return [];
+    const sep = ['\t', ';', ',', '|'].map((c) => [c, lines.slice(0, 20).reduce((n, l) => n + (l.split(c).length - 1), 0)]).sort((a, b) => b[1] - a[1])[0];
+    if(sep[1] >= lines.slice(0, 20).length) return lines.map((l) => splitCsv(l, sep[0]));
+    // free text: "24-11-2026 09:00-10:30 DM outreach: sent 20 messages"
+    return [['Date', 'Start', 'End', 'Activity']].concat(lines.map((l) => { const m = l.match(/^(\S+)\s+(\d{1,2}[:.]\d{2})\s*[-–]\s*(\d{1,2}[:.]\d{2})\s+(.*)$/); return m ? [m[1], m[2], m[3], m[4]] : [l]; }));
+  }
+  function splitCsv(line, sep){ const out = []; let cur = '', q = false;
+    for(let i = 0; i < line.length; i++){ const c = line[i]; if(c === '"'){ if(q && line[i + 1] === '"'){ cur += '"'; i++; } else q = !q; } else if(c === sep && !q){ out.push(cur); cur = ''; } else cur += c; }
+    out.push(cur); return out.map((x) => x.trim()); }
+  // which column is what, from its heading (English and Dutch)
+  function guessRoles(head){
+    const used = new Set(); const pick = (h) => {
+      const t = String(h || '').toLowerCase();
+      const tests = [['date', /^(date|datum|day|dag)\b|date|datum/], ['start', /start|begin|from|van\b|starttijd/], ['end', /\bend|eind|einde|till|until|tot\b|stop/],
+        ['dur', /duration|duur|minutes|minuten|\bmin\b|hours|uren|\buur\b|time spent|tijd|hrs|total|totaal/], ['act', /activity|activiteit|task|taak|project|what|wat|category|categorie|client|klant|label|onderwerp|subject/],
+        ['note', /note|notes|notitie|description|omschrijving|beschrijving|did|gedaan|comment|opmerking|details/]];
+      for(const [r, re] of tests){ if(!used.has(r) && re.test(t)){ used.add(r); return r; } }
+      return 'skip'; };
+    return head.map(pick);
+  }
+  // values: dates (Excel dates and numbers too), times and durations in many forms
+  function parseDate(v){
+    if(v instanceof Date && !isNaN(v)) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+    if(typeof v === 'number' && v > 20000 && v < 80000){ const d = new Date(Math.round((v - 25569) * 864e5)); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
+    const t = String(v || '').trim(); if(!t) return null; let m;
+    if((m = t.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) return new Date(+m[1], +m[2] - 1, +m[3]);
+    if((m = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/))){ let y = +m[3]; if(y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1]); }   // day first (Europe)
+    const d = new Date(t); return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  function parseTime(v){
+    if(v instanceof Date && !isNaN(v)) return v.getHours() * 60 + v.getMinutes();
+    if(typeof v === 'number' && v >= 0 && v < 1) return Math.round(v * 1440);           // Excel time of day
+    const m = String(v || '').trim().match(/^(\d{1,2})[:.h](\d{2})\s*(am|pm)?/i); if(!m) return null;
+    let h = +m[1]; if(m[3]){ if(/pm/i.test(m[3]) && h < 12) h += 12; if(/am/i.test(m[3]) && h === 12) h = 0; } return h * 60 + +m[2];
+  }
+  function parseDur(v, head){
+    if(v instanceof Date && !isNaN(v)) return v.getHours() * 60 + v.getMinutes();
+    const hoursCol = /hour|uren|\buur\b|hrs/i.test(head || '');
+    if(typeof v === 'number') return v < 1 && v > 0 && !hoursCol ? Math.round(v * 1440) : Math.round(hoursCol ? v * 60 : v);
+    const t = String(v || '').trim().toLowerCase().replace(',', '.'); if(!t) return null; let m;
+    if((m = t.match(/^(\d+):(\d{2})(?::\d{2})?$/))) return +m[1] * 60 + +m[2];
+    if((m = t.match(/^(?:(\d+(?:\.\d+)?)\s*(?:h|u|uur|hrs?|hours?))?\s*(?:(\d+)\s*(?:m|min|mins|minutes?|minuten))?$/)) && (m[1] || m[2])) return Math.round((+m[1] || 0) * 60 + (+m[2] || 0));
+    if((m = t.match(/^(\d+(?:\.\d+)?)$/))) return Math.round(hoursCol ? +m[1] * 60 : +m[1]);
+    return null;
+  }
+  function buildSessions(){
+    const out = [], roles = imp.roles, H = imp.head, idx = (r) => roles.indexOf(r);
+    imp.rows.forEach((row) => {
+      const d = idx('date') >= 0 ? parseDate(row[idx('date')]) : null; if(!d) return;
+      const st = idx('start') >= 0 ? parseTime(row[idx('start')]) : null, en = idx('end') >= 0 ? parseTime(row[idx('end')]) : null;
+      let min = idx('dur') >= 0 ? parseDur(row[idx('dur')], H[idx('dur')]) : null;
+      if((min == null || !min) && st != null && en != null) min = (en - st + 1440) % 1440;
+      if(!min || min <= 0 || min > 1440) return;
+      const endMin = en != null ? en : (st != null ? st + min : 17 * 60), end = new Date(d); end.setMinutes(endMin);
+      const act = idx('act') >= 0 ? String(row[idx('act')] || '').trim() : '', note = idx('note') >= 0 ? String(row[idx('note')] || '').trim() : '';
+      out.push({label: act.slice(0, 120) || 'Imported session', note: note.slice(0, 2000), seconds: min * 60, end});
+    });
+    return out;
+  }
+  function renderImport(){
+    const box = $('tmImpStep'); if(!imp){ box.hidden = true; box.innerHTML = ''; return; }
+    const list = buildSessions(), total = list.reduce((n, x) => n + x.seconds, 0), bad = imp.rows.length - list.length;
+    const opts = (cur) => Object.entries(ROLE).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${v}</option>`).join('');
+    const fmtD = (d) => d.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
+    box.hidden = false;
+    box.innerHTML = `<div class="tm-imp-sum${list.length ? '' : ' warn'}"><span>${list.length ? `<b>${list.length}</b> sessions found, ${dur(total)} in total${list.length ? ` (${fmtD(list.reduce((a, x) => x.end < a ? x.end : a, list[0].end))} – ${fmtD(list.reduce((a, x) => x.end > a ? x.end : a, list[0].end))})` : ''}` : 'No sessions recognized yet. Check what each column is below.'}</span><small>${esc(imp.fname)}</small></div>
+      ${bad > 0 && list.length ? `<p style="margin:0 0 10px;font-size:12.5px;color:var(--slate-light)">${bad} ${bad === 1 ? 'row was' : 'rows were'} skipped (no date or no time).</p>` : ''}
+      <p style="margin:0 0 8px;font:700 12px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--slate-light)">What each column is</p>
+      <div class="tm-map">${imp.head.map((h, i) => `<label><span title="${esc(h)}">${esc(h || 'Column ' + (i + 1))}</span><select data-col="${i}">${opts(imp.roles[i])}</select></label>`).join('')}</div>
+      ${list.length ? `<table class="tm-prev"><thead><tr><th>Date</th><th>Time</th><th>Activity</th><th>What you did</th></tr></thead><tbody>${list.slice(0, 6).map((x) => `<tr><td>${fmtD(x.end)}</td><td>${dur(x.seconds)}</td><td>${esc(x.label)}</td><td>${esc(x.note) || '–'}</td></tr>`).join('')}</tbody></table>` : ''}
+      <div class="tm-imp-btns"><button type="button" class="tm-save" id="tmImpGo" ${list.length ? '' : 'disabled style="opacity:.5"'}>Import ${list.length || ''} ${list.length === 1 ? 'session' : 'sessions'}</button><button type="button" class="tm-sec" id="tmImpX">Cancel</button></div>`;
+  }
+  async function handleFile(file){
+    if(!file) return;
+    if(file.size > 15 * 1024 * 1024){ showToast('That file is too big (max 15 MB).', true); return; }
+    $('tmDrop').querySelector('b').textContent = 'Reading ' + file.name + '…';
+    try{
+      let rows = (await readRows(file)).filter((r) => r && r.some((c) => String(c).trim() !== ''));
+      if(rows.length < 2){ showToast('No rows found in that file.', true); return; }
+      // the heading row: the first row whose cells are mostly text
+      let hi = rows.findIndex((r) => r.filter((c) => typeof c === 'string' && /[a-z]/i.test(c) && !parseDate(c)).length >= Math.max(2, r.filter((c) => String(c).trim()).length * .6));
+      if(hi < 0 || hi > 10) hi = -1;
+      const width = Math.max(...rows.map((r) => r.length));
+      const head = hi >= 0 ? rows[hi].map((c, i) => String(c || '').trim() || 'Column ' + (i + 1)) : [...Array(width)].map((_, i) => 'Column ' + (i + 1));
+      while(head.length < width) head.push('Column ' + (head.length + 1));
+      const data = rows.slice(hi + 1).map((r) => { const x = r.slice(); while(x.length < width) x.push(''); return x; });
+      let roles = guessRoles(head);
+      if(!roles.includes('date')){ const ci = head.findIndex((_, i) => data.slice(0, 10).filter((r) => parseDate(r[i])).length >= Math.min(3, data.length)); if(ci >= 0) roles[ci] = 'date'; }   // no heading said "date": find the column with dates
+      imp = {rows: data, head, roles, fname: file.name}; renderImport();
+    }catch(e){ showToast('Couldn’t read that file: ' + (e.message || e), true); }
+    finally{ $('tmDrop').querySelector('b').textContent = 'Drop a file here, or click to choose'; $('tmFile').value = ''; }
+  }
+  $('tmFile').onchange = () => handleFile($('tmFile').files[0]);
+  $('tmDrop').addEventListener('dragover', (e) => { e.preventDefault(); $('tmDrop').classList.add('over'); });
+  $('tmDrop').addEventListener('dragleave', () => $('tmDrop').classList.remove('over'));
+  $('tmDrop').addEventListener('drop', (e) => { e.preventDefault(); $('tmDrop').classList.remove('over'); handleFile(e.dataTransfer.files[0]); });
+  $('tmDrop').addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('tmFile').click(); } });
+  $('tmImpStep').addEventListener('change', (e) => { const sel = e.target.closest('select[data-col]'); if(!sel) return; const i = +sel.dataset.col, r = sel.value;
+    if(r !== 'skip') imp.roles = imp.roles.map((x, j) => (x === r && j !== i ? 'skip' : x)); imp.roles[i] = r; renderImport(); });
+  $('tmImpStep').addEventListener('click', async (e) => {
+    if(e.target.id === 'tmImpX'){ imp = null; renderImport(); return; }
+    if(e.target.id !== 'tmImpGo' || !uid) return;
+    const list = buildSessions(); if(!list.length) return; const btn = e.target; btn.disabled = true;
+    try{
+      const col = db.collection('timeLogs').doc(uid).collection('sessions'); let done = 0;
+      for(let i = 0; i < list.length; i += 400){
+        const batch = db.batch();
+        list.slice(i, i + 400).forEach((x) => batch.set(col.doc(), {label: x.label, note: x.note, taskId: '', taskTitle: '', kind: 'import', imported: true, plannedSec: 0, seconds: x.seconds, completed: true,
+          startedAt: firebase.firestore.Timestamp.fromMillis(x.end.getTime() - x.seconds * 1000), endedAt: firebase.firestore.Timestamp.fromDate(x.end)}));
+        await batch.commit(); done += Math.min(400, list.length - i); btn.textContent = `Importing… ${done}/${list.length}`;
+      }
+      showToast(`${list.length} sessions imported`); imp = null; renderImport();
+    }catch(err){ btn.disabled = false; btn.textContent = 'Try again'; showToast('Couldn’t import: ' + (err.code || err.message), true); }
+  });
   // controls
   $('tmWkPrev').onclick = () => { weekOff = Math.max(-12, weekOff - 1); renderStats(); };
   $('tmWkNext').onclick = () => { weekOff = Math.min(0, weekOff + 1); renderStats(); };
@@ -1868,8 +2041,8 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   auth.onAuthStateChanged((user) => {
     if(!user){ location.href = 'home.html'; return; }
     uid = user.uid; reveal();
-    const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 90 * 864e5);
-    db.collection('timeLogs').doc(uid).collection('sessions').where('endedAt', '>=', since).orderBy('endedAt', 'desc').limit(1500).onSnapshot((snap) => {
+    const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 366 * 864e5);
+    db.collection('timeLogs').doc(uid).collection('sessions').where('endedAt', '>=', since).orderBy('endedAt', 'desc').limit(4000).onSnapshot((snap) => {
       sessions = snap.docs.map((d) => { const x = d.data(); return {...x, id: d.id, endedAt: x.endedAt && x.endedAt.toMillis ? x.endedAt.toMillis() : Date.now()}; }); renderStats();
     }, (e) => showToast('Couldn’t load your sessions: ' + (e.code || e.message), true));
     db.doc(`userDirectory/${uid}`).get().then((doc) => {
