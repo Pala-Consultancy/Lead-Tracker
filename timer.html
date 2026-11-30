@@ -1416,6 +1416,27 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   .tm-stop{width:100%;height:56px;border:0;border-radius:16px;font:800 17px 'Inter',sans-serif;color:#fff;cursor:pointer;background:linear-gradient(135deg,#DC2626,#EA580C);box-shadow:0 16px 30px -12px rgba(220,38,38,.7);}
   .tm-snooze{margin-top:10px;width:100%;height:46px;border-radius:14px;border:1px solid var(--border);background:var(--panel);font:700 14px 'Inter',sans-serif;color:var(--ink);cursor:pointer;}
   @media (prefers-reduced-motion:reduce){.tm-bell,.tm-bell svg,.tm-abox{animation:none}}
+  /* the activity: what you did, and editing a session */
+  .tm-did{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;margin:0 0 14px;border:1px solid var(--border);border-radius:14px;padding:12px 14px;font:500 14px/1.5 'Inter',sans-serif;color:var(--ink);background:var(--panel-alt);}
+  .tm-did:focus,.tm-field input:focus{outline:none;border-color:#8B7BEA;background:#fff;box-shadow:0 0 0 4px rgba(109,59,219,.12);}
+  .tm-abox label.tm-l{display:block;text-align:left;margin:0 0 6px;font:700 12px 'Inter',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--slate-light);}
+  .tm-field{display:flex;gap:10px;margin:0 0 14px;}
+  .tm-field input{flex:1;min-width:0;height:44px;border:1px solid var(--border);border-radius:12px;padding:0 12px;font:500 14px 'Inter',sans-serif;color:var(--ink);background:var(--panel-alt);}
+  .tm-field input.min{flex:0 0 110px;}
+  .tm-save{width:100%;height:50px;border:0;border-radius:14px;font:800 15px 'Inter',sans-serif;color:#fff;cursor:pointer;background:linear-gradient(135deg,#3B49C9,#6D3BDB);box-shadow:0 14px 28px -12px rgba(91,63,214,.75);}
+  .tm-row-btns{display:flex;gap:8px;margin-top:10px;}
+  .tm-row-btns button{flex:1;height:42px;border-radius:12px;border:1px solid var(--border);background:var(--panel);font:700 13px 'Inter',sans-serif;color:var(--ink);cursor:pointer;}
+  .tm-row-btns .del{color:#B42318;border-color:#F5C2BD;}
+  .tm-row{cursor:pointer;border-radius:12px;padding:11px 8px;margin:0 -6px;transition:background .15s;align-items:flex-start;}
+  .tm-row:hover{background:var(--panel-alt);}
+  .tm-row .tm-dot{margin-top:5px;}
+  .tm-rb{flex:1;min-width:0;}
+  .tm-rb b{display:block;}
+  .tm-rb p{margin:3px 0 0;font-size:13px;line-height:1.45;color:var(--slate);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;}
+  .tm-rb p.none{color:var(--slate-light);font-style:italic;}
+  .tm-rm{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;}
+  .tm-edit-ic{opacity:0;font-size:12px;color:#6D3BDB;font-weight:700;transition:opacity .15s;}
+  .tm-row:hover .tm-edit-ic{opacity:1;}
 </style>
 
 </head>
@@ -1477,7 +1498,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
       </div>
       <div class="tm-h3">Last 7 days <small id="tmAvg"></small></div>
       <div class="tm-week" id="tmWeek"></div>
-      <div class="tm-h3">Sessions <small id="tmCount"></small></div>
+      <div class="tm-h3">Your activity <small id="tmCount"></small></div>
       <div class="tm-list" id="tmList"><div class="tm-empty">Your sessions will show up here.</div></div>
     </section>
   </div>
@@ -1491,8 +1512,24 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
     <div class="tm-bell" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
     <h2 id="tmAlarmTitle">Time's up</h2>
     <p id="tmAlarmText">Nice work.</p>
+    <label class="tm-l" for="tmDidAlarm">What did you get done?</label>
+    <textarea class="tm-did" id="tmDidAlarm" placeholder="For example: wrote 3 posts and scheduled them for next week"></textarea>
     <button type="button" class="tm-stop" id="tmStop">Stop</button>
     <button type="button" class="tm-snooze" id="tmSnooze">+5 minutes</button>
+  </div>
+</div>
+
+<!-- a session: what you worked on, what you did, how long -->
+<div class="tm-alarm" id="tmEdit" hidden role="dialog" aria-labelledby="tmEditTitle">
+  <div class="tm-abox" style="text-align:left">
+    <h2 id="tmEditTitle" style="text-align:center;font-size:22px">Your session</h2>
+    <p id="tmEditWhen" style="text-align:center;margin-bottom:18px"></p>
+    <label class="tm-l" for="tmEdLabel">What you worked on</label>
+    <div class="tm-field"><input id="tmEdLabel" type="text" maxlength="120" placeholder="What were you working on?"><input id="tmEdMin" class="min" type="number" min="1" max="1440" step="1" aria-label="Minutes" title="Minutes"></div>
+    <label class="tm-l" for="tmEdDid">What you did</label>
+    <textarea class="tm-did" id="tmEdDid" maxlength="2000" placeholder="What did you get done?"></textarea>
+    <button type="button" class="tm-save" id="tmEdSave">Save</button>
+    <div class="tm-row-btns"><button type="button" id="tmEdCancel">Cancel</button><button type="button" class="del" id="tmEdDel">Delete</button></div>
   </div>
 </div>
 
@@ -1583,28 +1620,57 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   }
   function reset(){ if(st.mode === 'timer'){ st.endAt = null; st.left = st.total; } else { st.startAt = null; st.acc = 0; } st.startedAt = null; save(); paint(); }
   function setMinutes(min){ if(running()) return; st.total = Math.max(60, Math.min(6 * 3600, Math.round(min * 60))); st.left = st.total; save(); paint(); }
+  let lastId = null;
   async function logSession(sec, completed, kind){
-    if(!uid || sec < 30) return;
+    if(!uid || sec < 30) return null;
     const rec = {label: st.label || '', taskId: st.taskId || '', taskTitle: st.taskId ? (($('tmTask').selectedOptions[0] || {}).textContent || '') : '', kind,
       plannedSec: kind === 'timer' ? st.total : 0, seconds: Math.round(sec), completed: !!completed,
       startedAt: firebase.firestore.Timestamp.fromMillis(st.startedAt || (Date.now() - sec * 1000)), endedAt: firebase.firestore.Timestamp.now()};
-    try{ await db.collection('timeLogs').doc(uid).collection('sessions').add(rec); }catch(e){ showToast('Couldn’t save this session: ' + (e.code || e.message), true); }
+    try{ const ref = await db.collection('timeLogs').doc(uid).collection('sessions').add(rec); return ref.id; }catch(e){ showToast('Couldn’t save this session: ' + (e.code || e.message), true); return null; }
   }
   function done(){
     const sec = st.total; st.endAt = null; st.left = 0; save(); paint();
     $('tmCenter').classList.add('done');
-    logSession(sec, true, 'timer');
+    $('tmDidAlarm').value = ''; lastId = null; logSession(sec, true, 'timer').then((id) => { lastId = id; });
     $('tmAlarmText').textContent = st.label ? `“${st.label}” · ${fmt(sec)} done` : `${fmt(sec)} of focus done. Nice work.`;
     $('tmAlarm').hidden = false; startRinging(); $('tmStop').focus();
     try{ if(window.Notification && Notification.permission === 'granted') new Notification('Time’s up ⏰', {body: st.label || 'Your PalaTrack timer is done.', tag: 'pt-timer', requireInteraction: true}); }catch(e){}
   }
-  function stopAlarm(){ stopRinging(); $('tmAlarm').hidden = true; $('tmCenter').classList.remove('done'); st.left = st.total; st.startedAt = null; save(); paint(); }
-  function snooze(){ stopRinging(); $('tmAlarm').hidden = true; $('tmCenter').classList.remove('done'); st.total = 5 * 60; st.left = st.total; st.startedAt = Date.now(); st.endAt = Date.now() + 5 * 60000; save(); paint(); }
+  const sessRef = (id) => db.collection('timeLogs').doc(uid).collection('sessions').doc(id);
+  async function keepDid(){ const did = $('tmDidAlarm').value.trim(); if(!did) return;
+    for(let i = 0; i < 20 && !lastId; i++) await new Promise((r) => setTimeout(r, 150));      // the session is still being saved
+    if(lastId) try{ await sessRef(lastId).update({note: did.slice(0, 2000)}); }catch(e){ showToast('Couldn’t save what you did: ' + (e.code || e.message), true); } }
+  function stopAlarm(){ keepDid(); stopRinging(); $('tmAlarm').hidden = true; $('tmCenter').classList.remove('done'); st.left = st.total; st.startedAt = null; save(); paint(); }
+  function snooze(){ keepDid(); stopRinging(); $('tmAlarm').hidden = true; $('tmCenter').classList.remove('done'); st.total = 5 * 60; st.left = st.total; st.startedAt = Date.now(); st.endAt = Date.now() + 5 * 60000; save(); paint(); }
   async function finish(){
-    if(st.mode === 'timer'){ const spent = st.total - leftNow(); if(spent <= 0) return; await logSession(spent, false, 'timer'); st.endAt = null; st.left = st.total; }
-    else { const ms = swNow(); if(!ms) return; await logSession(ms / 1000, true, 'stopwatch'); st.startAt = null; st.acc = 0; }
-    st.startedAt = null; save(); paint(); showToast('Session saved');
+    let id = null;
+    if(st.mode === 'timer'){ const spent = st.total - leftNow(); if(spent <= 0) return; if(spent < 30){ showToast('Less than 30 seconds: not saved'); reset(); return; } id = await logSession(spent, false, 'timer'); st.endAt = null; st.left = st.total; }
+    else { const ms = swNow(); if(!ms) return; if(ms < 30000){ showToast('Less than 30 seconds: not saved'); reset(); return; } id = await logSession(ms / 1000, true, 'stopwatch'); st.startAt = null; st.acc = 0; }
+    st.startedAt = null; save(); paint();
+    if(id) openEdit(id, true);                                // what did you get done?
   }
+  let editId = null;
+  function openEdit(id, fresh){
+    editId = id; const s = sessions.find((x) => x.id === id) || {};
+    $('tmEditTitle').textContent = fresh ? 'Session saved' : 'Your session';
+    const when = s.endedAt ? new Date(s.endedAt) : new Date();
+    $('tmEditWhen').textContent = fresh ? 'What did you get done?' : when.toLocaleString(undefined, {weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+    $('tmEdLabel').value = fresh ? (st.label || s.label || '') : (s.label || s.taskTitle || '');
+    $('tmEdMin').value = Math.max(1, Math.round((s.seconds || 0) / 60)) || '';
+    $('tmEdDid').value = s.note || '';
+    $('tmEdDel').style.display = fresh ? 'none' : '';
+    $('tmEdit').hidden = false; setTimeout(() => (fresh ? $('tmEdDid') : $('tmEdLabel')).focus(), 50);
+  }
+  function closeEdit(){ $('tmEdit').hidden = true; editId = null; }
+  $('tmEdSave').onclick = async () => {
+    if(!editId) return; const min = Math.max(1, Math.min(1440, Math.round(+$('tmEdMin').value || 1)));
+    try{ await sessRef(editId).update({label: $('tmEdLabel').value.trim().slice(0, 120), note: $('tmEdDid').value.trim().slice(0, 2000), seconds: min * 60}); showToast('Saved'); closeEdit(); }
+    catch(e){ showToast('Couldn’t save: ' + (e.code || e.message), true); }
+  };
+  $('tmEdCancel').onclick = closeEdit;
+  $('tmEdDel').onclick = async () => { if(!editId || !confirm('Delete this session?')) return;
+    try{ await sessRef(editId).delete(); showToast('Session deleted'); closeEdit(); }catch(e){ showToast('Couldn’t delete: ' + (e.code || e.message), true); } };
+  $('tmList').onclick = (e) => { const r = e.target.closest('[data-sid]'); if(r) openEdit(r.dataset.sid, false); };
   $('tmGo').onclick = startPause; $('tmReset').onclick = reset; $('tmFinish').onclick = finish; $('tmStop').onclick = stopAlarm; $('tmSnooze').onclick = snooze;
   $('tmPresets').onclick = (e) => { const b = e.target.closest('[data-min]'); if(b) setMinutes(+b.dataset.min); };
   $('tmAdj').onclick = (e) => { const b = e.target.closest('[data-adj]'); if(b) setMinutes((st.total + +b.dataset.adj) / 60); };
@@ -1613,7 +1679,9 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
   $('tmLabel').oninput = () => { st.label = $('tmLabel').value.trim(); save(); };
   $('tmTask').onchange = () => { st.taskId = $('tmTask').value; if(st.taskId && !$('tmLabel').value.trim()){ $('tmLabel').value = $('tmTask').selectedOptions[0].textContent; st.label = $('tmLabel').value; } save(); };
   document.addEventListener('keydown', (e) => {
-    if(!$('tmAlarm').hidden && (e.key === 'Escape' || e.key === 'Enter' || e.code === 'Space')){ e.preventDefault(); stopAlarm(); return; }
+    if(!$('tmEdit').hidden){ if(e.key === 'Escape') closeEdit(); return; }
+    if(!$('tmAlarm').hidden && (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA'))){ e.preventDefault(); stopAlarm(); return; }
+    if(!$('tmAlarm').hidden) return;
     if(e.code === 'Space' && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)){ e.preventDefault(); startPause(); }
   });
   $('tmLabel').value = st.label || '';
@@ -1642,8 +1710,9 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
       const when = new Date(s.endedAt), isToday = dayKey(when) === dayKey(today);
       const kind = s.kind === 'stopwatch' ? 'sw' : (s.completed ? '' : 'early');
       const note = s.kind === 'stopwatch' ? 'stopwatch' : (s.completed ? 'finished' : 'stopped early');
-      return `<div class="tm-row"><span class="tm-dot ${kind}" title="${note}"></span><b title="${esc(s.label || s.taskTitle || 'Focus session')}">${esc(s.label || s.taskTitle || 'Focus session')}</b>
-        <span>${isToday ? when.toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'}) : when.toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'})} · ${note}</span><strong>${dur(s.seconds)}</strong></div>`; }).join('')
+      return `<div class="tm-row" data-sid="${esc(s.id)}" role="button" tabindex="0" title="Click to change"><span class="tm-dot ${kind}" title="${note}"></span>
+        <div class="tm-rb"><b>${esc(s.label || s.taskTitle || 'Focus session')}</b>${s.note ? `<p>${esc(s.note)}</p>` : '<p class="none">Add what you did…</p>'}</div>
+        <div class="tm-rm"><strong>${dur(s.seconds)}</strong><span>${isToday ? when.toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'}) : when.toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'})} · ${note}</span><i class="tm-edit-ic">Edit</i></div></div>`; }).join('')
       : '<div class="tm-empty">Your sessions will show up here.</div>';
   }
   renderStats();
@@ -1655,7 +1724,7 @@ html[data-theme="dark"] .tk-gcal-dis:hover{color:#EC8E9B}
     uid = user.uid; reveal();
     const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 30 * 864e5);
     db.collection('timeLogs').doc(uid).collection('sessions').where('endedAt', '>=', since).orderBy('endedAt', 'desc').limit(300).onSnapshot((snap) => {
-      sessions = snap.docs.map((d) => { const x = d.data(); return {...x, endedAt: x.endedAt && x.endedAt.toMillis ? x.endedAt.toMillis() : Date.now()}; }); renderStats();
+      sessions = snap.docs.map((d) => { const x = d.data(); return {...x, id: d.id, endedAt: x.endedAt && x.endedAt.toMillis ? x.endedAt.toMillis() : Date.now()}; }); renderStats();
     }, (e) => showToast('Couldn’t load your sessions: ' + (e.code || e.message), true));
     db.doc(`userDirectory/${uid}`).get().then((doc) => {
       wsId = doc.exists ? doc.data().workspaceId : null; if(!wsId) return;
