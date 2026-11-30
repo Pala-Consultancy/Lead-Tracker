@@ -573,6 +573,8 @@
   .tm-focus-t{flex:1;min-width:0;}
   .tm-focus-t b{display:block;font:700 13.5px 'Inter',sans-serif;color:var(--ink);}
   .tm-focus-t span{font-size:12.5px;color:var(--slate);}
+  .tm-focus.warn{background:#FFF7ED;border-color:#FED7AA;} .tm-focus.warn .tm-focus-t span{color:#9A3412;}
+  .tm-focus.ok{background:#F0FDF4;border-color:#BBF7D0;}
   .tm-focus-t span button{border:0;background:none;padding:0;color:#4B32C8;font:700 12.5px 'Inter',sans-serif;cursor:pointer;text-decoration:underline;}
   .tm-small{height:34px !important;padding:0 12px !important;font-size:12.5px !important;}
   .tm-switch{position:relative;width:42px;height:24px;flex-shrink:0;cursor:pointer;}
@@ -1791,9 +1793,9 @@
     ].join('');
   }
   // ---------- 4) focus mode, through the PalaTrack Chrome extension ----------
-  let extReady = false, focusInfo = null; const pending = {};
+  let extReady = false, extVersion = '', focusInfo = null; const pending = {};
   window.addEventListener('message', (e) => { if(e.source !== window) return; const m = e.data; if(!m || m.source !== 'palatrack-ext') return;
-    if(m.type === 'PT_EXT_READY'){ if(!extReady){ extReady = true; paintFocus(); paintGap(); syncFocus(); loadLi(); } }
+    if(m.type === 'PT_EXT_READY'){ extVersion = m.version || extVersion; if(!extReady){ extReady = true; paintFocus(); paintGap(); syncFocus(); loadLi(); } }
     else if(m.requestId && pending[m.requestId]){ pending[m.requestId](m); delete pending[m.requestId]; } });
   function ext(type, data){ return new Promise((res) => { const id = 'f' + Math.random().toString(36).slice(2); pending[id] = res;
     window.postMessage({source: 'palatrack-page', type, data, requestId: id}, location.origin);
@@ -1807,18 +1809,31 @@
   }
   async function syncFocus(){
     syncTimer();
-    if(!extReady) return;
+    if(!extReady){ paintFocus(); if(settings.focus && settings.focus.on && running()) showToast('Focus mode isn’t blocking sites: the PalaTrack Chrome extension isn’t installed or enabled in this browser.', true); return; }
     const on = settings.focus && settings.focus.on, until = !on ? 0 : st.mode === 'timer' ? (st.endAt || 0) : (st.startAt ? Date.now() + 12 * 3600e3 : 0);
-    focusInfo = await ext('PT_FOCUS', {until, label: st.label || '', sites: (settings.focus && settings.focus.sites) || DEFAULT_SITES}); paintFocus();
+    if(on && !verAtLeast(extVersion, '2.53.0')){ focusInfo = {ok: false}; paintFocus(); }
+    else { focusInfo = await ext('PT_FOCUS', {until, label: st.label || '', sites: (settings.focus && settings.focus.sites) || DEFAULT_SITES}); paintFocus(); }
+    const prob = focusProblem(); if(until && prob) showToast('Focus mode isn’t blocking sites: ' + prob.msg.replace(/<[^>]+>/g, '').replace(/^Not working( yet)?: /, ''), true);
+  }
+  // what's stopping focus mode, if anything (so the line never says "on" when it isn't)
+  const verAtLeast = (v, need) => { const a = String(v || '0').split('.').map(Number), b = need.split('.').map(Number); for(let i = 0; i < 3; i++){ if((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return true; };
+  function focusProblem(){
+    const on = !!(settings.focus && settings.focus.on);
+    if(!on) return null;
+    if(!extReady) return {msg: 'Not working: the PalaTrack Chrome extension isn’t installed or enabled in this browser.', bad: true};
+    if(!verAtLeast(extVersion, '2.53.0')) return {msg: `Not working: your PalaTrack extension is version ${esc(extVersion || 'unknown')}. Focus mode needs 2.53 or newer. Update it and reload it in chrome://extensions.`, bad: true};
+    if(focusInfo && !focusInfo.ok) return {msg: 'Not working: the extension didn’t answer. Reload it in chrome://extensions, then refresh this page.', bad: true};
+    if(focusInfo && focusInfo.granted === false) return {msg: 'Not working yet: <button type="button" id="tmFocusAllow">allow it in Chrome</button> (one click, only once).', bad: true};
+    return null;
   }
   function paintFocus(){
     const on = !!(settings.focus && settings.focus.on), n = ((settings.focus && settings.focus.sites) || []).length; $('tmFocusOn').checked = on;
-    let msg = 'Pause distracting sites while the timer runs';
-    if(on && !extReady) msg = 'Needs the PalaTrack Chrome extension in this browser';
-    else if(on && focusInfo && focusInfo.ok && focusInfo.granted === false) msg = 'One step left: <button type="button" id="tmFocusAllow">allow it in Chrome</button>';
-    else if(on && focusInfo && focusInfo.active) msg = `On: ${n} ${n === 1 ? 'site is' : 'sites are'} paused while this timer runs`;
-    else if(on) msg = `On: ${n} ${n === 1 ? 'site' : 'sites'} will be paused when you start`;
-    $('tmFocusMsg').innerHTML = msg;
+    const prob = focusProblem(), row = $('tmFocusOn').closest('.tm-focus');
+    let msg = 'Off: turn it on to pause distracting sites while the timer runs';
+    if(prob) msg = prob.msg;
+    else if(on && focusInfo && focusInfo.active) msg = `<b style="color:#15803D">Active ✓</b> ${n} ${n === 1 ? 'site is' : 'sites are'} paused right now (YouTube and others show a focus page)`;
+    else if(on) msg = `Ready: ${n} ${n === 1 ? 'site' : 'sites'} will be paused when you start the timer`;
+    $('tmFocusMsg').innerHTML = msg; row.classList.toggle('warn', !!prob); row.classList.toggle('ok', !prob && on && !!(focusInfo && focusInfo.active));
   }
   $('tmFocusOn').onchange = () => { settings.focus = Object.assign({sites: DEFAULT_SITES.slice()}, settings.focus, {on: $('tmFocusOn').checked}); saveSettings({focus: settings.focus}); paintFocus(); syncFocus(); };
   $('tmFocusMsg').onclick = (e) => { if(e.target.id === 'tmFocusAllow') ext('PT_FOCUS_SETUP', {sites: settings.focus.sites}); };
@@ -1952,7 +1967,7 @@
     const g = settings.gap || {}; $('tmGapOn').checked = !!g.on;
     const days = (g.days && g.days.length ? g.days : [1, 2, 3, 4, 5]).slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
     const wk = days.join() === '1,2,3,4,5' ? 'weekdays' : days.map((d) => DAYN[d]).join(', ');
-    $('tmGapMsg').textContent = !g.on ? 'A nudge when you haven\u2019t tracked anything for a while' : !extReady ? 'Needs the PalaTrack Chrome extension in this browser'
+    $('tmGapMsg').textContent = !g.on ? 'A nudge when you haven\u2019t tracked anything for a while' : !extReady ? 'Not working: needs the PalaTrack Chrome extension in this browser' : !verAtLeast(extVersion, '2.54.0') ? `Not working: your extension is version ${extVersion || 'unknown'}; the gap reminder needs 2.54 or newer`
       : `On: after ${dur((g.minutes || 90) * 60)} without tracking, ${g.start || '09:00'}–${g.end || '18:00'} on ${wk}`;
   }
   function gapDlg(){
