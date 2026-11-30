@@ -1005,6 +1005,17 @@
     appId: "1:720572896285:web:db5d8f4fc9cccb3ab3a2f4"
   };
   firebase.initializeApp(firebaseConfig);
+  (function(){                                             // dates and times: reuse one formatter per format
+    const cache = {}, DATE = ['weekday', 'year', 'month', 'day', 'era'], TIME = ['hour', 'minute', 'second', 'dayPeriod'];
+    function wrap(name, need, defs){ const orig = Date.prototype[name];
+      Date.prototype[name] = function(loc, opts){
+        if(loc != null || (opts && (opts.timeZone || opts.timeZoneName))) return orig.call(this, loc, opts);
+        const o = opts && need.some((k) => k in opts) ? opts : Object.assign({}, defs, opts || {}), key = name + JSON.stringify(o);
+        let f = cache[key]; if(!f){ try{ f = cache[key] = new Intl.DateTimeFormat(undefined, o); }catch(e){ return orig.call(this, loc, opts); } }
+        return f.format(this); }; }
+    wrap('toLocaleDateString', DATE, {year: 'numeric', month: 'numeric', day: 'numeric'});
+    wrap('toLocaleTimeString', TIME, {hour: 'numeric', minute: 'numeric', second: 'numeric'});
+  })();
   const auth = firebase.auth(), db = firebase.firestore();
   try{ db.enablePersistence({synchronizeTabs: true}).catch(() => {}); }catch(e){}
   const $ = (id) => document.getElementById(id);
@@ -1169,7 +1180,9 @@
   const mondayOf = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   const actName = (s) => (s.label || s.taskTitle || 'Focus session').trim();
   // "AI video PalaTrack" and "AI video for PalaTrack" are one activity: small words and punctuation don't count
-  const actKey = (s) => actName(s).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w && !/^(for|the|a|an|and|of|to|on|in|with|voor|de|het|een|en|van|op|aan|met)$/.test(w)).join(' ') || actName(s).toLowerCase();
+  const keyCache = new Map();
+  const actKey = (s) => { const n = actName(s); let k = keyCache.get(n); if(k === undefined){ k = actKeyOf(n); keyCache.set(n, k); } return k; };
+  const actKeyOf = (name) => ((s) => actName(s).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w && !/^(for|the|a|an|and|of|to|on|in|with|voor|de|het|een|en|van|op|aan|met)$/.test(w)).join(' ') || actName(s).toLowerCase())({label: name});
   function periodRange(p){
     const now = new Date(), start = new Date(now); start.setHours(0, 0, 0, 0);
     if(p === 'week') return [mondayOf(now).getTime(), Infinity];
