@@ -1,3 +1,52 @@
+
+// ---------- headings: Inter Tight everywhere (replaces Sora, which looked heavy and generic) ----------
+// Rewrites every page's styles as they load (and styles that scripts add later): Sora becomes Inter Tight, the heaviest
+// heading weight (800) becomes 700, and Inter Tight is loaded instead of Sora.
+(function () {
+  if (window.__ptFontSwap) return; window.__ptFontSwap = true;
+  var NEW = "'Inter Tight'", URL_NEW = 'family=Inter+Tight:wght@500;600;700;800';
+  // the declarations of one rule: Sora becomes Inter Tight; its heaviest weight (800) becomes 700
+  function FIXDECL(body) {
+    if (!/\bSora\b/.test(body)) return body;
+    return body.replace(/font-weight\s*:\s*800/g, 'font-weight:700')
+               .replace(/font\s*:\s*800(\s+[^;{}]*?)(['"]?)\bSora\b\2/gi, 'font:700$1' + NEW)
+               .replace(/(['"]?)\bSora\b\1/g, NEW);
+  }
+  // rule by rule, skipping your call pages (there Sora is a font you chose yourself)
+  var CALLPAGE = /\.cpv\b|cp-f-|--cp-font/;
+  function FIX(css) {
+    return css.replace(/([^{}]*)\{([^{}]*)\}/g, function (all, sel, body) { return CALLPAGE.test(sel + body) ? all : sel + '{' + FIXDECL(body) + '}'; });
+  }
+  function fixStyle(el) { var t = el.textContent; if (!t || !/\bSora\b/.test(t)) return; var n = FIX(t); if (n !== t) el.textContent = n; }   // only when it changes (no endless rewriting)
+  function fixLink(l) { var h = l.getAttribute('href') || '';
+    if (/family=Sora:wght@400;600;700;800/.test(h) && !/&family=/.test(h)) return;      // a call page's chosen font
+    if (/fonts\.googleapis\.com/.test(h) && /family=Sora/.test(h)) l.setAttribute('href', h.replace(/family=Sora(:[^&]*)?/, URL_NEW)); }
+  function fixEl(e) { var st = e.getAttribute && e.getAttribute('style');
+    if (!st || !/\bSora\b/.test(st) || CALLPAGE.test(st) || (e.closest && e.closest('.cpv'))) return;
+    var n = FIXDECL(st); if (n !== st) e.setAttribute('style', n); }
+  function scan(root) {
+    if (!root.querySelectorAll) return;
+    root.querySelectorAll('style, link[rel="stylesheet"], [style*="Sora"]').forEach(function (n) {
+      if (n.tagName === 'STYLE') fixStyle(n); else if (n.tagName === 'LINK') fixLink(n); else fixEl(n); });
+  }
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      if (m.type === 'attributes') { fixEl(m.target); return; }
+      m.addedNodes.forEach(function (n) {
+        if (n.nodeType === 3) { if (n.parentNode && n.parentNode.tagName === 'STYLE') fixStyle(n.parentNode); return; }
+        if (n.nodeType !== 1) return;
+        if (n.tagName === 'STYLE') fixStyle(n); else if (n.tagName === 'LINK') fixLink(n); else { fixEl(n); scan(n); }
+      });
+    });
+  }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['style']});
+  scan(document);
+  function ensureFont() {
+    if (document.querySelector('link[href*="Inter+Tight"]')) return;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?' + URL_NEW + '&display=swap';
+    (document.head || document.documentElement).appendChild(l);
+  }
+  document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('style').forEach(fixStyle); scan(document); ensureFont(); });
+})();
 /* PalaTrack \u00B7 smooth.js
    One shared file, loaded at the top of every page, that makes the whole tracker feel smoother:
    1. faster loading   - Firebase keeps a copy of your data in the browser, and pages are fetched ahead
