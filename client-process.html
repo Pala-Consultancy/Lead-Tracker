@@ -862,6 +862,18 @@
     .s-head{padding:16px;gap:12px;} .steps-h h2,.steps-h h2{font-size:25px;} .phase b{font-size:18px;} .phase{padding:18px;gap:14px;} .phase .ph-ic{width:44px;height:44px;flex-basis:44px;}
   }
 
+/* ---------- Documents from us ---------- */
+.from-wrap{margin-top:34px;}
+.from-list{display:flex;flex-direction:column;gap:10px;}
+.from-item{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 10px 30px -24px rgba(15,23,42,.35);}
+.from-item .fi{flex:0 0 auto;display:flex;width:42px;height:42px;border-radius:12px;align-items:center;justify-content:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);}
+.from-item .fn{flex:1;min-width:0;} .from-item .fn b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.from-item .fn small{display:block;color:var(--ink-3);font-size:12.5px;margin-top:2px;}
+.from-item .fn .new{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);}
+.from-item q{display:block;margin-top:8px;font-size:13.5px;font-style:italic;color:var(--ink-2, var(--ink));quotes:"“" "”";}
+.from-item .dlb{flex:0 0 auto;align-self:center;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;font-weight:700;font-size:13.5px;color:#fff;background:var(--accent);text-decoration:none;}
+.from-item .dlb:hover{filter:brightness(1.06);}
+@media (max-width:560px){ .from-item{flex-wrap:wrap;} .from-item .dlb{width:100%;justify-content:center;} }
 /* ---------- Send us files ---------- */
 .send-wrap{margin-top:34px;}
 .send-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 10px 30px -22px rgba(15,23,42,.35);}
@@ -936,6 +948,10 @@
       <nav class="roadmap" id="roadmap" aria-label="Your steps"></nav>
       <div class="done-note hidden" id="doneNote"><span class="ok"><svg class="i" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>All set, thank you.</b><span id="doneText">Everything has been received. We’ll take it from here.</span></div></div>
       <div class="steps" id="tasks"></div>
+    </section>
+    <section class="from-wrap hidden" id="fromWrap" aria-labelledby="fromTitle">
+      <div class="steps-h"><h2 id="fromTitle">Documents for you</h2><span id="fromSub">Download them here.</span></div>
+      <div class="from-list" id="fromList"></div>
     </section>
     <section class="send-wrap" id="sendWrap" aria-labelledby="sendTitle">
       <div class="steps-h"><h2 id="sendTitle">Send us files</h2><span>Documents, photos and videos, with a message if you like.</span></div>
@@ -1445,6 +1461,7 @@
   // only touch the page when something actually changed (the page checks for updates every 8 seconds)
   const setHTML = (el, html) => { if (el && el.__html !== html) { el.innerHTML = html; el.__html = html; } };
   function render() {
+    try { fromRender(); } catch (e) { /* ignore */ }
     applyBrand();
     document.title = proc.title + (proc.workspaceName ? ' · ' + proc.workspaceName : '');
     $('title').textContent = proc.title;
@@ -1843,7 +1860,20 @@
     } catch (e) { toast(e.message || 'Something went wrong. Please try again.', true); }
     sending = false; sendRender(); sentRender();
   }
+  function fromRender() {
+    const list = (proc && proc.outbox) || [], wrap = $('fromWrap'); if (!wrap) return;
+    wrap.classList.toggle('hidden', !list.length); if (!list.length) return;
+    const who = ((proc.senderName || '').split(/\s+from\s+/i)[0] || '').split(/\s+/)[0] || (list[0].by || '').split(/\s+/)[0] || '';
+    $('fromTitle').textContent = who ? `Documents from ${who}` : 'Documents for you';
+    $('fromSub').textContent = list.length === 1 ? 'Download it here.' : 'Download them here. The newest is at the top.';
+    const html = list.map((x) => `<div class="from-item"><span class="fi">${ic('file')}</span><div class="fn"><b>${escS(x.name)}</b>
+        <small>${size(x.size)}${x.by ? ' · from ' + escS(x.by) : ''}${x.at ? ' · ' + new Date(x.at).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''}</small>
+        ${x.replyTo ? `<span class="new">New version of “${escS(x.replyTo)}”</span>` : ''}${x.message ? `<q>${escS(x.message)}</q>` : ''}</div>
+        <a class="dlb" href="${escS(x.url)}" target="_blank" rel="noopener" download>${ic('dl', 'sm')}Download</a></div>`).join('');
+    if ($('fromList').dataset.h !== html) { $('fromList').innerHTML = html; $('fromList').dataset.h = html; }
+  }
   function sentRender() {
+    fromRender();
     const list = (proc && proc.inbox) || [];
     $('sentList').innerHTML = list.length ? '<h3>What you’ve sent</h3>' + list.slice(0, 10).map((x) => `<div class="sent-item"><b>✓ ${escS(x.by)} sent ${x.files.length ? `${x.files.length} file${x.files.length === 1 ? '' : 's'}` : 'a message'}</b>
       <small>${x.at ? new Date(x.at).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''}${x.files.length && !x.files.some((f) => f.review) ? ' · ' + x.files.map((f) => escS(f.name)).join(', ') : ''}</small>${x.message ? `<q>${escS(x.message)}</q>` : ''}

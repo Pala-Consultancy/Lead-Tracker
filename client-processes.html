@@ -149,6 +149,11 @@
   .fitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .fitem small{color:var(--slate);}
   .fwrap{display:flex;flex-direction:column;gap:6px;}
   .frev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 2px 10px;font-size:12.5px;color:var(--slate);}
+  .out-item{padding:10px 12px;border:1px solid var(--border-soft);border-radius:12px;background:var(--panel-alt);font-size:13px;margin-top:8px;}
+  .out-item .oh{display:flex;align-items:center;gap:8px;} .out-item .oh .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+  .out-item small{display:block;color:var(--slate);margin-top:3px;} .out-item q{display:block;margin-top:5px;font-style:italic;color:var(--ink);quotes:"“" "”";}
+  .out-item .ob{display:flex;gap:10px;margin-top:6px;} .out-up{margin-top:8px;font-size:12.5px;color:var(--slate);}
+  .frev button.rv.back{color:#4338CA;} .frev button.rv.back:hover{background:#EEF2FF;border-color:#C7D2FE;}
   #dtInbox .frev{padding-left:2px;gap:5px;flex-wrap:nowrap;} #dtInbox .frev button.rv{padding:0 7px;height:26px;font-size:11.5px;white-space:nowrap;}
   .frev button.rv{height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--border);background:#fff;font:600 12.5px 'Inter',sans-serif;cursor:pointer;color:var(--ink);transition:background .12s,border-color .12s;}
   .frev button.rv.yes:hover{background:#ECFDF3;border-color:#86EFAC;color:#15803D;} .frev button.rv.no:hover{background:#FFF1F2;border-color:#FDA4AF;color:#BE123C;}
@@ -975,7 +980,9 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
         <div class="dt-visits" id="dtVideos"></div>
       <div class="dt-call hidden" id="dtCall"></div>
       <div id="dtSteps" style="margin-top:8px"></div></div>
-    <div class="sec" id="dtInboxSec"><h3>📥 Files from your client</h3><div id="dtInbox"></div></div>
+    <div class="sec" id="dtInboxSec"><h3>📥 Files from your client</h3><div id="dtInbox"></div>
+      <h3 style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-soft)">📤 Documents you sent</h3><div id="dtOut"></div>
+      <button type="button" class="btn sm" id="dtSendDoc" style="margin-top:10px;width:100%">＋ Send a document</button><input type="file" id="dtSendFile" hidden></div>
     <div class="sec"><h3>Activity</h3><div id="dtAct"></div></div>
   </div>
   <div class="acts-row"><button class="btn" id="dtEdit">Edit page</button><button class="btn" id="dtCopyNew">Copy for a new client</button><button class="btn" id="dtArchive">Archive</button><span style="flex:1"></span><button class="btn danger" id="dtDelete">Delete</button></div>
@@ -2208,8 +2215,9 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     }
     // your review of a file your client sent: approve it, or not (with what to change); your client sees it on their page
     const revRow = (f, key, compact) => { const v = f.review;
-      if (!v) return `<div class="frev">${compact ? '' : '<span>Your review:</span>'}<button type="button" class="rv yes" data-rev="${key}" data-v="yes">✓ Approve</button><button type="button" class="rv no" data-rev="${key}" data-v="no">✗ Not approved</button></div>`;
-      return `<div class="frev"><span class="rvb ${v.status === 'yes' ? 'yes' : 'no'}">${v.status === 'yes' ? '✓ Approved' : '✗ Not approved'}</span>${compact ? '' : `<small>by ${esc(v.by || 'you')} · ${ago(v.at)} · your client sees this</small>`}<button type="button" class="link" data-rev="${key}" data-v="clear" title="${esc('By ' + (v.by || 'you') + ' · ' + ago(v.at) + ' · your client sees this')}">Change</button>${v.status === 'no' && v.note ? `<div class="rvnote"><b>What to change:</b> ${esc(v.note)}</div>` : ''}</div>`; };
+      const back = `<button type="button" class="rv back" data-back="${esc(f.name)}" title="Send your client a new version of this document">↩ Send back</button>`;
+      if (!v) return `<div class="frev">${compact ? '' : '<span>Your review:</span>'}<button type="button" class="rv yes" data-rev="${key}" data-v="yes">✓ Approve</button><button type="button" class="rv no" data-rev="${key}" data-v="no">✗ Not approved</button>${compact ? '' : back}</div>${compact ? `<div class="frev">${back}</div>` : ''}`;
+      return `<div class="frev"><span class="rvb ${v.status === 'yes' ? 'yes' : 'no'}">${v.status === 'yes' ? '✓ Approved' : '✗ Not approved'}</span>${compact ? '' : `<small>by ${esc(v.by || 'you')} · ${ago(v.at)} · your client sees this</small>`}<button type="button" class="link" data-rev="${key}" data-v="clear" title="${esc('By ' + (v.by || 'you') + ' · ' + ago(v.at) + ' · your client sees this')}">Change</button>${v.status === 'no' && v.note ? `<div class="rvnote"><b>What to change:</b> ${esc(v.note)}</div>` : ''}</div><div class="frev">${back}</div>`; };
     let shownAfter = false;
     $('dtSteps').innerHTML = steps.length ? steps.map((s, i) => {
       const head = afterSet.has(s.id) && !shownAfter ? (shownAfter = true, `<div class="dt-sec">${p.callDone ? '' : '🔒 '}${esc(allB[cut].label || 'After our call')}</div>`) : '';
@@ -2235,10 +2243,49 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
       ${x.message ? `<div class="inb-msg">${esc(x.message)}</div>` : ''}
       ${(x.files || []).length ? `<div class="flist">${x.files.map((f, j) => `<div class="fwrap"><div class="fitem"><span class="nm">${FI(f.contentType || '')} ${esc(f.name)}</span><small>${fsize(f.size)}</small><button class="link" data-inb="${inbox.length - 1 - i}:${j}">Download</button></div>${revRow(f, `i:${inbox.length - 1 - i}:${j}`, true)}</div>`).join('')}</div>` : ''}</div>`).join('')
       : '<div class="hint">Nothing yet. On their page, your client can send you documents and videos with a message, under “Send us files”. You’ll see them here.</div>';
+    const out = (p.outbox || []).slice().reverse();
+    $('dtOut').innerHTML = (sendUp ? `<div class="out-up">Uploading ${esc(sendUp.name)}… ${sendUp.pct}%</div>` : '') + (out.length ? out.map((x, i) => `<div class="out-item"><div class="oh"><span class="nm">📄 ${esc(x.name)}</span><small style="margin:0">${fsize(x.size)}</small></div>
+        <small>${x.replyTo ? `New version of “${esc(x.replyTo)}” · ` : ''}sent by ${esc(x.by || 'you')} ${ago(x.at)} · your client sees it</small>${x.message ? `<q>${esc(x.message)}</q>` : ''}
+        <div class="ob"><button class="link" data-oopen="${out.length - 1 - i}">Download</button><button class="link" data-orm="${out.length - 1 - i}" style="color:var(--slate)">Remove</button></div></div>`).join('')
+      : (sendUp ? '' : `<div class="hint">Send your client a document, or a new version of one of their files with “↩ Send back”. They see it on their page under “Documents from ${esc((myName || 'you').split(/\s+/)[0])}”.</div>`));
     const act = (p.activity || []).slice().reverse().slice(0, 40);
     $('dtAct').innerHTML = act.length ? act.map((a) => `<div class="act-item"><b>${esc(a.by)}</b> ${esc(a.text)}<small>${ago(a.at)}${a.client ? '' : ' · your team'}</small></div>`).join('') : '<div class="hint">Nothing yet. Activity from your client shows up here.</div>';
   }
   $('dtCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('dtLink').value); showToast('Link copied.' + (current.hasPin ? ' Send the PIN separately.' : '')); } catch (e) { $('dtLink').select(); document.execCommand('copy'); showToast('Link copied.'); } });
+  // ---------- documents you send your client (a new version of their file, or anything else) ----------
+  let sendUp = null, sendFor = '';
+  function pickDoc(replyTo) { sendFor = replyTo || ''; $('dtSendFile').value = ''; $('dtSendFile').click(); }
+  $('dtSendDoc').addEventListener('click', () => pickDoc(''));
+  $('dtSendFile').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f || !current) return;
+    if (f.size > MAX_DOC) { showToast(`${f.name} is larger than 50 MB.`, true); return; }
+    const msg = await ask(sendFor ? `Your client sees it on their page as a new version of “${sendFor}”.` : 'Your client sees it on their page, with a download button.',
+      {title: `Send “${f.name}”?`, input: '', placeholder: 'A message (optional), for example: I made the changes in red', ok: 'Send', cancel: 'Cancel'});
+    if (msg == null) return;
+    const p = current, replyTo = sendFor, path = `workspaces/${wsId}/clientProcessFiles/proc-${p.id}/sent-${Date.now()}-${safeName(f.name).slice(0, 120)}`;
+    sendUp = {name: f.name, pct: 0}; renderDetail();
+    try {
+      const task = storage.ref(path).put(f, {contentType: f.type || 'application/octet-stream'});
+      task.on('state_changed', (snap) => { if (sendUp) { sendUp.pct = Math.round(snap.bytesTransferred / snap.totalBytes * 100); const u = document.querySelector('#dtOut .out-up'); if (u) u.textContent = `Uploading ${f.name}… ${sendUp.pct}%`; } });
+      await task;
+      const url = await storage.ref(path).getDownloadURL(), now = firebase.firestore.Timestamp.now();
+      const item = {id: 'o' + Date.now().toString(36), name: f.name.slice(0, 160), size: f.size, contentType: f.type || '', path, url, by: myName, at: now, message: String(msg).trim().slice(0, 1000), replyTo: replyTo.slice(0, 160)};
+      const outbox = (p.outbox || []).concat([item]).slice(-100);
+      const activity = (p.activity || []).concat([{text: `sent “${item.name}”${replyTo ? ` (a new version of “${replyTo}”)` : ''}`, by: myName, at: now, client: false}]).slice(-200);
+      await db.collection('clientProcesses').doc(p.id).update({outbox, activity, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+      showToast('Sent. Your client sees it on their page.');
+    } catch (err) { console.error(err); showToast(`Couldn’t send ${f.name}.`, true); }
+    sendUp = null; renderDetail();
+  });
+  $('dtOut').addEventListener('click', async (e) => {
+    const o = e.target.closest('[data-oopen]'), r = e.target.closest('[data-orm]');
+    if (o) { const x = (current.outbox || [])[Number(o.dataset.oopen)]; if (x) window.open(x.url, '_blank', 'noopener'); return; }
+    if (r) { const i = Number(r.dataset.orm), x = (current.outbox || [])[i]; if (!x) return;
+      if (!(await ask('Your client won’t see this document on their page anymore.', {title: `Remove “${x.name}”?`, ok: 'Remove', danger: true}))) return;
+      const outbox = (current.outbox || []).filter((_, j) => j !== i);
+      try { await db.collection('clientProcesses').doc(current.id).update({outbox, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); storage.ref(x.path).delete().catch(() => {}); showToast('Removed.'); }
+      catch (err) { console.error(err); showToast('Couldn\u2019t remove it.', true); } }
+  });
   async function review(btn) {
     const [where, a, b] = btn.dataset.rev.split(':'), v = btn.dataset.v, FV = firebase.firestore.FieldValue, now = firebase.firestore.Timestamp.now();
     let note = '';
@@ -2265,6 +2312,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   }
   $('dtInbox').addEventListener('click', async (e) => {
     const rv = e.target.closest('[data-rev]'); if (rv) { review(rv); return; }
+    const bk = e.target.closest('[data-back]'); if (bk) { pickDoc(bk.dataset.back); return; }
     const d = e.target.closest('[data-inb]'); if (!d) return;
     const [i, j] = d.dataset.inb.split(':').map(Number), f = ((current.inbox || [])[i] || {}).files[j];
     if (!f) return;
@@ -2273,6 +2321,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   $('dtSteps').addEventListener('toggle', (e) => { const d = e.target; if (d && d.dataset && d.dataset.fold) { if (d.open) openForms.add(d.dataset.fold); else openForms.delete(d.dataset.fold); } }, true);
   $('dtSteps').addEventListener('click', async (e) => {
     const rv = e.target.closest('[data-rev]'); if (rv) { review(rv); return; }
+    const bk = e.target.closest('[data-back]'); if (bk) { pickDoc(bk.dataset.back); return; }
     const m = e.target.closest('[data-mark]');
     if (m) {
       const id = m.dataset.mark, prog = {...(current.progress || {})}, r = {...(prog[id] || {})}, step = tasksOf(current).find((s) => s.id === id); step.title = labelOf(step);
