@@ -1047,7 +1047,7 @@
     <div class="tm-sec-head">
       <div><span class="tm-eyebrow">Breakdown</span><h2>Where your time goes</h2><p id="tmBdSub">Your activities, by share of your focus time.</p></div>
       <div class="tm-periods" id="tmPeriods" role="tablist">
-        <button type="button" data-p="today">Today</button><button type="button" data-p="week" class="on">This week</button><button type="button" data-p="month">This month</button><button type="button" data-p="30">Last 30 days</button>
+        <button type="button" data-p="today" class="on">Today</button><button type="button" data-p="week">This week</button><button type="button" data-p="month">This month</button><button type="button" data-p="30">Last 30 days</button>
       </div>
     </div>
     <div class="tm-cats" id="tmCats"></div>
@@ -1465,7 +1465,8 @@
   const dur = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60 ? (m % 60) + 'm' : '') : m + 'm'; };
   const COLORS = ['#4F46E5', '#7C3AED', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899', '#14B8A6', '#F43F5E', '#8B5CF6', '#64748B'];
   let bdInfo = {};
-  let weekOff = 0, period = 'week', actFilter = '', query = '', logDays = 5;
+  // the period starts on Today; a period you pick is remembered until you pick another one
+  let weekOff = 0, period = (() => { try { const v = localStorage.getItem('ptTmPeriod'); return ['today', 'week', 'month', '30'].includes(v) ? v : 'today'; } catch (e) { return 'today'; } })(), actFilter = '', query = '', logDays = 5;
   const mondayOf = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   const actName = (s) => (s.label || s.taskTitle || 'Focus session').trim();
   // "AI video PalaTrack" and "AI video for PalaTrack" are one activity: small words and punctuation don't count
@@ -2366,7 +2367,7 @@
   // ---------- controls
   $('tmWkPrev').onclick = () => { weekOff = Math.max(-12, weekOff - 1); renderStatsNow(true); };
   $('tmWkNext').onclick = () => { weekOff = Math.min(0, weekOff + 1); renderStatsNow(true); };
-  $('tmPeriods').onclick = (e) => { const b = e.target.closest('[data-p]'); if(b){ period = b.dataset.p; renderBreakdown(); } };
+  $('tmPeriods').onclick = (e) => { const b = e.target.closest('[data-p]'); if(b){ period = b.dataset.p; try { localStorage.setItem('ptTmPeriod', period); } catch (e) {} renderBreakdown(); } };
   const pick = (k) => { actFilter = actFilter === k ? '' : k; renderBreakdown(); renderLog(); if(actFilter) $('tmList').scrollIntoView({behavior: 'smooth', block: 'start'}); };
   $('tmBd').onclick = (e) => {
     const da = e.target.closest('[data-delact]');
