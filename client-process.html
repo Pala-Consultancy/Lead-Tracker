@@ -147,6 +147,15 @@
   .file .fn{flex:1;min-width:0;} .file b{display:block;font-size:14.5px;font-weight:600;word-break:break-word;} .file small{font-size:12.5px;color:var(--ink-3);}
   .file .dl{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--accent);white-space:nowrap;}
   .file.received .dl{color:var(--ok);}
+  .file.rv-no{border-color:#FECDD3;background:#FFF7F8;} .file.rv-no .dl{color:#BE123C;}
+  .file.rv-yes{border-color:#BBF7D0;}
+  .rv-note{margin:-2px 0 4px;padding:9px 12px;border-radius:10px;background:#FFF1F2;color:#9F1239;font-size:13.5px;line-height:1.5;}
+  .rv-note b{font-weight:700;}
+  .sent-files{display:flex;flex-direction:column;gap:5px;margin-top:8px;}
+  .sent-file{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink-3);}
+  .sent-file .rvt{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;}
+  .sent-file .rvt.yes{background:#ECFDF3;color:#15803D;} .sent-file .rvt.no{background:#FFF1F2;color:#BE123C;}
+  .sent-file .rv-note{flex-basis:100%;margin:2px 0 0;}
 
   /* the steps */
   .steps-wrap{max-width:720px;margin:64px auto 0;}
@@ -1395,7 +1404,9 @@
     if (t.type === 'upload') return `<div class="do">${t.help ? `<div class="help">${esc(t.help)}</div>` : ''}
       ${b ? '<div class="help"><span class="spin" style="display:inline-block;vertical-align:-2px;margin-right:8px"></span>Uploading…</div>'
         : `<label class="drop" data-drop="${i}">${ic('upload')}<b>Drop your file here</b> or click to choose one<small>PDF, Word, Excel, PowerPoint, images, text or ZIP · up to 8 MB</small><input type="file" data-upload="${i}" class="hidden"></label>`}
-      ${(st.uploads || []).length ? `<div class="files">${st.uploads.map((u) => `<div class="file received"><span class="fi">${ic('file')}</span><span class="fn"><b>${esc(u.name)}</b><small>${size(u.size)} · sent by ${esc(u.by)} ${when(u.at)}</small></span><span class="dl">${ic('check', 'sm')}Received</span></div>`).join('')}</div>` : ''}</div>`;
+      ${(st.uploads || []).length ? `<div class="files">${st.uploads.map((u) => { const v = u.review;
+        return `<div class="file received${v ? ' rv-' + v.status : ''}"><span class="fi">${ic('file')}</span><span class="fn"><b>${esc(u.name)}</b><small>${size(u.size)} · sent by ${esc(u.by)} ${when(u.at)}</small></span><span class="dl">${v && v.status === 'no' ? '✗ Not approved' : v ? ic('check', 'sm') + 'Approved' : ic('check', 'sm') + 'Received'}</span></div>`
+          + (v && v.status === 'no' ? `<div class="rv-note">${v.note ? `<b>What to change:</b> ${esc(v.note)}<br>` : ''}Upload a new version above.</div>` : ''); }).join('')}</div>` : ''}</div>`;
     return '';
   }
 
@@ -1835,7 +1846,9 @@
   function sentRender() {
     const list = (proc && proc.inbox) || [];
     $('sentList').innerHTML = list.length ? '<h3>What you’ve sent</h3>' + list.slice(0, 10).map((x) => `<div class="sent-item"><b>✓ ${escS(x.by)} sent ${x.files.length ? `${x.files.length} file${x.files.length === 1 ? '' : 's'}` : 'a message'}</b>
-      <small>${x.at ? new Date(x.at).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''}${x.files.length ? ' · ' + x.files.map((f) => escS(f.name)).join(', ') : ''}</small>${x.message ? `<q>${escS(x.message)}</q>` : ''}</div>`).join('') : '';
+      <small>${x.at ? new Date(x.at).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''}${x.files.length && !x.files.some((f) => f.review) ? ' · ' + x.files.map((f) => escS(f.name)).join(', ') : ''}</small>${x.message ? `<q>${escS(x.message)}</q>` : ''}
+      ${x.files.some((f) => f.review) ? `<div class="sent-files">${x.files.map((f) => { const v = f.review;
+        return `<div class="sent-file">📄 ${escS(f.name)}${v ? `<span class="rvt ${v.status}">${v.status === 'yes' ? '✓ Approved' : '✗ Not approved'}</span>` : '<span class="rvt">Received</span>'}${v && v.status === 'no' && v.note ? `<div class="rv-note"><b>What to change:</b> ${escS(v.note)}</div>` : ''}</div>`; }).join('')}</div>` : ''}</div>`).join('') : '';
   }
   $('sendInput').addEventListener('change', (e) => { sendAdd(Array.from(e.target.files || [])); e.target.value = ''; });
   $('sendDrop').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('sendInput').click(); } });

@@ -147,6 +147,14 @@
   .flist{display:flex;flex-direction:column;gap:6px;margin:6px 0;}
   .fitem{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border-soft);border-radius:10px;background:var(--panel-alt);font-size:13px;}
   .fitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .fitem small{color:var(--slate);}
+  .fwrap{display:flex;flex-direction:column;gap:6px;}
+  .frev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 2px 10px;font-size:12.5px;color:var(--slate);}
+  #dtInbox .frev{padding-left:2px;gap:5px;flex-wrap:nowrap;} #dtInbox .frev button.rv{padding:0 7px;height:26px;font-size:11.5px;white-space:nowrap;}
+  .frev button.rv{height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--border);background:#fff;font:600 12.5px 'Inter',sans-serif;cursor:pointer;color:var(--ink);transition:background .12s,border-color .12s;}
+  .frev button.rv.yes:hover{background:#ECFDF3;border-color:#86EFAC;color:#15803D;} .frev button.rv.no:hover{background:#FFF1F2;border-color:#FDA4AF;color:#BE123C;}
+  .rvb{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font:700 12px 'Inter',sans-serif;}
+  .rvb.yes{background:#ECFDF3;color:#15803D;border:1px solid #BBF7D0;} .rvb.no{background:#FFF1F2;color:#BE123C;border:1px solid #FECDD3;}
+  .rvnote{flex-basis:100%;color:#9F1239;font-size:12.5px;line-height:1.45;padding-left:2px;} .rvnote b{font-weight:700;}
   .upbar{height:5px;border-radius:5px;background:var(--border-soft);overflow:hidden;margin-top:6px;} .upbar i{display:block;height:100%;background:var(--brand);transition:width .2s;}
   .qrow{display:flex;gap:6px;margin-bottom:6px;} .qrow .in{flex:1;} .qrow select{width:130px;}
   .addstep{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
@@ -2198,6 +2206,10 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
         ? `<span class="ic">✓</span><div><b>Onboarding call done${p.callDoneAt ? ' · ' + esc(ago(p.callDoneAt)) : ''}</b><small>The ${nAfter} “${esc(allB[cut].label || 'After our call')}” task${nAfter === 1 ? ' is' : 's are'} open for your client.</small></div><button class="link" id="dtCallUndo">Undo</button>`
         : `<span class="ic">🔒</span><div><b>“${esc(allB[cut].label || 'After our call')}” is locked</b><small>Your client sees ${nAfter} task${nAfter === 1 ? '' : 's'} for after your onboarding call, but can’t do them yet.</small></div><button class="btn primary sm" id="dtCallDone">✓ Onboarding call done</button>`;
     }
+    // your review of a file your client sent: approve it, or not (with what to change); your client sees it on their page
+    const revRow = (f, key, compact) => { const v = f.review;
+      if (!v) return `<div class="frev">${compact ? '' : '<span>Your review:</span>'}<button type="button" class="rv yes" data-rev="${key}" data-v="yes">✓ Approve</button><button type="button" class="rv no" data-rev="${key}" data-v="no">✗ Not approved</button></div>`;
+      return `<div class="frev"><span class="rvb ${v.status === 'yes' ? 'yes' : 'no'}">${v.status === 'yes' ? '✓ Approved' : '✗ Not approved'}</span>${compact ? '' : `<small>by ${esc(v.by || 'you')} · ${ago(v.at)} · your client sees this</small>`}<button type="button" class="link" data-rev="${key}" data-v="clear" title="${esc('By ' + (v.by || 'you') + ' · ' + ago(v.at) + ' · your client sees this')}">Change</button>${v.status === 'no' && v.note ? `<div class="rvnote"><b>What to change:</b> ${esc(v.note)}</div>` : ''}</div>`; };
     let shownAfter = false;
     $('dtSteps').innerHTML = steps.length ? steps.map((s, i) => {
       const head = afterSet.has(s.id) && !shownAfter ? (shownAfter = true, `<div class="dt-sec">${p.callDone ? '' : '🔒 '}${esc(allB[cut].label || 'After our call')}</div>`) : '';
@@ -2212,7 +2224,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
           const fk = `${p.id}:${s.id}:${a.id}`, nf = a.form.fields.filter((fd) => !['heading', 'paragraph'].includes(fd.type)).length;
           return `<details class="ans form-ans form-fold" data-fold="${esc(fk)}"${openForms.has(fk) ? ' open' : ''}><summary><span>📝 ${esc(a.form.title || 'Form')} · filled in by ${esc(sub.by)} ${ago(sub.at)}</span><em class="ff-t">${nf} answer${nf === 1 ? '' : 's'}<i></i></em></summary>${a.form.fields.filter((fd) => !['heading', 'paragraph'].includes(fd.type)).map((fd) => `<div><span>${esc(fd.label || 'Field')}</span>${val(fd)}</div>`).join('')}</details>`;
         }).join('');
-      const ups = (r.uploads || []).map((u, j) => `<div class="fitem"><span class="nm">📎 ${esc(u.name)}</span><small>${fsize(u.size)} · ${esc(u.by)}</small><button class="link" data-dl="${esc(s.id)}:${j}">Download</button></div>`).join('');
+      const ups = (r.uploads || []).map((u, j) => `<div class="fwrap"><div class="fitem"><span class="nm">📎 ${esc(u.name)}</span><small>${fsize(u.size)} · ${esc(u.by)}</small><button class="link" data-dl="${esc(s.id)}:${j}">Download</button></div>${revRow(u, `s:${esc(s.id)}:${j}`)}</div>`).join('');
       return head + `<div class="dstep${r.done ? ' done' : ''}${afterSet.has(s.id) && !p.callDone ? ' later' : ''}" data-sid="${esc(s.id)}"><span class="n">${r.done ? '✓' : i + 1}</span><div class="body"><b>${ICON[s.type]} ${esc(labelOf(s))}</b>
         <div class="st">${r.done ? `Done by ${esc(r.doneBy || 'someone')} · ${ago(r.doneAt)}` : s.required === false ? 'Optional · not done yet' : 'Not done yet'}</div>
         ${answer}${ups ? `<div class="flist">${ups}</div>` : ''}</div>
@@ -2221,13 +2233,38 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     const inbox = (p.inbox || []).slice().reverse(), FI = (t) => /^video\//.test(t) ? '🎬' : /^image\//.test(t) ? '🖼️' : /^audio\//.test(t) ? '🎵' : /pdf/.test(t) ? '📕' : /zip/.test(t) ? '🗜️' : '📄';
     $('dtInbox').innerHTML = inbox.length ? inbox.map((x, i) => `<div class="inb"><div class="inb-h"><b>${esc(x.by || 'Your client')}</b> sent ${x.files && x.files.length ? `${x.files.length} file${x.files.length === 1 ? '' : 's'}` : 'a message'}<small>${ago(x.at)}</small></div>
       ${x.message ? `<div class="inb-msg">${esc(x.message)}</div>` : ''}
-      ${(x.files || []).length ? `<div class="flist">${x.files.map((f, j) => `<div class="fitem"><span class="nm">${FI(f.contentType || '')} ${esc(f.name)}</span><small>${fsize(f.size)}</small><button class="link" data-inb="${inbox.length - 1 - i}:${j}">Download</button></div>`).join('')}</div>` : ''}</div>`).join('')
+      ${(x.files || []).length ? `<div class="flist">${x.files.map((f, j) => `<div class="fwrap"><div class="fitem"><span class="nm">${FI(f.contentType || '')} ${esc(f.name)}</span><small>${fsize(f.size)}</small><button class="link" data-inb="${inbox.length - 1 - i}:${j}">Download</button></div>${revRow(f, `i:${inbox.length - 1 - i}:${j}`, true)}</div>`).join('')}</div>` : ''}</div>`).join('')
       : '<div class="hint">Nothing yet. On their page, your client can send you documents and videos with a message, under “Send us files”. You’ll see them here.</div>';
     const act = (p.activity || []).slice().reverse().slice(0, 40);
     $('dtAct').innerHTML = act.length ? act.map((a) => `<div class="act-item"><b>${esc(a.by)}</b> ${esc(a.text)}<small>${ago(a.at)}${a.client ? '' : ' · your team'}</small></div>`).join('') : '<div class="hint">Nothing yet. Activity from your client shows up here.</div>';
   }
   $('dtCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('dtLink').value); showToast('Link copied.' + (current.hasPin ? ' Send the PIN separately.' : '')); } catch (e) { $('dtLink').select(); document.execCommand('copy'); showToast('Link copied.'); } });
+  async function review(btn) {
+    const [where, a, b] = btn.dataset.rev.split(':'), v = btn.dataset.v, FV = firebase.firestore.FieldValue, now = firebase.firestore.Timestamp.now();
+    let note = '';
+    if (v === 'no') { note = await ask('Your client sees this on their page, next to the file.', {title: 'What should they change?', input: '', placeholder: 'For example: the contract isn’t signed on page 3 (optional)', ok: 'Not approved', cancel: 'Cancel'}); if (note == null) return; note = String(note).trim().slice(0, 500); }
+    const rev = v === 'clear' ? null : {status: v, note: v === 'no' ? note : '', by: myName, at: now};
+    const upd = {updatedAt: FV.serverTimestamp()}; let fname = '';
+    if (where === 's') {
+      const prog = {...(current.progress || {})}, r = {...(prog[a] || {})}, ups = (r.uploads || []).map((u) => ({...u})), u = ups[Number(b)]; if (!u) return;
+      fname = u.name; if (rev) u.review = rev; else delete u.review; r.uploads = ups;
+      // every file of this step not approved: the step is open again for your client (a new upload closes it again)
+      if (ups.length && ups.every((x) => x.review && x.review.status === 'no')) { r.done = false; r.doneAt = null; }
+      else if (ups.length && !r.done) { r.done = true; r.doneBy = r.doneBy || u.by || ''; r.doneAt = now; }
+      prog[a] = r; upd.progress = prog;
+      const all = tasksOf(current).filter((x) => x.required !== false).every((x) => prog[x.id] && prog[x.id].done);
+      if (all && current.status === 'active') { upd.status = 'completed'; upd.completedAt = now; }
+      if (!all && current.status === 'completed') upd.status = 'active';
+    } else {
+      const inbox = (current.inbox || []).map((x) => ({...x, files: (x.files || []).map((f) => ({...f}))})), f = ((inbox[Number(a)] || {}).files || [])[Number(b)]; if (!f) return;
+      fname = f.name; if (rev) f.review = rev; else delete f.review; upd.inbox = inbox;
+    }
+    upd.activity = (current.activity || []).concat([{text: rev ? (rev.status === 'yes' ? `approved “${fname}”` : `marked “${fname}” as not approved${rev.note ? ': ' + rev.note : ''}`) : `took back the review of “${fname}”`, by: myName, at: now, client: false}]).slice(-200);
+    try { await db.collection('clientProcesses').doc(current.id).update(upd); showToast(rev ? (rev.status === 'yes' ? 'Approved. Your client sees it on their page.' : 'Marked as not approved. Your client sees what to change.') : 'Review taken back.'); }
+    catch (err) { console.error(err); showToast('Couldn\u2019t save.', true); }
+  }
   $('dtInbox').addEventListener('click', async (e) => {
+    const rv = e.target.closest('[data-rev]'); if (rv) { review(rv); return; }
     const d = e.target.closest('[data-inb]'); if (!d) return;
     const [i, j] = d.dataset.inb.split(':').map(Number), f = ((current.inbox || [])[i] || {}).files[j];
     if (!f) return;
@@ -2235,6 +2272,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   });
   $('dtSteps').addEventListener('toggle', (e) => { const d = e.target; if (d && d.dataset && d.dataset.fold) { if (d.open) openForms.add(d.dataset.fold); else openForms.delete(d.dataset.fold); } }, true);
   $('dtSteps').addEventListener('click', async (e) => {
+    const rv = e.target.closest('[data-rev]'); if (rv) { review(rv); return; }
     const m = e.target.closest('[data-mark]');
     if (m) {
       const id = m.dataset.mark, prog = {...(current.progress || {})}, r = {...(prog[id] || {})}, step = tasksOf(current).find((s) => s.id === id); step.title = labelOf(step);
