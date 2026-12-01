@@ -873,6 +873,7 @@
 .from-item q{display:block;margin-top:8px;font-size:13.5px;font-style:italic;color:var(--ink-2, var(--ink));quotes:"“" "”";}
 .from-item .dlb{flex:0 0 auto;align-self:center;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;font-weight:700;font-size:13.5px;color:#fff;background:var(--accent);text-decoration:none;}
 .from-item .dlb:hover{filter:brightness(1.06);}
+.newb{display:inline-flex;align-items:center;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#fff;background:#EF4444;vertical-align:2px;}
 @media (max-width:560px){ .from-item{flex-wrap:wrap;} .from-item .dlb{width:100%;justify-content:center;} }
 /* ---------- Send us files ---------- */
 .send-wrap{margin-top:34px;}
@@ -1004,6 +1005,13 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const token = new URLSearchParams(location.search).get('t') || '';
+  // "New": what changed since your last visit (a review or a document for you). The first visit counts the last 3 days.
+  const SEEN_KEY = 'ptCpSeen:' + token;
+  const prevSeen = (() => { try { return Number(localStorage.getItem(SEEN_KEY)) || (Date.now() - 3 * 864e5); } catch (e) { return Date.now() - 3 * 864e5; } })();
+  const isNew = (at) => { const t = at ? Date.parse(at) : 0; return !!t && t > prevSeen; };
+  const NEWB = '<span class="newb">New</span>';
+  setTimeout(() => { try { if (!document.hidden) localStorage.setItem(SEEN_KEY, String(Date.now())); } catch (e) { /* ignore */ } }, 5000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; setTimeout(() => { try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch (e) { /* ignore */ } }, 5000); });
   // ?preview=1: the live preview inside the tracker's editor (content comes from the editor, nothing is saved)
   const PREVIEW = new URLSearchParams(location.search).get('preview') === '1';
   // as a live preview inside the editor: the same look, but nothing loops or animates (it shares the editor's thread)
@@ -1421,7 +1429,7 @@
       ${b ? '<div class="help"><span class="spin" style="display:inline-block;vertical-align:-2px;margin-right:8px"></span>Uploading…</div>'
         : `<label class="drop" data-drop="${i}">${ic('upload')}<b>Drop your file here</b> or click to choose one<small>PDF, Word, Excel, PowerPoint, images, text or ZIP · up to 8 MB</small><input type="file" data-upload="${i}" class="hidden"></label>`}
       ${(st.uploads || []).length ? `<div class="files">${st.uploads.map((u) => { const v = u.review;
-        return `<div class="file received${v ? ' rv-' + v.status : ''}"><span class="fi">${ic('file')}</span><span class="fn"><b>${esc(u.name)}</b><small>${size(u.size)} · sent by ${esc(u.by)} ${when(u.at)}</small></span><span class="dl">${v && v.status === 'no' ? '✗ Not approved' : v ? ic('check', 'sm') + 'Approved' : ic('check', 'sm') + 'Received'}</span></div>`
+        return `<div class="file received${v ? ' rv-' + v.status : ''}"><span class="fi">${ic('file')}</span><span class="fn"><b>${esc(u.name)}${v && isNew(v.at) ? NEWB : ''}</b><small>${size(u.size)} · sent by ${esc(u.by)} ${when(u.at)}</small></span><span class="dl">${v && v.status === 'no' ? '✗ Not approved' : v ? ic('check', 'sm') + 'Approved' : ic('check', 'sm') + 'Received'}</span></div>`
           + (v && v.status === 'no' ? `<div class="rv-note">${v.note ? `<b>What to change:</b> ${esc(v.note)}<br>` : ''}Upload a new version above.</div>` : ''); }).join('')}</div>` : ''}</div>`;
     return '';
   }
@@ -1866,7 +1874,7 @@
     const who = ((proc.senderName || '').split(/\s+from\s+/i)[0] || '').split(/\s+/)[0] || (list[0].by || '').split(/\s+/)[0] || '';
     $('fromTitle').textContent = who ? `Documents from ${who}` : 'Documents for you';
     $('fromSub').textContent = list.length === 1 ? 'Download it here.' : 'Download them here. The newest is at the top.';
-    const html = list.map((x) => `<div class="from-item"><span class="fi">${ic('file')}</span><div class="fn"><b>${escS(x.name)}</b>
+    const html = list.map((x) => `<div class="from-item"><span class="fi">${ic('file')}</span><div class="fn"><b>${escS(x.name)}${isNew(x.at) ? NEWB : ''}</b>
         <small>${size(x.size)}${x.by ? ' · from ' + escS(x.by) : ''}${x.at ? ' · ' + new Date(x.at).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''}</small>
         ${x.replyTo ? `<span class="new">New version of “${escS(x.replyTo)}”</span>` : ''}${x.message ? `<q>${escS(x.message)}</q>` : ''}</div>
         <a class="dlb" href="${escS(x.url)}" target="_blank" rel="noopener" download>${ic('dl', 'sm')}Download</a></div>`).join('');
@@ -1878,7 +1886,7 @@
     $('sentList').innerHTML = list.length ? '<h3>What you’ve sent</h3>' + list.slice(0, 10).map((x) => `<div class="sent-item"><b>✓ ${escS(x.by)} sent ${x.files.length ? `${x.files.length} file${x.files.length === 1 ? '' : 's'}` : 'a message'}</b>
       <small>${x.at ? new Date(x.at).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''}${x.files.length && !x.files.some((f) => f.review) ? ' · ' + x.files.map((f) => escS(f.name)).join(', ') : ''}</small>${x.message ? `<q>${escS(x.message)}</q>` : ''}
       ${x.files.some((f) => f.review) ? `<div class="sent-files">${x.files.map((f) => { const v = f.review;
-        return `<div class="sent-file">📄 ${escS(f.name)}${v ? `<span class="rvt ${v.status}">${v.status === 'yes' ? '✓ Approved' : '✗ Not approved'}</span>` : '<span class="rvt">Received</span>'}${v && v.status === 'no' && v.note ? `<div class="rv-note"><b>What to change:</b> ${escS(v.note)}</div>` : ''}</div>`; }).join('')}</div>` : ''}</div>`).join('') : '';
+        return `<div class="sent-file">📄 ${escS(f.name)}${v ? `<span class="rvt ${v.status}">${v.status === 'yes' ? '✓ Approved' : '✗ Not approved'}</span>${isNew(v.at) ? NEWB : ''}` : '<span class="rvt">Received</span>'}${v && v.status === 'no' && v.note ? `<div class="rv-note"><b>What to change:</b> ${escS(v.note)}</div>` : ''}</div>`; }).join('')}</div>` : ''}</div>`).join('') : '';
   }
   $('sendInput').addEventListener('change', (e) => { sendAdd(Array.from(e.target.files || [])); e.target.value = ''; });
   $('sendDrop').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('sendInput').click(); } });

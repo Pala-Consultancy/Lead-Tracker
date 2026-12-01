@@ -149,6 +149,12 @@
   .fitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .fitem small{color:var(--slate);}
   .fwrap{display:flex;flex-direction:column;gap:6px;}
   .frev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 2px 10px;font-size:12.5px;color:var(--slate);}
+  .ntf{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--panel-alt);border:1px solid var(--border-soft);font-size:12.5px;color:var(--slate);}
+  .ntf .tx{flex:1;min-width:0;} .ntf .tx b{display:block;font:700 13px 'Inter',sans-serif;color:var(--ink);} .ntf .tx span{display:block;overflow-wrap:anywhere;line-height:1.4;margin-top:1px;}
+  .ntf .sw{position:relative;flex:none;width:38px;height:22px;border-radius:99px;background:#CBD5E1;border:0;cursor:pointer;transition:background .15s;}
+  .ntf .sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s;}
+  .ntf .sw,.ntf .sw:focus,.ntf .sw:focus-visible{outline:none !important;box-shadow:none !important;} .ntf .sw:focus-visible{box-shadow:0 0 0 3px #E0E7FF !important;}
+  .ntf.add{flex-wrap:wrap;} .ntf.add .btn{width:100%;margin-top:2px;} .ntf .sw.on{background:#4F46E5;} .ntf .sw.on::after{transform:translateX(16px);}
   .dt-part{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font:600 13.5px 'Inter',sans-serif;color:var(--slate);}
   .dt-part .pc{flex:none;width:auto;max-width:100%;display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--border-soft);color:var(--ink);cursor:pointer;transition:border-color .12s,background .12s;}
   .dt-part .pc:hover{border-color:#C7D2FE;background:#F5F7FF;} .dt-part .pc b{font-weight:700;} .dt-part .pc span{color:var(--slate);font-weight:600;}
@@ -987,7 +993,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
         <div class="dt-visits" id="dtVideos"></div>
       <div class="dt-call hidden" id="dtCall"></div>
       <div id="dtSteps" style="margin-top:8px"></div></div>
-    <div class="sec" id="dtInboxSec"><h3>📥 Files from your client</h3><div id="dtInbox"></div>
+    <div class="sec" id="dtInboxSec"><h3>📥 Files from your client</h3><div class="ntf" id="dtNotify"></div><div id="dtInbox"></div>
       <h3 style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-soft)">📤 Documents you sent</h3><div id="dtOut"></div>
       <button type="button" class="btn sm" id="dtSendDoc" style="margin-top:10px;width:100%">＋ Send a document</button><input type="file" id="dtSendFile" hidden></div>
     <div class="sec"><h3>Activity</h3><div id="dtAct"></div></div>
@@ -2251,6 +2257,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
       ${x.message ? `<div class="inb-msg">${esc(x.message)}</div>` : ''}
       ${(x.files || []).length ? `<div class="flist">${x.files.map((f, j) => `<div class="fwrap"><div class="fitem"><span class="nm">${FI(f.contentType || '')} ${esc(f.name)}</span><small>${fsize(f.size)}</small><button class="link" data-inb="${inbox.length - 1 - i}:${j}">Download</button></div>${revRow(f, `i:${inbox.length - 1 - i}:${j}`, true)}</div>`).join('')}</div>` : ''}</div>`).join('')
       : '<div class="hint">Nothing yet. On their page, your client can send you documents and videos with a message, under “Send us files”. You’ll see them here.</div>';
+    paintNotify(p);
     const out = (p.outbox || []).slice().reverse();
     $('dtOut').innerHTML = (sendUp ? `<div class="out-up">Uploading ${esc(sendUp.name)}… ${sendUp.pct}%</div>` : '') + (out.length ? out.map((x, i) => `<div class="out-item"><div class="oh"><span class="nm">📄 ${esc(x.name)}</span><small style="margin:0">${fsize(x.size)}</small></div>
         <small>${x.replyTo ? `New version of “${esc(x.replyTo)}” · ` : ''}sent by ${esc(x.by || 'you')} ${ago(x.at)} · your client sees it</small>${x.message ? `<q>${esc(x.message)}</q>` : ''}
@@ -2318,6 +2325,46 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     setTimeout(() => ov.querySelector('#pdStart').focus(), 30);
   }
   $('dtPart').addEventListener('click', (e) => { if (e.target.closest('#dtPartEdit, #dtPartLen')) partnerDlg(); });
+  // ---------- emails to your client when you review a file or send a document ----------
+  const FN_BASE = 'https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/';
+  const firstOf = (p) => String(p.clientContact || p.clientName || 'your client').split(/\s+/)[0];
+  const notifyOn = (p) => !!(p && p.clientEmail && p.notifyClient !== false);
+  function paintNotify(p) {
+    const box = $('dtNotify'); if (!box) return; const who = firstOf(p);
+    const html = p.clientEmail
+      ? `<span style="font-size:16px">✉️</span><div class="tx"><b>Email ${esc(who)} about updates</b><span>${esc(p.clientEmail)} · <button type="button" class="link" data-ntf="mail" style="font-size:12.5px">Change</button></span></div><button type="button" class="sw${notifyOn(p) ? ' on' : ''}" data-ntf="toggle" role="switch" aria-checked="${notifyOn(p)}" aria-label="Email ${esc(who)}"></button>`
+      : `<span style="font-size:16px">✉️</span><div class="tx"><b>Email ${esc(who)} about updates</b><span>when you review a file or send a document</span></div><button type="button" class="btn sm" data-ntf="mail" style="flex:none">Add email</button>`;
+    if (box.__h !== html) { box.__h = html; box.innerHTML = html; box.classList.toggle('add', !p.clientEmail); }
+  }
+  async function setClientEmail() {
+    const p = current; if (!p) return false;
+    const v = await ask(`${firstOf(p)} gets a short email when you approve or reject their files, or send them a document, with a button to their onboarding page.`,
+      {title: `${firstOf(p)}’s email address`, input: p.clientEmail || '', placeholder: 'name@company.com', ok: 'Save', inputMode: 'email',
+        validate: (x) => (/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(String(x).trim()) ? '' : 'That doesn’t look like an email address.')});
+    if (v == null) return false;
+    try { await db.collection('clientProcesses').doc(p.id).update({clientEmail: String(v).trim().toLowerCase(), notifyClient: true, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); showToast('Saved. ' + firstOf(p) + ' gets an email from now on.'); return true; }
+    catch (err) { console.error(err); showToast('Couldn\u2019t save.', true); return false; }
+  }
+  $('dtNotify').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-ntf]'); if (!b || !current) return;
+    if (b.dataset.ntf === 'mail') { setClientEmail(); return; }
+    const on = !notifyOn(current);
+    try { await db.collection('clientProcesses').doc(current.id).update({notifyClient: on}); showToast(on ? `${firstOf(current)} gets an email from now on.` : `No more emails to ${firstOf(current)}.`); }
+    catch (err) { console.error(err); showToast('Couldn\u2019t save.', true); }
+  });
+  // sends the email (when the switch is on); the review or document is already saved either way
+  async function notifyClient(p, kind, file, note, replyTo) {
+    if (!notifyOn(p)) return;
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const r = await fetch(FN_BASE + 'notifyClient', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + token},
+        body: JSON.stringify({data: {processId: p.id, kind, file: file || '', note: note || '', replyTo: replyTo || ''}})});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) throw new Error((j.error && j.error.message) || 'error ' + r.status);
+      showToast(`✉️ ${firstOf(p)} got an email about it.`);
+    } catch (err) { console.error(err); showToast(`Saved, but the email to ${firstOf(p)} couldn’t be sent: ${err.message}`, true); }
+  }
+  const emailLine = (p) => notifyOn(p) ? ` ${firstOf(p)} gets an email about it (${p.clientEmail}).` : '';
   // ---------- documents you send your client (a new version of their file, or anything else) ----------
   let sendUp = null, sendFor = '';
   function pickDoc(replyTo) { sendFor = replyTo || ''; $('dtSendFile').value = ''; $('dtSendFile').click(); }
@@ -2325,7 +2372,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   $('dtSendFile').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0]; if (!f || !current) return;
     if (f.size > MAX_DOC) { showToast(`${f.name} is larger than 50 MB.`, true); return; }
-    const msg = await ask(sendFor ? `Your client sees it on their page as a new version of “${sendFor}”.` : 'Your client sees it on their page, with a download button.',
+    const msg = await ask((sendFor ? `Your client sees it on their page as a new version of “${sendFor}”.` : 'Your client sees it on their page, with a download button.') + emailLine(current),
       {title: `Send “${f.name}”?`, input: '', placeholder: 'A message (optional), for example: I made the changes in red', ok: 'Send', cancel: 'Cancel'});
     if (msg == null) return;
     const p = current, replyTo = sendFor, path = `workspaces/${wsId}/clientProcessFiles/proc-${p.id}/sent-${Date.now()}-${safeName(f.name).slice(0, 120)}`;
@@ -2340,6 +2387,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
       const activity = (p.activity || []).concat([{text: `sent “${item.name}”${replyTo ? ` (a new version of “${replyTo}”)` : ''}`, by: myName, at: now, client: false}]).slice(-200);
       await db.collection('clientProcesses').doc(p.id).update({outbox, activity, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
       showToast('Sent. Your client sees it on their page.');
+      notifyClient(p, 'sent', item.name, item.message, replyTo);
     } catch (err) { console.error(err); showToast(`Couldn’t send ${f.name}.`, true); }
     sendUp = null; renderDetail();
   });
@@ -2355,7 +2403,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   async function review(btn) {
     const [where, a, b] = btn.dataset.rev.split(':'), v = btn.dataset.v, FV = firebase.firestore.FieldValue, now = firebase.firestore.Timestamp.now();
     let note = '';
-    if (v === 'no') { note = await ask('Your client sees this on their page, next to the file.', {title: 'What should they change?', input: '', placeholder: 'For example: the contract isn’t signed on page 3 (optional)', ok: 'Not approved', cancel: 'Cancel'}); if (note == null) return; note = String(note).trim().slice(0, 500); }
+    if (v === 'no') { note = await ask('Your client sees this on their page, next to the file.' + emailLine(current), {title: 'What should they change?', input: '', placeholder: 'For example: the contract isn’t signed on page 3 (optional)', ok: 'Not approved', cancel: 'Cancel'}); if (note == null) return; note = String(note).trim().slice(0, 500); }
     const rev = v === 'clear' ? null : {status: v, note: v === 'no' ? note : '', by: myName, at: now};
     const upd = {updatedAt: FV.serverTimestamp()}; let fname = '';
     if (where === 's') {
@@ -2373,8 +2421,10 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
       fname = f.name; if (rev) f.review = rev; else delete f.review; upd.inbox = inbox;
     }
     upd.activity = (current.activity || []).concat([{text: rev ? (rev.status === 'yes' ? `approved “${fname}”` : `marked “${fname}” as not approved${rev.note ? ': ' + rev.note : ''}`) : `took back the review of “${fname}”`, by: myName, at: now, client: false}]).slice(-200);
-    try { await db.collection('clientProcesses').doc(current.id).update(upd); showToast(rev ? (rev.status === 'yes' ? 'Approved. Your client sees it on their page.' : 'Marked as not approved. Your client sees what to change.') : 'Review taken back.'); }
-    catch (err) { console.error(err); showToast('Couldn\u2019t save.', true); }
+    const proc = current;
+    try { await db.collection('clientProcesses').doc(proc.id).update(upd); showToast(rev ? (rev.status === 'yes' ? 'Approved. Your client sees it on their page.' : 'Marked as not approved. Your client sees what to change.') : 'Review taken back.'); }
+    catch (err) { console.error(err); showToast('Couldn\u2019t save.', true); return; }
+    if (rev) notifyClient(proc, rev.status === 'yes' ? 'approved' : 'notapproved', fname, rev.note);
   }
   $('dtInbox').addEventListener('click', async (e) => {
     const rv = e.target.closest('[data-rev]'); if (rv) { review(rv); return; }
