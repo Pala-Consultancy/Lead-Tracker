@@ -1347,12 +1347,19 @@
     $('tmFinish').textContent = isT ? 'Finish early' : 'Stop & save';
     document.querySelectorAll('#tmPresets button').forEach((b) => b.classList.toggle('on', +b.dataset.min * 60 === st.total));
   }
+  let beatAt = 0;
   function tick(){
+    if(!document.hidden && Date.now() - beatAt > 1500){ beatAt = Date.now(); try{ localStorage.setItem('ptTimerPageAt', String(beatAt)); }catch(e){} }   // "the Timer page is on screen": other PalaTrack tabs leave the ringing to it
     if(st.mode === 'timer' && st.endAt && Date.now() >= st.endAt){ done(); return; }
     if(document.hidden && !running()) return;              // nothing to update in a hidden tab (the tab title still counts down)
     paint();
   }
   setInterval(tick, 250);
+  window.addEventListener('storage', (e) => {
+    if(e.key !== KEY) return; const fresh = load(); if(!fresh) return;
+    const ringing = !$('tmAlarm').hidden; st = Object.assign({}, fresh); if(ringing && st.endAt) { stopRinging(); $('tmAlarm').hidden = true; $('tmCenter').classList.remove('done'); }
+    for(const k in last) delete last[k]; paint(); if((fresh.pending || []).length) savePending();
+  });
   document.addEventListener('visibilitychange', () => { if(!document.hidden) paint(); });
   function startPause(){
     setTimeout(() => { audio(); if(window.Notification && Notification.permission === 'default') try{ Notification.requestPermission(); }catch(e){} }, 30);   // the sound is unlocked right after the click
@@ -1381,6 +1388,10 @@
       return ref.id; }catch(e){ showToast('Couldn’t save this session: ' + (e.code || e.message), true); return null; }
   }
   function done(){
+    // another PalaTrack page (or tab) already rang for this timer: just take over its state
+    if(localStorage.getItem('ptTimerRung') === String(st.endAt)){ const fresh = load(); if(fresh) st = fresh; if(st.endAt && Date.now() >= st.endAt){ st.endAt = null; st.left = st.total; } save(); paint(); savePending(); return; }
+    try{ localStorage.setItem('ptTimerRung', String(st.endAt)); }catch(e){}
+    if(extReady) ext('PT_TIMER_RANG', {endAt: st.endAt});
     const sec = st.total; st.endAt = null; st.left = 0; save(); paint(); syncFocus();
     $('tmCenter').classList.add('done');
     $('tmDidAlarm').value = ''; lastId = null; logSession(sec, true, 'timer').then((id) => { lastId = id; });
@@ -1389,6 +1400,24 @@
     try{ if(window.Notification && Notification.permission === 'granted') new Notification('Time’s up ⏰', {body: st.label || 'Your PalaTrack timer is done.', tag: 'pt-timer', requireInteraction: true}); }catch(e){}
   }
   const sessRef = (id) => db.collection('timeLogs').doc(uid).collection('sessions').doc(id);
+  // a timer that ended on another PalaTrack page (the bell there rang): saved to your account here, once
+  let savingPending = false;
+  async function savePending(){
+    if(!uid || savingPending) return; const fresh = load(); const list = (fresh && fresh.pending) || []; if(!list.length) return;
+    savingPending = true; fresh.pending = []; try{ localStorage.setItem(KEY, JSON.stringify(fresh)); }catch(e){}   // taken out first, so no other tab saves them too
+    st.pending = []; let n = 0;
+    for(const p of list){
+      if(!(p.sec >= 30)) continue;
+      const rec = {label: p.label || '', taskId: p.taskId || '', taskTitle: '', kind: 'timer', plannedSec: p.sec, seconds: Math.round(p.sec), completed: true,
+        startedAt: firebase.firestore.Timestamp.fromMillis(p.startedAt || (p.endedAt - p.sec * 1000)), endedAt: firebase.firestore.Timestamp.fromMillis(p.endedAt || Date.now())};
+      if(p.note) rec.note = String(p.note).slice(0, 2000);
+      try{ const ref = await db.collection('timeLogs').doc(uid).collection('sessions').add(rec); n++;
+        if(!sessions.some((x) => x.id === ref.id)){ sessions = [Object.assign({}, rec, {_raw: rec, id: ref.id, endedAt: p.endedAt || Date.now()})].concat(sessions); } }
+      catch(e){ const back = load() || {}; back.pending = (back.pending || []).concat([p]); try{ localStorage.setItem(KEY, JSON.stringify(back)); }catch(er){} }
+    }
+    savingPending = false;
+    if(n){ if(shown) renderStats(); showToast(n === 1 ? 'Your timer session from another page was saved.' : `${n} timer sessions from other pages were saved.`); }
+  }
   async function keepDid(){ const did = $('tmDidAlarm').value.trim(); if(!did) return;
     for(let i = 0; i < 20 && !lastId; i++) await new Promise((r) => setTimeout(r, 150));      // the session is still being saved
     if(lastId) try{ await sessRef(lastId).update({note: did.slice(0, 2000)}); }catch(e){ showToast('Couldn’t save what you did: ' + (e.code || e.message), true); } }
@@ -2403,7 +2432,7 @@
   setTimeout(showAll, 2500);
   auth.onAuthStateChanged((user) => {
     if(!user){ location.href = 'home.html'; return; }
-    uid = user.uid;
+    uid = user.uid; setTimeout(savePending, 1500);
     try{ const c = JSON.parse(localStorage.getItem(DM_KEY) || 'null'); dmLogs = c && c.uid === uid ? c.list : null; }catch(e){ dmLogs = null; }   // only your own summary
     const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 366 * 864e5);
     db.collection('timeLogs').doc(uid).collection('sessions').where('endedAt', '>=', since).orderBy('endedAt', 'desc').limit(4000).onSnapshot((snap) => {

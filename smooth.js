@@ -534,3 +534,95 @@
   })();
 })();
 
+
+/* ---------- the timer bell: your PalaTrack timer rings on every PalaTrack page, not only on the Timer page ----------
+   The Timer page rings by itself. On any other PalaTrack page this rings when the time is up: the same chime, a
+   "Time's up" window (Stop, +5 min, Open timer) and a desktop notification. Only one page rings (a shared mark in the
+   browser). The finished session is noted in the browser, and the Timer page saves it to your account when it opens. */
+(function () {
+  if (window.__ptBell) return; window.__ptBell = 1;
+  if (/\/timer(\.html)?$/i.test(location.pathname)) return;             // the Timer page rings itself
+  var KEY = 'ptTimerState', RUNG = 'ptTimerRung';
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* ignore */ } }
+  function running(s) { return !!(s && s.mode === 'timer' && s.endAt); }
+  // the sound: Chrome only allows it on a page you've clicked or typed on, so it's made ready at your first click
+  var actx = null, ringT = null, timer = 0, open = null, deferred = false;
+  function audio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+    if (actx && actx.state === 'suspended') { try { actx.resume(); } catch (e) { /* ignore */ } } return actx; }
+  function prime() { if (running(load()) || open) audio(); if (open && !ringT) ring(); }
+  ['pointerdown', 'keydown'].forEach(function (t) { addEventListener(t, prime, {capture: true, passive: true}); });
+  function note(a, f, at, len, vol) {
+    var o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), g2 = a.createGain(); g2.gain.value = 0.18;
+    o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = f; o2.frequency.value = f * 2;
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(a.destination);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.start(at); o2.start(at); o.stop(at + len + 0.05); o2.stop(at + len + 0.05);
+  }
+  function chime() { var a = audio(); if (!a || a.state !== 'running') return false; var t = a.currentTime + 0.02;
+    var tune = [[784, 0], [988, 0.14], [1175, 0.28], [988, 0.42], [1319, 0.56], [1175, 0.78]];
+    for (var r = 0; r < 2; r++) tune.forEach(function (x) { note(a, x[0], t + r * 1.0 + x[1], 0.32, 0.35); }); return true; }
+  function ring() { stopRing(); if (chime()) ringT = setInterval(chime, 2600); }
+  function stopRing() { clearInterval(ringT); ringT = null; }
+  function schedule() {
+    clearTimeout(timer); deferred = false; var s = load(); if (!running(s)) return;
+    timer = setTimeout(fire, Math.max(0, Math.min(s.endAt - Date.now(), 2147000000)));   // one timer, not a repeating one: on time in a background tab too
+  }
+  function fire() {
+    var s = load(); if (!running(s)) return;
+    if (Date.now() < s.endAt - 300) { schedule(); return; }
+    if (localStorage.getItem(RUNG) === String(s.endAt)) return;          // another page already rang for this timer
+    // the Timer page is on screen in another tab: it rings there (this page only steps in if it hasn't after 3 seconds)
+    if (!deferred && Date.now() - (Number(localStorage.getItem('ptTimerPageAt')) || 0) < 3500) { deferred = true; clearTimeout(timer); timer = setTimeout(fire, 3000); return; }
+    try { localStorage.setItem(RUNG, String(s.endAt)); } catch (e) { /* ignore */ }
+    var p = {sec: s.total, label: s.label || '', taskId: s.taskId || '', startedAt: s.startedAt || (s.endAt - s.total * 1000), endedAt: s.endAt, id: 'b' + s.endAt};
+    s.pending = (s.pending || []).concat([p]).slice(-20); s.endAt = null; s.left = 0; save(s);
+    if (Date.now() - p.endedAt > 120000) return;                         // ended a while ago (you weren't on PalaTrack): only noted, no ringing now
+    try { window.postMessage({source: 'palatrack-page', type: 'PT_TIMER_RANG', data: {endAt: p.endedAt}, requestId: 'bell' + p.endedAt}, location.origin); } catch (e) { /* ignore */ }
+    show(s, p);
+  }
+  function fmt(sec) { sec = Math.max(0, Math.round(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? h + 'h' + (m ? ' ' + m + 'm' : '') : m + ' min'; }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+  var title0 = '', flashT = 0;
+  function show(s, p) {
+    if (open) open.remove();
+    if (!document.getElementById('ptBellCss')) { var st = document.createElement('style'); st.id = 'ptBellCss';
+      st.textContent = '#ptBell{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,18,35,.45);font-family:Inter,system-ui,sans-serif;animation:ptbIn .18s ease;}'
+        + '@keyframes ptbIn{from{opacity:0}to{opacity:1}}'
+        + '#ptBell .b{width:min(420px,100%);background:#fff;border-radius:22px;padding:28px 26px 22px;text-align:center;box-shadow:0 30px 70px -20px rgba(20,22,60,.55);color:#16202C;}'
+        + '#ptBell .i{font-size:42px;line-height:1;margin-bottom:10px;display:inline-block;animation:ptbShake 1.3s ease-in-out infinite;transform-origin:50% 20%;}'
+        + '@keyframes ptbShake{0%,60%,100%{transform:rotate(0)}10%,30%,50%{transform:rotate(-12deg)}20%,40%{transform:rotate(12deg)}}'
+        + '#ptBell h2{margin:0 0 6px;font:700 24px "Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#16202C;}'
+        + '#ptBell p{margin:0 0 16px;color:#5B6576;font-size:14.5px;line-height:1.5;}'
+        + '#ptBell textarea{width:100%;box-sizing:border-box;min-height:64px;resize:vertical;border:1px solid #E3E7EF;border-radius:12px;padding:10px 12px;font:500 14px Inter,system-ui,sans-serif;color:#16202C;background:#F8FAFC;margin:0 0 14px;outline:none;}'
+        + '#ptBell textarea:focus{border-color:#A5B4FC;background:#fff;}'
+        + '#ptBell .row{display:flex;gap:8px;} #ptBell button{flex:1;height:44px;border-radius:12px;border:1px solid #E3E7EF;background:#fff;font:700 14px Inter,system-ui,sans-serif;color:#16202C;cursor:pointer;}'
+        + '#ptBell button.go{border:0;color:#fff;background:linear-gradient(135deg,#3B49C9,#6D3BDB);box-shadow:0 12px 24px -12px rgba(91,63,214,.8);}'
+        + '#ptBell .snd{margin:10px 0 0;font-size:12.5px;color:#7A8496;}';
+      document.head.appendChild(st); }
+    open = document.createElement('div'); open.id = 'ptBell'; open.setAttribute('role', 'alertdialog'); open.setAttribute('aria-label', 'Time’s up');
+    open.innerHTML = '<div class="b"><div class="i">⏰</div><h2>Time’s up</h2><p>' + (p.label ? '“' + esc(p.label) + '” · ' : '') + esc(fmt(p.sec)) + ' of focus done. Nice work.</p>'
+      + '<textarea placeholder="What did you get done? (optional)" maxlength="2000"></textarea>'
+      + '<div class="row"><button type="button" class="go" data-a="stop">Stop</button><button type="button" data-a="snooze">+5 min</button><button type="button" data-a="timer">Open timer</button></div>'
+      + '<div class="snd" hidden>Click anywhere to hear the alarm.</div></div>';
+    document.body.appendChild(open);
+    ring(); if (!ringT) open.querySelector('.snd').hidden = false;      // no click on this page yet: Chrome keeps it silent until you click
+    try { if (window.Notification && Notification.permission === 'granted') { var n = new Notification('Time’s up ⏰', {body: p.label || 'Your PalaTrack timer is done.', tag: 'pt-timer', requireInteraction: true}); n.onclick = function () { window.focus(); n.close(); }; } } catch (e) { /* ignore */ }
+    title0 = document.title; var on = false; clearInterval(flashT); flashT = setInterval(function () { on = !on; document.title = on ? '⏰ Time’s up' : title0; }, 1000);
+    open.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-a]'); if (!b) { if (!ringT) ring(); return; }
+      var did = open.querySelector('textarea').value.trim(), s2 = load() || {};
+      (s2.pending || []).forEach(function (x) { if (x.id === p.id && did) x.note = did.slice(0, 2000); });
+      if (b.dataset.a === 'snooze') { var now = Date.now(); s2.total = 300; s2.left = 300; s2.startedAt = now; s2.endAt = now + 300000; }
+      else { s2.left = s2.total; s2.startedAt = null; }
+      save(s2); close();
+      // the toolbar timer in the extension follows (+5 min, or stopped)
+      try { window.postMessage({source: 'palatrack-page', type: 'PT_TIMER', data: {mode: 'timer', until: s2.endAt || 0, startAt: 0, label: s2.label || ''}, requestId: 'bellT' + Date.now()}, location.origin); } catch (er) { /* ignore */ }
+      if (b.dataset.a === 'snooze') schedule();
+      if (b.dataset.a === 'timer') location.href = 'timer.html';
+    });
+  }
+  function close() { stopRing(); clearInterval(flashT); if (title0) document.title = title0; if (open) open.remove(); open = null; }
+  addEventListener('storage', function (e) { if (e.key === KEY) { var s = load(); if (open && running(s)) close(); schedule(); } });   // started, paused or stopped in another tab
+  schedule();
+})();
