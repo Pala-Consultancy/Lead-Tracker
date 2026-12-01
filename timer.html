@@ -2024,7 +2024,9 @@
     const parts = []; if(w.words.length) parts.push(`${w.words.length} ${w.words.length === 1 ? 'word' : 'words'}`); if(w.adult) parts.push('adult sites');
     const msg = !w.on ? 'Block searches and sites with words you choose' : prob ? prob
       : `<strong style="color:#15803D">On ✓</strong> Blocking ${parts.join(' and ')}${w.safe || w.adult ? ' · SafeSearch on' : ''} · ${w.when === 'focus' ? 'while your timer runs' : 'all the time'}`;
-    $('tmWordsMsg').innerHTML = msg; row.classList.toggle('warn', !!prob); row.classList.toggle('ok', !prob && w.on);
+    const incog = w.on && !prob && wordsInfo && wordsInfo.incognito === false;   // not running in incognito windows yet
+    $('tmWordsMsg').innerHTML = incog ? `${msg}<br><span style="color:#B45309">Not in incognito windows yet: go to chrome://extensions, click <b style="display:inline;font-weight:700">Details</b> under PalaTrack and turn on “Allow in Incognito”.</span>` : msg;
+    row.classList.toggle('warn', !!prob || incog); row.classList.toggle('ok', !prob && !incog && w.on);
   }
   async function syncWords(){
     if(!extReady || !verAtLeast(extVersion, '2.57.0')){ paintWords(); return; }
