@@ -149,6 +149,13 @@
   .fitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .fitem small{color:var(--slate);}
   .fwrap{display:flex;flex-direction:column;gap:6px;}
   .frev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 2px 10px;font-size:12.5px;color:var(--slate);}
+  .dt-part{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font:600 13.5px 'Inter',sans-serif;color:var(--slate);}
+  .dt-part .pc{flex:none;width:auto;max-width:100%;display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--border-soft);color:var(--ink);cursor:pointer;transition:border-color .12s,background .12s;}
+  .dt-part .pc:hover{border-color:#C7D2FE;background:#F5F7FF;} .dt-part .pc b{font-weight:700;} .dt-part .pc span{color:var(--slate);font-weight:600;}
+  .dt-part .pbar2{width:110px;height:6px;border-radius:99px;background:#E8ECF4;overflow:hidden;} .dt-part .pbar2 i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4F46E5,#7C3AED);}
+  .dt-part .ended{color:#B45309;}
+  .pdlg label{display:block;text-align:left;font:700 12px 'Inter',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--slate);margin:14px 0 6px;}
+  .pdlg input,.pdlg select{width:100%;box-sizing:border-box;height:42px;border:1px solid var(--border);border-radius:10px;padding:0 12px;font:600 14px 'Inter',sans-serif;color:var(--ink);background:#fff;}
   .out-item{padding:10px 12px;border:1px solid var(--border-soft);border-radius:12px;background:var(--panel-alt);font-size:13px;margin-top:8px;}
   .out-item .oh{display:flex;align-items:center;gap:8px;} .out-item .oh .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
   .out-item small{display:block;color:var(--slate);margin-top:3px;} .out-item q{display:block;margin-top:5px;font-style:italic;color:var(--ink);quotes:"“" "”";}
@@ -965,7 +972,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
 <!-- one client's process -->
 <div class="ov inpage" id="dtOv" role="dialog" aria-modal="true" aria-labelledby="dtTitle"><div class="dlg">
   <button class="back" data-close>← Back to clients</button>
-  <div class="dlg-top"><div class="av" id="dtAv">A</div><div style="min-width:0"><h2 id="dtTitle" class="dt-name" tabindex="0" role="button" title="Click to change the name"></h2><p id="dtSub"></p></div></div>
+  <div class="dlg-top"><div class="av" id="dtAv">A</div><div style="min-width:0"><h2 id="dtTitle" class="dt-name" tabindex="0" role="button" title="Click to change the name"></h2><p id="dtSub"></p><div class="dt-part" id="dtPart"></div></div></div>
   <div class="sec"><h3>Share with your client</h3>
     <div class="share"><input class="in" id="dtLink" readonly><button class="btn primary sm" id="dtCopy">Copy link</button><a class="btn sm" id="dtPreview" target="_blank" rel="noopener">Open as client ↗</a><a class="btn sm" id="dtWelcome" target="_blank" rel="noopener" title="See and hear the welcome your client gets the first time. Nothing is saved.">▶ Preview welcome</a></div>
     <div class="share" style="margin-top:10px"><span class="pin" id="dtPin"></span><button class="link" id="dtPinChange">Set a PIN</button><button class="link hidden" id="dtPinRemove">Remove PIN</button>
@@ -2186,6 +2193,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     const paused = pausedIds().has(p.id);
     $('dtAv').textContent = initials(p.clientName);
     if (!nameEditing) $('dtTitle').textContent = p.clientName || 'Client';
+    paintPartner(p);
     $('dtSub').textContent = p.title + (p.clientContact ? ' · ' + p.clientContact : '') + (p.lead && p.lead.name && p.lead.name !== p.clientContact ? ' · lead: ' + p.lead.name : '') + (p.lead ? ' · linked to a lead' : '');
     const link = `${PORTAL}?t=${p.shareToken}`;
     $('dtLink').value = link; $('dtPreview').href = link + (link.includes('?') ? '&' : '?') + 'me=1'; $('dtWelcome').href = link + (link.includes('?') ? '&' : '?') + 'welcome=preview';
@@ -2252,6 +2260,64 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     $('dtAct').innerHTML = act.length ? act.map((a) => `<div class="act-item"><b>${esc(a.by)}</b> ${esc(a.text)}<small>${ago(a.at)}${a.client ? '' : ' · your team'}</small></div>`).join('') : '<div class="hint">Nothing yet. Activity from your client shows up here.</div>';
   }
   $('dtCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('dtLink').value); showToast('Link copied.' + (current.hasPin ? ' Send the PIN separately.' : '')); } catch (e) { $('dtLink').select(); document.execCommand('copy'); showToast('Link copied.'); } });
+  // ---------- the partnership: since when, how long it's been running, and (if you set one) its length ----------
+  const DAY = 864e5, dayStart = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const ms0 = (t) => t && t.toMillis ? t.toMillis() : (typeof t === 'number' ? t : 0);
+  const partnerStartOf = (p) => p.partnerStart || ms0(p.createdAt) || Date.now();
+  const addMonths = (ms, n) => { const d = new Date(ms); const day = d.getDate(); d.setMonth(d.getMonth() + n); if (d.getDate() < day) d.setDate(0); return d.getTime(); };
+  const fmtDay = (ms) => new Date(ms).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
+  function spanText(from, to) {
+    const days = Math.round((dayStart(to) - dayStart(from)) / DAY);
+    if (days < 1) return 'started today';
+    if (days < 14) return `${days} day${days === 1 ? '' : 's'}`;
+    let m = 0; while (addMonths(from, m + 1) <= to) m++;
+    if (m < 2) { const w = Math.floor(days / 7); return `${w} weeks`; }
+    const rest = Math.round((dayStart(to) - dayStart(addMonths(from, m))) / DAY);
+    return m < 12 ? `${m} months${rest >= 7 ? ` and ${Math.floor(rest / 7)} week${Math.floor(rest / 7) === 1 ? '' : 's'}` : ''}` : `${Math.floor(m / 12)} year${m >= 24 ? 's' : ''}${m % 12 ? ` and ${m % 12} month${m % 12 === 1 ? '' : 's'}` : ''}`;
+  }
+  function paintPartner(p) {
+    const box = $('dtPart'); if (!box) return;
+    const start = partnerStartOf(p), now = Date.now(), months = Number(p.partnerMonths) || 0;
+    let html;
+    if (dayStart(start) > dayStart(now)) {
+      const d = Math.round((dayStart(start) - dayStart(now)) / DAY);
+      html = `<button type="button" class="pc" id="dtPartEdit" title="Change the start date or length">🤝 <b>Partnership starts ${esc(fmtDay(start))}</b><span>· in ${d} day${d === 1 ? '' : 's'}</span></button>`;
+    } else {
+      html = `<button type="button" class="pc" id="dtPartEdit" title="Change the start date or length">🤝 <b>Partner since ${esc(fmtDay(start))}</b><span>· ${esc(spanText(start, now))}</span></button>`;
+      if (months) {
+        const end = addMonths(start, months), pct = Math.max(0, Math.min(100, (now - start) / (end - start) * 100));
+        let cur = 1; while (cur < months && addMonths(start, cur) <= now) cur++;
+        html += now >= end ? `<span class="ended">Ended ${esc(fmtDay(end))} · ${months} month${months === 1 ? '' : 's'} done</span>`
+          : `<span>Month ${cur} of ${months} · ends ${esc(fmtDay(end))}</span><span class="pbar2" title="${Math.round(pct)}% of the partnership"><i style="width:${pct.toFixed(1)}%"></i></span>`;
+      } else html += `<button type="button" class="link" id="dtPartLen" style="font-size:13px">Set the length</button>`;
+    }
+    if (box.__h !== html) { box.__h = html; box.innerHTML = html; }
+  }
+  function partnerDlg() {
+    const p = current; if (!p) return;
+    const start = new Date(partnerStartOf(p)), iso = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`, months = Number(p.partnerMonths) || 0;
+    const opts = [[0, 'No fixed length'], [1, '1 month'], [2, '2 months'], [3, '3 months'], [4, '4 months'], [6, '6 months'], [9, '9 months'], [12, '12 months'], [18, '18 months'], [24, '24 months']];
+    if (months && !opts.some((o) => o[0] === months)) opts.push([months, months + ' months']);
+    const ov = document.createElement('div'); ov.className = 'ptd-ov';
+    ov.innerHTML = `<div class="ptd pdlg" role="dialog" aria-modal="true" aria-labelledby="pdT"><h3 id="pdT">The partnership</h3><p>When you started working together with ${esc(p.clientName || 'this client')}, and for how long.</p>
+      <label for="pdStart">Started on</label><input type="date" id="pdStart" value="${iso}">
+      <label for="pdLen">Length</label><select id="pdLen">${opts.map(([v, t]) => `<option value="${v}"${v === months ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <div class="ptd-b"><button type="button" class="btn" data-x>Cancel</button><button type="button" class="btn primary" data-ok>Save</button></div></div>`;
+    document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
+    const close = () => { ov.classList.remove('in'); ov.classList.add('out'); setTimeout(() => ov.remove(), 160); };
+    ov.addEventListener('click', async (e) => {
+      if (e.target === ov || e.target.closest('[data-x]')) { close(); return; }
+      if (!e.target.closest('[data-ok]')) return;
+      const v = ov.querySelector('#pdStart').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { ov.querySelector('#pdStart').focus(); return; }
+      const [y, m, d] = v.split('-').map(Number), when = new Date(y, m - 1, d, 12).getTime(), len = Number(ov.querySelector('#pdLen').value) || 0;
+      close();
+      try { await db.collection('clientProcesses').doc(p.id).update({partnerStart: when, partnerMonths: len, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); showToast('Saved.'); }
+      catch (err) { console.error(err); showToast('Couldn\u2019t save.', true); }
+    });
+    ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    setTimeout(() => ov.querySelector('#pdStart').focus(), 30);
+  }
+  $('dtPart').addEventListener('click', (e) => { if (e.target.closest('#dtPartEdit, #dtPartLen')) partnerDlg(); });
   // ---------- documents you send your client (a new version of their file, or anything else) ----------
   let sendUp = null, sendFor = '';
   function pickDoc(replyTo) { sendFor = replyTo || ''; $('dtSendFile').value = ''; $('dtSendFile').click(); }
