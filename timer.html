@@ -1170,6 +1170,7 @@
     <textarea class="tm-did" id="tmWordsList" maxlength="6000" placeholder="For example:&#10;gambling&#10;casino" style="min-height:110px"></textarea>
     <label class="tm-wopt"><input type="checkbox" id="tmWordsAdult"><span><b>Block adult sites</b><small>A built-in list of words and well-known adult sites, so you don't have to type them</small></span></label>
     <label class="tm-wopt"><input type="checkbox" id="tmWordsSafe"><span><b>SafeSearch always on</b><small>Filters explicit results in Google, Bing and DuckDuckGo</small></span></label>
+    <label class="tm-wopt"><input type="checkbox" id="tmWordsLock"><span><b>🔒 Lock adult-site blocking</b><small>Switching it off then takes 24 hours, so a weak moment can’t undo it. Works even when you’re signed out of PalaTrack. Needs “Block adult sites” and “Always”.</small></span></label>
     <div class="tm-cf"><span>When</span><div class="tm-days" id="tmWordsWhen"><button type="button" data-w="always">Always</button><button type="button" data-w="focus">Only while my timer runs</button></div></div>
     <button type="button" class="tm-save" id="tmWordsSave" style="margin-top:16px">Save</button>
     <div class="tm-row-btns"><button type="button" id="tmWordsCancel">Cancel</button></div>
@@ -1760,7 +1761,7 @@
   const DEFAULT_SITES = ['youtube.com', 'netflix.com', 'instagram.com', 'facebook.com', 'tiktok.com', 'x.com', 'reddit.com', 'twitch.tv'];
   let settings = {categories: {}, plan: [], focus: {on: false, sites: DEFAULT_SITES.slice()}, goal: null, value: {}, reviews: {}};
   const setRef = () => db.doc(`timeLogs/${uid}`);
-  function saveSettings(patch){ if(!uid) return; setRef().set(patch, {merge: true}).catch((e) => showToast('Couldn’t save: ' + (e.code || e.message), true)); }
+  function saveSettings(patch){ if(!uid) return; if(patch.words) patch = Object.assign({}, patch, {words: Object.assign({unlockAt: null}, patch.words)}); setRef().set(patch, {merge: true}).catch((e) => showToast('Couldn’t save: ' + (e.code || e.message), true)); }
   // ---------- 1) revenue work, support work, distraction ----------
   const CATS = {rev: {name: 'Revenue work', color: '#10B981', bg: '#DCFCE7', fg: '#15803D'}, sup: {name: 'Support work', color: '#6366F1', bg: '#E0E7FF', fg: '#4338CA'}, dis: {name: 'Distraction', color: '#F43F5E', bg: '#FFE4E6', fg: '#BE123C'}};
   const ORDER = ['rev', 'sup', 'dis'];
@@ -2043,7 +2044,7 @@
   function wordsProblem(){
     const w = wordsCfg(); if(!w.on) return null;
     if(!extReady) return 'Not working: the PalaTrack Chrome extension isn’t installed or enabled in this browser.';
-    if(!verAtLeast(extVersion, '2.57.0')) return `Not working: your PalaTrack extension is version ${esc(extVersion || 'unknown')}. Blocked words need 2.57 or newer. Update it and reload it in chrome://extensions.`;
+    if(!verAtLeast(extVersion, '2.60.0')) return `Not working: your PalaTrack extension is version ${esc(extVersion || 'unknown')}. Blocked words need 2.60 or newer. Update it and reload it in chrome://extensions.`;
     if(wordsInfo && !wordsInfo.ok) return 'Not working: the extension didn’t answer. Reload it in chrome://extensions, then refresh this page.';
     if(wordsInfo && wordsInfo.granted === false) return 'Not working yet: <button type="button" id="tmWordsAllow">allow it in Chrome</button> (one click, only once).';
     if(!w.words.length && !w.adult) return 'Add at least one word, or turn on “Block adult sites”. <button type="button" id="tmWordsAdd">Add words</button>';
@@ -2053,17 +2054,24 @@
     const w = wordsCfg(), prob = wordsProblem(), row = $('tmWordsOn').closest('.tm-focus'); $('tmWordsOn').checked = w.on;
     const parts = []; if(w.words.length) parts.push(`${w.words.length} ${w.words.length === 1 ? 'word' : 'words'}`); if(w.adult) parts.push('adult sites');
     const msg = !w.on ? 'Block searches and sites with words you choose' : prob ? prob
-      : `<strong style="color:#15803D">On ✓</strong> Blocking ${parts.join(' and ')}${w.safe || w.adult ? ' · SafeSearch on' : ''} · ${w.when === 'focus' ? 'while your timer runs' : 'all the time'}`;
+      : `<strong style="color:#15803D">On ✓</strong> Blocking ${parts.join(' and ')}${w.safe || w.adult ? ' · SafeSearch on' : ''} · ${w.when === 'focus' ? 'while your timer runs' : 'all the time'}`
+        + (w.lock && w.adult && w.when !== 'focus' ? (w.unlockAt ? `<br><span style="color:#B45309">🔓 Unlocking: adult sites stay blocked until ${esc(new Date(w.unlockAt).toLocaleString(undefined, {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}. <button type="button" id="tmWordsRelock">Keep it locked</button></span>` : ' · <strong>🔒 Locked</strong>') : '');
     const incog = w.on && !prob && wordsInfo && wordsInfo.incognito === false;   // not running in incognito windows yet
     $('tmWordsMsg').innerHTML = incog ? `${msg}<br><span style="color:#B45309">Not in incognito windows yet: go to chrome://extensions, click <b style="display:inline;font-weight:700">Details</b> under PalaTrack and turn on “Allow in Incognito”.</span>` : msg;
     row.classList.toggle('warn', !!prob || incog); row.classList.toggle('ok', !prob && !incog && w.on);
   }
+  const sameWords = (a, b) => JSON.stringify([!!a.on, (a.words || []).join('|'), !!a.adult, !!a.safe, a.when, !!a.lock, a.unlockAt || 0]) === JSON.stringify([!!b.on, (b.words || []).join('|'), !!b.adult, !!b.safe, b.when, !!b.lock, b.unlockAt || 0]);
   async function syncWords(){
-    if(!extReady || !verAtLeast(extVersion, '2.57.0')){ paintWords(); return; }
-    wordsInfo = await ext('PT_WORDS', wordsCfg()); paintWords();
+    if(!extReady || !verAtLeast(extVersion, '2.60.0')){ paintWords(); return; }
+    // nothing saved on your account (new browser, signed out before): ask the extension what's set, never switch it off
+    wordsInfo = settings.words ? await ext('PT_WORDS', wordsCfg()) : await ext('PT_WORDS', {query: true});
+    const cfg = wordsInfo && wordsInfo.ok && wordsInfo.cfg;
+    if(cfg && (!settings.words || !sameWords(settings.words, cfg))){ settings.words = Object.assign({}, cfg); saveSettings({words: settings.words}); }
+    if(wordsInfo && wordsInfo.held) showToast(`It’s locked. Adult sites stay blocked until ${new Date(cfg.unlockAt).toLocaleString(undefined, {weekday: 'short', hour: '2-digit', minute: '2-digit'})}, 24 hours after you asked.`);
+    paintWords();
   }
   function wordsDlg(){
-    const w = wordsCfg(); $('tmWordsList').value = w.words.join('\n'); $('tmWordsAdult').checked = w.adult; $('tmWordsSafe').checked = w.safe;
+    const w = wordsCfg(); $('tmWordsList').value = w.words.join('\n'); $('tmWordsAdult').checked = w.adult; $('tmWordsSafe').checked = w.safe; $('tmWordsLock').checked = !!w.lock;
     document.querySelectorAll('#tmWordsWhen button').forEach((b) => b.classList.toggle('on', b.dataset.w === w.when));
     $('tmWordsDlg').hidden = false; $('tmWordsList').focus();
   }
@@ -2072,12 +2080,15 @@
   $('tmWordsSave').onclick = () => {
     const words = [...new Set($('tmWordsList').value.split(/[\n,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))].slice(0, 200);
     const when = (document.querySelector('#tmWordsWhen button.on') || {}).dataset ? document.querySelector('#tmWordsWhen button.on').dataset.w : 'always';
-    settings.words = {on: true, words, adult: $('tmWordsAdult').checked, safe: $('tmWordsSafe').checked, when: when || 'always'};
+    const lock = $('tmWordsLock').checked && $('tmWordsAdult').checked && (when || 'always') === 'always';
+    settings.words = {on: true, words, adult: $('tmWordsAdult').checked, safe: $('tmWordsSafe').checked, when: when || 'always', lock};
     saveSettings({words: settings.words}); $('tmWordsDlg').hidden = true; paintWords(); syncWords();
   };
   $('tmWordsOn').onchange = () => { settings.words = Object.assign(wordsCfg(), {on: $('tmWordsOn').checked}); saveSettings({words: settings.words}); paintWords(); syncWords();
     if(settings.words.on && !settings.words.words.length && !settings.words.adult) wordsDlg(); };
-  $('tmWordsMsg').onclick = (e) => { if(e.target.id === 'tmWordsAllow') ext('PT_WORDS_SETUP', {}); if(e.target.id === 'tmWordsAdd') wordsDlg(); };
+  $('tmWordsMsg').onclick = (e) => { if(e.target.id === 'tmWordsAllow') ext('PT_WORDS_SETUP', {}); if(e.target.id === 'tmWordsAdd') wordsDlg();
+    if(e.target.id === 'tmWordsRelock') (async () => { const r = await ext('PT_WORDS', Object.assign(wordsCfg(), {on: true, adult: true, when: 'always', lock: true, relock: true}));
+      if(r && r.ok && r.cfg){ settings.words = Object.assign({}, r.cfg); saveSettings({words: settings.words}); showToast('Kept locked. 🔒'); } paintWords(); })(); };
   window.addEventListener('focus', () => { if(settings.words && settings.words.on) syncWords(); });   // back from allowing it in Chrome
   // ---------- your time on LinkedIn (from the extension) and distraction attempts ----------
   const LI = {feed: ['Feed', '#F59E0B'], commenting: ['Commenting', '#10B981'], messaging: ['Messaging', '#4F46E5'], profiles: ['Profiles', '#0EA5E9'], posting: ['Posting', '#7C3AED'],
@@ -2442,7 +2453,7 @@
     }, (e) => { arrived('sessions'); showToast('Couldn’t load your sessions: ' + (e.code || e.message), true); });
     setRef().onSnapshot((d) => { const x = d.exists ? d.data() : {};
       settings = {categories: x.categories || {}, plan: x.plan || [], focus: Object.assign({on: false, sites: DEFAULT_SITES.slice()}, x.focus || {}),
-        goal: x.goal || null, value: x.value || {}, reviews: x.reviews || {}, gap: x.gap || null};
+        goal: x.goal || null, value: x.value || {}, reviews: x.reviews || {}, gap: x.gap || null, words: x.words || null};
       if(shown){ renderStats(); paintFocus(); } else arrived('settings'); paintGap(); paintWords(); if(extReady) syncWords(); }, () => arrived('settings'));
     db.doc(`userDirectory/${uid}`).get().then((doc) => {
       wsId = doc.exists ? doc.data().workspaceId : null; if(!wsId){ if(!dmLogs) dmLogs = []; renderResults(); return; }
