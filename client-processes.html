@@ -352,7 +352,9 @@
   .ptd h3{margin:0 0 8px;font:700 18px Sora,sans-serif;letter-spacing:-.01em;} .ptd p{margin:0;color:var(--slate,#5B6B7F);font-size:14.5px;line-height:1.55;}
   .ptd-in{width:100%;margin-top:14px;} .ptd.wide{max-width:600px;}
   .ptd-ta{display:block;box-sizing:border-box;min-height:130px;resize:vertical;line-height:1.55;padding:12px 14px;font:inherit;font-size:14.5px;white-space:pre-wrap;}
-  .ptd-hint{margin-top:6px;font-size:12px;color:var(--slate);} .ptd-err{min-height:18px;margin-top:6px;font-size:12.5px;color:var(--fail,#B42318);font-weight:600;}
+  .ptd-hint{margin-top:6px;font-size:12px;color:var(--slate);}
+  .ptd-att{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink);}
+  .ptd-af small{color:var(--slate);} .ptd-af b{font-weight:700;overflow-wrap:anywhere;} .ptd-err{min-height:18px;margin-top:6px;font-size:12.5px;color:var(--fail,#B42318);font-weight:600;}
   .ptd-b{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;}
   .btn.danger-solid{background:var(--fail,#B42318);border-color:var(--fail,#B42318);color:#fff;} .btn.danger-solid:hover{filter:brightness(1.08);}
   /* live progress */
@@ -1144,11 +1146,20 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
       const ov = document.createElement('div'); ov.className = 'ptd-ov'; ov.setAttribute('role', 'presentation');
       ov.innerHTML = `<div class="ptd${o.multiline ? ' wide' : ''}" role="alertdialog" aria-modal="true" aria-labelledby="ptdT" aria-describedby="ptdM">
         ${o.title ? `<h3 id="ptdT">${esc(o.title)}</h3>` : ''}<p id="ptdM">${esc(message)}</p>
-        ${o.input != null ? (o.multiline ? `<textarea class="in ptd-in ptd-ta" rows="5" maxlength="${o.maxLength || 2000}" ${o.placeholder ? `placeholder="${esc(o.placeholder)}"` : ''}>${esc(o.input)}</textarea><div class="ptd-hint">Enter for a new line · Ctrl + Enter to confirm</div>`
+        ${o.input != null ? (o.multiline ? `<textarea class="in ptd-in ptd-ta" rows="5" maxlength="${o.maxLength || 2000}" ${o.placeholder ? `placeholder="${esc(o.placeholder)}"` : ''}>${esc(o.input)}</textarea><div class="ptd-hint">Enter for a new line · Ctrl + Enter to confirm</div>${o.attach ? `<div class="ptd-att"><button type="button" class="btn sm" data-att>📎 ${esc(o.attach)}</button><span class="ptd-af"></span><input type="file" hidden data-attin></div>` : ''}`
           : `<input class="in ptd-in" value="${esc(o.input)}" ${o.placeholder ? `placeholder="${esc(o.placeholder)}"` : ''} ${o.inputMode ? `inputmode="${o.inputMode}"` : ''}>`) + '<div class="ptd-err" aria-live="polite"></div>' : ''}
         <div class="ptd-b"><button type="button" class="btn" data-x>${esc(o.cancel || 'Cancel')}</button><button type="button" class="btn ${o.danger ? 'danger-solid' : 'primary'}" data-ok>${esc(o.ok || 'OK')}</button></div></div>`;
       document.body.appendChild(ov);
       const inp = ov.querySelector('.ptd-in'), err = ov.querySelector('.ptd-err');
+      if (o.attach) {   // a file to send along (kept on o.file for the caller)
+        const fin = ov.querySelector('[data-attin]'), lab = ov.querySelector('.ptd-af'), okB = ov.querySelector('[data-ok]'), ok0 = okB.textContent;
+        const show = () => { lab.innerHTML = o.file ? `<b>${esc(o.file.name)}</b> <small>${esc(fsize(o.file.size))}</small> <button type="button" class="link" data-attx>Remove</button>` : '';
+          okB.textContent = o.file && o.okWithFile ? o.okWithFile : ok0; };
+        ov.querySelector('[data-att]').addEventListener('click', () => { fin.value = ''; fin.click(); });
+        fin.addEventListener('change', () => { const f = fin.files && fin.files[0]; if (!f) return;
+          if (o.maxFile && f.size > o.maxFile) { err.textContent = `${f.name} is larger than 50 MB.`; return; } err.textContent = ''; o.file = f; show(); });
+        lab.addEventListener('click', (e) => { if (e.target.closest('[data-attx]')) { o.file = null; show(); } });
+      }
       const done = (v) => { ov.classList.add('out'); setTimeout(() => ov.remove(), 160); document.removeEventListener('keydown', key, true); if (prevFocus && prevFocus.focus) try { prevFocus.focus({preventScroll: true}); } catch (e) { /* ignore */ } resolve(v); };
       const okay = () => {
         if (!inp) return done(true);
@@ -2359,12 +2370,12 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     catch (err) { console.error(err); showToast('Couldn\u2019t save.', true); }
   });
   // sends the email (when the switch is on); the review or document is already saved either way
-  async function notifyClient(p, kind, file, note, replyTo) {
+  async function notifyClient(p, kind, file, note, replyTo, attached) {
     if (!notifyOn(p)) return;
     try {
       const token = await auth.currentUser.getIdToken();
       const r = await fetch(FN_BASE + 'notifyClient', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + token},
-        body: JSON.stringify({data: {processId: p.id, kind, file: file || '', note: note || '', replyTo: replyTo || ''}})});
+        body: JSON.stringify({data: {processId: p.id, kind, file: file || '', note: note || '', replyTo: replyTo || '', attached: attached || ''}})});
       const j = await r.json().catch(() => ({}));
       if (!r.ok || j.error) throw new Error((j.error && j.error.message) || 'error ' + r.status);
       showToast(`✉️ ${firstOf(p)} got an email about it.`);
@@ -2381,22 +2392,26 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     const msg = await ask((sendFor ? `Your client sees it on their page as a new version of “${sendFor}”.` : 'Your client sees it on their page, with a download button.') + emailLine(current),
       {title: `Send “${f.name}”?`, input: '', multiline: true, maxLength: 1000, placeholder: 'A message (optional), for example: I made the changes in red', ok: 'Send', cancel: 'Cancel'});
     if (msg == null) return;
-    const p = current, replyTo = sendFor, path = `workspaces/${wsId}/clientProcessFiles/proc-${p.id}/sent-${Date.now()}-${safeName(f.name).slice(0, 120)}`;
-    sendUp = {name: f.name, pct: 0}; renderDetail();
+    await sendDoc(current, f, sendFor, msg, true);
+  });
+  // uploads a document for your client and lists it on their page (notify: also email them about it)
+  async function sendDoc(p, f, replyTo, msg, notify) {
+    replyTo = replyTo || ''; const path = `workspaces/${wsId}/clientProcessFiles/proc-${p.id}/sent-${Date.now()}-${safeName(f.name).slice(0, 120)}`;
+    sendUp = {name: f.name, pct: 0}; renderDetail(); let item = null;
     try {
       const task = storage.ref(path).put(f, {contentType: f.type || 'application/octet-stream'});
       task.on('state_changed', (snap) => { if (sendUp) { sendUp.pct = Math.round(snap.bytesTransferred / snap.totalBytes * 100); const u = document.querySelector('#dtOut .out-up'); if (u) u.textContent = `Uploading ${f.name}… ${sendUp.pct}%`; } });
       await task;
       const url = await storage.ref(path).getDownloadURL(), now = firebase.firestore.Timestamp.now();
-      const item = {id: 'o' + Date.now().toString(36), name: f.name.slice(0, 160), size: f.size, contentType: f.type || '', path, url, by: myName, at: now, message: String(msg).trim().slice(0, 1000), replyTo: replyTo.slice(0, 160)};
-      const outbox = (p.outbox || []).concat([item]).slice(-100);
-      const activity = (p.activity || []).concat([{text: `sent “${item.name}”${replyTo ? ` (a new version of “${replyTo}”)` : ''}`, by: myName, at: now, client: false}]).slice(-200);
-      await db.collection('clientProcesses').doc(p.id).update({outbox, activity, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+      item = {id: 'o' + Date.now().toString(36), name: f.name.slice(0, 160), size: f.size, contentType: f.type || '', path, url, by: myName, at: now, message: String(msg).trim().slice(0, 1000), replyTo: replyTo.slice(0, 160)};
+      const FV = firebase.firestore.FieldValue;   // added to what's there now (a review saved a moment ago stays)
+      await db.collection('clientProcesses').doc(p.id).update({outbox: FV.arrayUnion(item),
+        activity: FV.arrayUnion({text: `sent “${item.name}”${replyTo ? ` (a new version of “${replyTo}”)` : ''}`, by: myName, at: now, client: false}), updatedAt: FV.serverTimestamp()});
       showToast('Sent. Your client sees it on their page.');
-      notifyClient(p, 'sent', item.name, item.message, replyTo);
-    } catch (err) { console.error(err); showToast(`Couldn’t send ${f.name}.`, true); }
-    sendUp = null; renderDetail();
-  });
+      if (notify) notifyClient(p, 'sent', item.name, item.message, replyTo);
+    } catch (err) { console.error(err); showToast(`Couldn’t send ${f.name}.`, true); item = null; }
+    sendUp = null; renderDetail(); return item;
+  }
   $('dtOut').addEventListener('click', async (e) => {
     const o = e.target.closest('[data-oopen]'), r = e.target.closest('[data-orm]');
     if (o) { const x = (current.outbox || [])[Number(o.dataset.oopen)]; if (x) window.open(x.url, '_blank', 'noopener'); return; }
@@ -2409,7 +2424,10 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   async function review(btn) {
     const [where, a, b] = btn.dataset.rev.split(':'), v = btn.dataset.v, FV = firebase.firestore.FieldValue, now = firebase.firestore.Timestamp.now();
     let note = '';
-    if (v === 'no') { note = await ask('Your client sees this on their page, next to the file.' + emailLine(current), {title: 'What should they change?', input: '', multiline: true, maxLength: 500, placeholder: 'For example: the contract isn’t signed on page 3 (optional)', ok: 'Not approved', cancel: 'Cancel'}); if (note == null) return; note = String(note).trim().slice(0, 500); }
+    const askO = {title: 'What should they change?', input: '', multiline: true, maxLength: 500, placeholder: 'For example: the contract isn’t signed on page 3 (optional)', ok: 'Not approved', cancel: 'Cancel',
+      attach: 'Attach your version (optional)', okWithFile: 'Not approved + send file', maxFile: MAX_DOC};
+    if (v === 'no') { note = await ask('Your client sees this on their page, next to the file.' + emailLine(current), askO); if (note == null) return; note = String(note).trim().slice(0, 500); }
+    const attached = v === 'no' ? askO.file || null : null;
     const rev = v === 'clear' ? null : {status: v, note: v === 'no' ? note : '', by: myName, at: now};
     const upd = {updatedAt: FV.serverTimestamp()}; let fname = '';
     if (where === 's') {
@@ -2430,7 +2448,9 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     const proc = current;
     try { await db.collection('clientProcesses').doc(proc.id).update(upd); showToast(rev ? (rev.status === 'yes' ? 'Approved. Your client sees it on their page.' : 'Marked as not approved. Your client sees what to change.') : 'Review taken back.'); }
     catch (err) { console.error(err); showToast('Couldn\u2019t save.', true); return; }
-    if (rev) notifyClient(proc, rev.status === 'yes' ? 'approved' : 'notapproved', fname, rev.note);
+    // your version goes along: listed on their page as a new version of their file; one email covers both
+    let sentItem = null; if (attached) sentItem = await sendDoc(proc, attached, fname, note, false);
+    if (rev) notifyClient(proc, rev.status === 'yes' ? 'approved' : 'notapproved', fname, rev.note, '', sentItem ? sentItem.name : '');
   }
   $('dtInbox').addEventListener('click', async (e) => {
     const rv = e.target.closest('[data-rev]'); if (rv) { review(rv); return; }
