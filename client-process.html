@@ -1018,6 +1018,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const token = new URLSearchParams(location.search).get('t') || '';
+  let renderV = 0, lastSig = '';   // page updates so far, and the last data shown (to skip rebuilding when nothing changed)
   // "New": what changed since your last visit (a review or a document for you). The first visit counts the last 3 days.
   const SEEN_KEY = 'ptCpSeen:' + token;
   const prevSeen = (() => { try { return Number(localStorage.getItem(SEEN_KEY)) || (Date.now() - 3 * 864e5); } catch (e) { return Date.now() - 3 * 864e5; } })();
@@ -1203,6 +1204,10 @@
       }
       if (r.paused) { notice('pause', 'This onboarding is paused', `${r.workspaceName || 'The sender'} will open it again soon. You don\u2019t need to do anything for now.`); return; }
       const firstShow = $('page').classList.contains('hidden');
+      // the check every 8 seconds: nothing changed, so nothing is rebuilt (rebuilding every step each time made the page stutter)
+      const sig = JSON.stringify(r.process);
+      if (!firstShow && proc && sig === lastSig) return;
+      lastSig = sig;
       proc = r.process; cacheSet(proc); build(); render(); show('page'); maybeWelcome(); sentRender();
       if (firstShow) requestAnimationFrame(() => { reveal(); updateNextPill(); });   // the page is visible now: steps further down can glide in
     } catch (e) {
@@ -1482,6 +1487,7 @@
   // only touch the page when something actually changed (the page checks for updates every 8 seconds)
   const setHTML = (el, html) => { if (el && el.__html !== html) { el.innerHTML = html; el.__html = html; } };
   function render() {
+    renderV++;
     try { fromRender(); } catch (e) { /* ignore */ }
     applyBrand();
     document.title = proc.title + (proc.workspaceName ? ' · ' + proc.workspaceName : '');
@@ -1608,9 +1614,11 @@
     });
   }
   // "Next: …" appears when the next step isn't on screen; it points down or up
+  let nxMemo = null;   // the next step, worked out once per page update (not on every scroll frame)
   function updateNextPill() {
     const pill = $('nextPill'); if (!proc || !pill) return;
-    const nx = nextGroup();
+    if (!nxMemo || nxMemo.p !== proc || nxMemo.v !== renderV) nxMemo = {p: proc, v: renderV, n: nextGroup()};
+    const nx = nxMemo.n;
     if (!nx || proc.status === 'completed') { pill.classList.remove('show'); return; }
     const el = document.querySelector(`.step[data-id="${CSS.escape(nx.task.id)}"]`); if (!el) return;
     const r = el.getBoundingClientRect(), vh = window.innerHeight, offBelow = r.top > vh - 60, offAbove = r.bottom < 70;
@@ -2969,5 +2977,11 @@ html[data-theme="dark"] .s-badge.t-new{background:rgba(16,185,129,.18);color:#6E
 html[data-theme="dark"] .s-badge.t-important{background:rgba(245,158,11,.18);color:#FCD34D;border-color:rgba(252,211,77,.3);}
 </style>
 <style id="ptPreviewCalm">html.cp-preview *,html.cp-preview *::before,html.cp-preview *::after{animation:none !important;transition:none !important;}</style>
+<style id="ptSmooth">
+/* smooth scrolling: no live glass blur over moving content, no endlessly drifting blurred light */
+.bar-in,.next-pill{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:color-mix(in srgb,var(--rd-surface,#fff) 95%,transparent) !important;}
+.hero-bg::after{animation:none !important;filter:none !important;mix-blend-mode:normal !important;opacity:.55;}
+.hero .from,.hero-prog{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}
+</style>
 </body>
 </html>
