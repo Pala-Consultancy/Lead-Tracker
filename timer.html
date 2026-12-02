@@ -1398,7 +1398,7 @@
     $('tmDidAlarm').value = ''; lastId = null; logSession(sec, true, 'timer').then((id) => { lastId = id; });
     $('tmAlarmText').textContent = st.label ? `“${st.label}” · ${fmt(sec)} done` : `${fmt(sec)} of focus done. Nice work.`;
     $('tmAlarm').hidden = false; startRinging(); $('tmStop').focus();
-    try{ if(window.Notification && Notification.permission === 'granted') new Notification('Time’s up ⏰', {body: st.label || 'Your PalaTrack timer is done.', tag: 'pt-timer', requireInteraction: true}); }catch(e){}
+    try{ if(window.ptTimeUpNotice) window.ptTimeUpNotice(st.label, sec); else if(window.Notification && Notification.permission === 'granted') new Notification('⏰ Time’s up', {body: st.label || 'Your PalaTrack timer is done.', icon: 'favicon-192x192.png', tag: 'pt-timer', requireInteraction: true}); }catch(e){}
   }
   const sessRef = (id) => db.collection('timeLogs').doc(uid).collection('sessions').doc(id);
   // a timer that ended on another PalaTrack page (the bell there rang): saved to your account here, once

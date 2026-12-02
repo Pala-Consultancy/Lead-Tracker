@@ -541,6 +541,44 @@
    browser). The finished session is noted in the browser, and the Timer page saves it to your account when it opens. */
 (function () {
   if (window.__ptBell) return; window.__ptBell = 1;
+  // ---- the "Time's up" desktop notification, in PalaTrack's design (used by the Timer page too) ----
+  // Windows draws the frame; we choose the icon (your PalaTrack logo), the words and a branded picture inside it.
+  function fmtDur(sec) { sec = Math.max(0, Math.round(sec || 0)); var h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60); if (m === 60) { h++; m = 0; } return h ? h + ' h' + (m ? ' ' + m + ' min' : '') : Math.max(1, m) + ' min'; }
+  function noticeArt(label, sec) {
+    try {
+      var W = 728, H = 364, c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
+      var g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2F3BB8'); g.addColorStop(1, '#6D3BDB'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.fillStyle = 'rgba(255,255,255,.06)'; for (var i = 0; i < W; i += 28) for (var j = 0; j < H; j += 28) { x.beginPath(); x.arc(i + 14, j + 14, 1.4, 0, 7); x.fill(); }   // fine dot grid
+      // the finished ring, with a check in the middle
+      var cx = W - 120, cy = H / 2, r = 74;
+      x.lineWidth = 14; x.strokeStyle = 'rgba(255,255,255,.18)'; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
+      x.strokeStyle = '#ffffff'; x.lineCap = 'round'; x.beginPath(); x.arc(cx, cy, r, -Math.PI / 2, Math.PI * 1.5); x.stroke();
+      x.lineWidth = 12; x.beginPath(); x.moveTo(cx - 30, cy + 2); x.lineTo(cx - 8, cy + 24); x.lineTo(cx + 32, cy - 22); x.stroke();
+      var F = '"Inter Tight", Inter, "Segoe UI", system-ui, sans-serif';
+      x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '700 20px ' + F; x.fillText('PALATRACK · FOCUS SESSION', 48, 78);
+      x.fillStyle = '#ffffff'; x.font = '800 58px ' + F; x.fillText('Time’s up', 48, 150);
+      // what you worked on (shortened to fit)
+      var t = String(label || 'Focus session'); x.font = '600 28px ' + F;
+      if (x.measureText(t).width > W - 300) { var base = t; var n = base.length; while (n > 1 && x.measureText(base.slice(0, n).trim() + '…').width > W - 300) n--; t = base.slice(0, n).trim() + '…'; }
+      x.fillStyle = 'rgba(255,255,255,.92)'; x.fillText(t, 48, 202);
+      // the duration as a pill
+      var d = fmtDur(sec) + ' of focus done'; x.font = '700 22px ' + F; var pw = x.measureText(d).width + 40;
+      x.fillStyle = 'rgba(255,255,255,.16)'; x.beginPath(); if (x.roundRect) x.roundRect(48, 238, pw, 46, 23); else x.rect(48, 238, pw, 46); x.fill();
+      x.fillStyle = '#ffffff'; x.fillText(d, 68, 269);
+      return c.toDataURL('image/png');
+    } catch (e) { return ''; }
+  }
+  window.ptTimeUpNotice = function (label, sec, onClick) {
+    try {
+      if (!window.Notification || Notification.permission !== 'granted') return null;
+      var opts = {body: (label ? '“' + label + '” · ' : '') + fmtDur(sec) + ' of focus done. Click to log what you did.',
+        icon: 'favicon-192x192.png', badge: 'favicon-96x96.png', tag: 'pt-timer', renotify: true, requireInteraction: true};
+      var art = noticeArt(label, sec); if (art) opts.image = art;
+      var n = new Notification('⏰ Time’s up', opts);
+      n.onclick = function () { window.focus(); if (onClick) onClick(); n.close(); };
+      return n;
+    } catch (e) { return null; }
+  };
   if (/\/timer(\.html)?$/i.test(location.pathname)) return;             // the Timer page rings itself
   var KEY = 'ptTimerState', RUNG = 'ptTimerRung';
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
@@ -607,7 +645,7 @@
       + '<div class="snd" hidden>Click anywhere to hear the alarm.</div></div>';
     document.body.appendChild(open);
     ring(); if (!ringT) open.querySelector('.snd').hidden = false;      // no click on this page yet: Chrome keeps it silent until you click
-    try { if (window.Notification && Notification.permission === 'granted') { var n = new Notification('Time’s up ⏰', {body: p.label || 'Your PalaTrack timer is done.', tag: 'pt-timer', requireInteraction: true}); n.onclick = function () { window.focus(); n.close(); }; } } catch (e) { /* ignore */ }
+    window.ptTimeUpNotice(p.label, p.sec);
     title0 = document.title; var on = false; clearInterval(flashT); flashT = setInterval(function () { on = !on; document.title = on ? '⏰ Time’s up' : title0; }, 1000);
     open.addEventListener('click', function (e) {
       var b = e.target.closest('[data-a]'); if (!b) { if (!ringT) ring(); return; }
