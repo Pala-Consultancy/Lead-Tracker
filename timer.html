@@ -569,6 +569,16 @@
   .tm-snooze{margin-top:10px;width:100%;height:46px;border-radius:14px;border:1px solid var(--border);background:var(--panel);font:700 14px 'Inter',sans-serif;color:var(--ink);cursor:pointer;}
   @media (prefers-reduced-motion:reduce){
   .tm-bell,.tm-bell svg,.tm-abox{animation:none}}
+  #tmWordsSave:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.3);box-shadow:none;}
+  .tm-commit{margin:16px 0 0;padding:14px;border-radius:14px;border:1px solid #F3D6A4;background:#FFFBF2;text-align:left;}
+  .tm-commit-h b{display:block;font:700 14px 'Inter',sans-serif;color:var(--ink);} .tm-commit-h small{display:block;margin-top:3px;font:500 12.5px/1.5 'Inter',sans-serif;color:#7A5A16;}
+  .tm-commit-h small b{display:inline;font-size:12.5px;color:#7A3E00;}
+  #tmWordsCommit{margin-top:10px;flex-wrap:wrap;} #tmWordsCommit button{width:auto;padding:0 12px;} #tmWordsCommit button[disabled]{opacity:.35;cursor:not-allowed;}
+  .tm-commit-now{margin-top:10px;font:600 13px/1.5 'Inter',sans-serif;color:#7A3E00;}
+  .tm-commit-ok{display:flex;gap:9px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #F0C27A;cursor:pointer;font:600 13px/1.45 'Inter',sans-serif;color:#7A3E00;}
+  .tm-commit-ok input{margin:2px 0 0;width:16px;height:16px;accent-color:#B45309;flex:none;}
+  .tm-wopt input:disabled+span{opacity:.55;} .tm-wopt:has(input:disabled){cursor:not-allowed;}
+  html[data-theme="dark"] .tm-commit{background:#2A2112;border-color:#5C4419;} html[data-theme="dark"] .tm-commit-h small,html[data-theme="dark"] .tm-commit-now,html[data-theme="dark"] .tm-commit-ok{color:#F5D8A8;} html[data-theme="dark"] .tm-commit-ok{background:#1E1810;border-color:#5C4419;}
   .tm-wopt{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;padding:11px 12px;border-radius:12px;border:1px solid var(--border-soft);background:var(--panel-alt);cursor:pointer;text-align:left;}
   .tm-wopt input{margin:3px 0 0;width:16px;height:16px;accent-color:#4F46E5;flex:none;}
   .tm-wopt span{display:flex;flex-direction:column;gap:2px;font:600 13.5px 'Inter',sans-serif;color:var(--ink);} .tm-wopt small{font-weight:500;font-size:12.5px;color:var(--slate);}
@@ -1172,6 +1182,12 @@
     <label class="tm-wopt"><input type="checkbox" id="tmWordsSafe"><span><b>SafeSearch always on</b><small>Filters explicit results in Google, Bing and DuckDuckGo</small></span></label>
     <label class="tm-wopt"><input type="checkbox" id="tmWordsLock"><span><b>🔒 Lock adult-site blocking</b><small>Switching it off then takes 24 hours, so a weak moment can’t undo it. Works even when you’re signed out of PalaTrack. Needs “Block adult sites” and “Always”.</small></span></label>
     <div class="tm-cf"><span>When</span><div class="tm-days" id="tmWordsWhen"><button type="button" data-w="always">Always</button><button type="button" data-w="focus">Only while my timer runs</button></div></div>
+    <div class="tm-commit">
+      <div class="tm-commit-h"><b>⛓️ Commit to it</b><small>Block adult sites for a fixed time. Until it ends, <b>nobody can switch it off, not even you</b>. No wait, no exceptions: the urge can’t win.</small></div>
+      <div class="tm-days" id="tmWordsCommit"><button type="button" data-c="">No</button><button type="button" data-c="30d">30 days</button><button type="button" data-c="2m">2 months</button><button type="button" data-c="3m">3 months</button><button type="button" data-c="6m">6 months</button></div>
+      <div class="tm-commit-now" id="tmCommitNow" hidden></div>
+      <label class="tm-commit-ok" id="tmCommitOkRow" hidden><input type="checkbox" id="tmCommitOk"><span id="tmCommitOkT"></span></label>
+    </div>
     <button type="button" class="tm-save" id="tmWordsSave" style="margin-top:16px">Save</button>
     <div class="tm-row-btns"><button type="button" id="tmWordsCancel">Cancel</button></div>
   </div>
@@ -2040,11 +2056,16 @@
     saveSettings({gap: settings.gap}); paintGap(); syncTimer(); };
   // ---------- blocked words (through the extension; the check happens in the browser) ----------
   let wordsInfo = null;
-  const wordsCfg = () => Object.assign({on: false, words: [], adult: false, safe: false, when: 'always'}, settings.words || {});
+  const wordsCfg = () => Object.assign({on: false, words: [], adult: false, safe: false, when: 'always', until: 0}, settings.words || {});
+  const isCommitted = (w) => !!(w && w.until && Date.now() < w.until);
+  const fmtCommit = (ms) => new Date(ms).toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'long', year: 'numeric'});
+  const daysLeft = (ms) => Math.max(1, Math.ceil((ms - Date.now()) / 864e5));
+  function commitEnd(k){ if(!k) return 0; const d = new Date(); if(k === '30d') return d.getTime() + 30 * 864e5;
+    const m = {'2m': 2, '3m': 3, '6m': 6}[k] || 0, day = d.getDate(); d.setMonth(d.getMonth() + m); if(d.getDate() < day) d.setDate(0); return d.getTime(); }
   function wordsProblem(){
     const w = wordsCfg(); if(!w.on) return null;
     if(!extReady) return 'Not working: the PalaTrack Chrome extension isn’t installed or enabled in this browser.';
-    if(!verAtLeast(extVersion, '2.60.0')) return `Not working: your PalaTrack extension is version ${esc(extVersion || 'unknown')}. Blocked words need 2.60 or newer. Update it and reload it in chrome://extensions.`;
+    if(!verAtLeast(extVersion, '2.61.0')) return `Not working: your PalaTrack extension is version ${esc(extVersion || 'unknown')}. Blocked words need 2.61 or newer. Update it and reload it in chrome://extensions.`;
     if(wordsInfo && !wordsInfo.ok) return 'Not working: the extension didn’t answer. Reload it in chrome://extensions, then refresh this page.';
     if(wordsInfo && wordsInfo.granted === false) return 'Not working yet: <button type="button" id="tmWordsAllow">allow it in Chrome</button> (one click, only once).';
     if(!w.words.length && !w.adult) return 'Add at least one word, or turn on “Block adult sites”. <button type="button" id="tmWordsAdd">Add words</button>';
@@ -2055,36 +2076,60 @@
     const parts = []; if(w.words.length) parts.push(`${w.words.length} ${w.words.length === 1 ? 'word' : 'words'}`); if(w.adult) parts.push('adult sites');
     const msg = !w.on ? 'Block searches and sites with words you choose' : prob ? prob
       : `<strong style="color:#15803D">On ✓</strong> Blocking ${parts.join(' and ')}${w.safe || w.adult ? ' · SafeSearch on' : ''} · ${w.when === 'focus' ? 'while your timer runs' : 'all the time'}`
-        + (w.lock && w.adult && w.when !== 'focus' ? (w.unlockAt ? `<br><span style="color:#B45309">🔓 Unlocking: adult sites stay blocked until ${esc(new Date(w.unlockAt).toLocaleString(undefined, {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}. <button type="button" id="tmWordsRelock">Keep it locked</button></span>` : ' · <strong>🔒 Locked</strong>') : '');
+        + (isCommitted(w) ? `<br><span style="color:#B45309">⛓️ <strong>Committed until ${esc(fmtCommit(w.until))}</strong> · ${daysLeft(w.until)} days to go. It can’t be switched off before then.</span>`
+          : w.lock && w.adult && w.when !== 'focus' ? (w.unlockAt ? `<br><span style="color:#B45309">🔓 Unlocking: adult sites stay blocked until ${esc(new Date(w.unlockAt).toLocaleString(undefined, {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}. <button type="button" id="tmWordsRelock">Keep it locked</button></span>` : ' · <strong>🔒 Locked</strong>') : '');
     const incog = w.on && !prob && wordsInfo && wordsInfo.incognito === false;   // not running in incognito windows yet
     $('tmWordsMsg').innerHTML = incog ? `${msg}<br><span style="color:#B45309">Not in incognito windows yet: go to chrome://extensions, click <b style="display:inline;font-weight:700">Details</b> under PalaTrack and turn on “Allow in Incognito”.</span>` : msg;
     row.classList.toggle('warn', !!prob || incog); row.classList.toggle('ok', !prob && !incog && w.on);
   }
-  const sameWords = (a, b) => JSON.stringify([!!a.on, (a.words || []).join('|'), !!a.adult, !!a.safe, a.when, !!a.lock, a.unlockAt || 0]) === JSON.stringify([!!b.on, (b.words || []).join('|'), !!b.adult, !!b.safe, b.when, !!b.lock, b.unlockAt || 0]);
+  const sameWords = (a, b) => JSON.stringify([!!a.on, (a.words || []).join('|'), !!a.adult, !!a.safe, a.when, !!a.lock, a.unlockAt || 0, a.until || 0]) === JSON.stringify([!!b.on, (b.words || []).join('|'), !!b.adult, !!b.safe, b.when, !!b.lock, b.unlockAt || 0, b.until || 0]);
   async function syncWords(){
-    if(!extReady || !verAtLeast(extVersion, '2.60.0')){ paintWords(); return; }
+    if(!extReady || !verAtLeast(extVersion, '2.61.0')){ paintWords(); return; }
     // nothing saved on your account (new browser, signed out before): ask the extension what's set, never switch it off
     wordsInfo = settings.words ? await ext('PT_WORDS', wordsCfg()) : await ext('PT_WORDS', {query: true});
     const cfg = wordsInfo && wordsInfo.ok && wordsInfo.cfg;
     if(cfg && (!settings.words || !sameWords(settings.words, cfg))){ settings.words = Object.assign({}, cfg); saveSettings({words: settings.words}); }
-    if(wordsInfo && wordsInfo.held) showToast(`It’s locked. Adult sites stay blocked until ${new Date(cfg.unlockAt).toLocaleString(undefined, {weekday: 'short', hour: '2-digit', minute: '2-digit'})}, 24 hours after you asked.`);
+    if(wordsInfo && wordsInfo.held && isCommitted(cfg)) showToast(`You committed to this. Adult sites stay blocked until ${fmtCommit(cfg.until)}, ${daysLeft(cfg.until)} days from now. Stay strong. 💪`);
+    else if(wordsInfo && wordsInfo.held) showToast(`It’s locked. Adult sites stay blocked until ${new Date(cfg.unlockAt).toLocaleString(undefined, {weekday: 'short', hour: '2-digit', minute: '2-digit'})}, 24 hours after you asked.`);
     paintWords();
   }
   function wordsDlg(){
     const w = wordsCfg(); $('tmWordsList').value = w.words.join('\n'); $('tmWordsAdult').checked = w.adult; $('tmWordsSafe').checked = w.safe; $('tmWordsLock').checked = !!w.lock;
+    const cm = isCommitted(w); commitPick = '';
+    ['tmWordsAdult', 'tmWordsLock'].forEach((id) => { $(id).disabled = cm; if(cm) $(id).checked = true; });
+    document.querySelector('#tmWordsWhen [data-w="focus"]').disabled = cm;
+    $('tmCommitNow').hidden = !cm; if(cm) $('tmCommitNow').textContent = `Committed until ${fmtCommit(w.until)} (${daysLeft(w.until)} days to go). You can only make it longer.`;
+    document.querySelectorAll('#tmWordsCommit button').forEach((b) => { b.disabled = cm && (!b.dataset.c || commitEnd(b.dataset.c) <= w.until); b.classList.toggle('on', !b.dataset.c && !cm); });
+    paintCommitOk();
     document.querySelectorAll('#tmWordsWhen button').forEach((b) => b.classList.toggle('on', b.dataset.w === w.when));
     $('tmWordsDlg').hidden = false; $('tmWordsList').focus();
   }
+  let commitPick = '';
+  function paintCommitOk(){
+    const end = commitEnd(commitPick); $('tmCommitOkRow').hidden = !end; $('tmCommitOk').checked = false;
+    if(end) $('tmCommitOkT').textContent = `I understand: adult sites stay blocked until ${fmtCommit(end)}, and I can’t switch it off before then. Not even if I want to.`;
+    $('tmWordsSave').disabled = !!end;
+  }
+  $('tmCommitOk').onchange = () => { $('tmWordsSave').disabled = !!commitPick && !$('tmCommitOk').checked; };
+  $('tmWordsCommit').onclick = (e) => { const b = e.target.closest('[data-c]'); if(!b || b.disabled) return;
+    commitPick = b.dataset.c; document.querySelectorAll('#tmWordsCommit button').forEach((x) => x.classList.toggle('on', x === b));
+    if(commitPick){ $('tmWordsAdult').checked = true; $('tmWordsLock').checked = true; document.querySelectorAll('#tmWordsWhen button').forEach((x) => x.classList.toggle('on', x.dataset.w === 'always')); }
+    paintCommitOk(); };
   $('tmWordsWhen').onclick = (e) => { const b = e.target.closest('[data-w]'); if(!b) return; document.querySelectorAll('#tmWordsWhen button').forEach((x) => x.classList.toggle('on', x === b)); };
   $('tmWordsSet').onclick = wordsDlg; $('tmWordsCancel').onclick = () => { $('tmWordsDlg').hidden = true; };
   $('tmWordsSave').onclick = () => {
     const words = [...new Set($('tmWordsList').value.split(/[\n,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))].slice(0, 200);
     const when = (document.querySelector('#tmWordsWhen button.on') || {}).dataset ? document.querySelector('#tmWordsWhen button.on').dataset.w : 'always';
     const lock = $('tmWordsLock').checked && $('tmWordsAdult').checked && (when || 'always') === 'always';
-    settings.words = {on: true, words, adult: $('tmWordsAdult').checked, safe: $('tmWordsSafe').checked, when: when || 'always', lock};
+    const prevW = wordsCfg(), newEnd = commitPick && $('tmCommitOk').checked ? commitEnd(commitPick) : 0;
+    if(commitPick && !newEnd) return;                               // a commitment needs the "I understand" tick
+    settings.words = {on: true, words, adult: $('tmWordsAdult').checked, safe: $('tmWordsSafe').checked, when: when || 'always', lock, until: Math.max(newEnd, isCommitted(prevW) ? prevW.until : 0)};
+    if(newEnd) Object.assign(settings.words, {adult: true, when: 'always', lock: true});
     saveSettings({words: settings.words}); $('tmWordsDlg').hidden = true; paintWords(); syncWords();
   };
-  $('tmWordsOn').onchange = () => { settings.words = Object.assign(wordsCfg(), {on: $('tmWordsOn').checked}); saveSettings({words: settings.words}); paintWords(); syncWords();
+  $('tmWordsOn').onchange = () => {
+    if(!$('tmWordsOn').checked && isCommitted(wordsCfg())){ $('tmWordsOn').checked = true; const u = wordsCfg().until;
+      showToast(`You committed to this. Adult sites stay blocked until ${fmtCommit(u)}, ${daysLeft(u)} days from now. Stay strong. 💪`); return; } settings.words = Object.assign(wordsCfg(), {on: $('tmWordsOn').checked}); saveSettings({words: settings.words}); paintWords(); syncWords();
     if(settings.words.on && !settings.words.words.length && !settings.words.adult) wordsDlg(); };
   $('tmWordsMsg').onclick = (e) => { if(e.target.id === 'tmWordsAllow') ext('PT_WORDS_SETUP', {}); if(e.target.id === 'tmWordsAdd') wordsDlg();
     if(e.target.id === 'tmWordsRelock') (async () => { const r = await ext('PT_WORDS', Object.assign(wordsCfg(), {on: true, adult: true, when: 'always', lock: true, relock: true}));
