@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="page-version" content="2026-12-03-calendly-v5">
+<meta name="page-version" content="2026-12-03-calendly-v6">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Marketing | Pala Consultancy</title>
 <meta name="description" content="Consistently scale your client acquisition with the PALA Growth Pyramid, a pre-selling system by Pala Consultancy.">
@@ -1191,7 +1191,7 @@
       <div class="booking-frame reveal r2">
         <!-- Calendly booking calendar -->
         <div class="cal-wrap">
-          <div class="cal-frame" id="calFrame" data-src="https://calendly.com/gabriele-oizaz-pala-consultancy/discovery-call?hide_gdpr_banner=1&hide_landing_page_details=1&hide_event_type_details=1&background_color=121b2e&text_color=eef2f8&primary_color=3b8be0"></div>
+          <div class="cal-frame" id="calFrame" data-src="https://calendly.com/gabriele-oizaz-pala-consultancy/discovery-call?hide_gdpr_banner=1&hide_landing_page_details=1&hide_event_type_details=1&background_color=121b2e&text_color=eef2f8"></div>
           <div class="cal-loading" id="calLoading">
             <span class="cal-spin" aria-hidden="true"></span>
             <b>Loading available times…</b>
@@ -1376,7 +1376,6 @@
       f.title = 'Book your 1:1 call with Gabriele';
       f.allow = 'payment';
       f.src = box.dataset.src + '&embed_type=Inline&embed_domain=' + encodeURIComponent(location.hostname || 'pala-consultancy.com');
-      f.addEventListener('load', hideLoading);
       box.appendChild(f);
     }
     if (!target || !('IntersectionObserver' in window)) { load(); return; }
@@ -1391,7 +1390,8 @@
     // Calendly reports its own height: size the frame to it, so there is never a scrollbar inside the calendar
     window.addEventListener('message', e => {
       if (typeof e.origin !== 'string' || e.origin.indexOf('calendly.com') === -1 || !e.data || typeof e.data.event !== 'string') return;
-      hideLoading();
+      // only reveal the calendar once Calendly has actually drawn it (no white loading screen)
+      if (e.data.event === 'calendly.event_type_viewed' || (e.data.event === 'calendly.page_height' && parseInt(e.data.payload && e.data.payload.height, 10) > 300)) hideLoading();
       if (e.data.event === 'calendly.page_height' && e.data.payload && e.data.payload.height) {
         const px = parseInt(e.data.payload.height, 10);
         const box = document.getElementById('calFrame');
