@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="page-version" content="2026-12-03-calendly-v5">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Marketing | Pala Consultancy</title>
 <meta name="description" content="Consistently scale your client acquisition with the PALA Growth Pyramid, a pre-selling system by Pala Consultancy.">
@@ -685,13 +686,11 @@
   .booking-alt a { color: var(--brand); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 640px) { .booking-frame { border-radius: 16px; } }
   .cal-wrap { position: relative; }
-  .calendly-inline-widget { min-width: 320px; height: 720px; }
   .cal-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; text-align: center; color: #98A3B8; background: var(--card, #121B2E); }
   .cal-loading b { color: #EEF2F8; font-weight: 600; }
   .cal-loading a { font-size: .85rem; color: #7FB0F0; text-decoration: underline; text-underline-offset: 3px; }
   .cal-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.12); border-top-color: var(--orange); animation: calSpin .8s linear infinite; }
   @keyframes calSpin { to { transform: rotate(360deg); } }
-  @media (max-width: 640px) { .calendly-inline-widget { height: 1060px; } }
 
   /* Payments proof */
   .payments { background: var(--white); padding-top: 0 !important; padding-bottom: clamp(4.5rem, 9vw, 7rem) !important; }
@@ -836,13 +835,21 @@
 
   /* Calendly: wide enough for the side-by-side calendar + times layout, no inner scrollbar, no white edges */
   .booking-frame { max-width: 1000px !important; min-height: 0 !important; background: #121B2E !important; color-scheme: dark; }
-  .calendly-inline-widget { height: 680px !important; background: #121B2E; }
-  .calendly-inline-widget iframe { background: #121B2E; color-scheme: dark; }
   .cal-loading { background: #121B2E !important; }
-  @media (max-width: 760px) { .calendly-inline-widget { height: 980px !important; } }
+
+  /* Calendly calendar, loaded directly as one frame (no extra Calendly script) */
+  .cal-frame { height: 700px; background: #121B2E; transition: height .25s ease; }
+  .cal-frame iframe { display: block; width: 100%; height: 100%; border: 0; background: #121B2E; color-scheme: dark; }
+  @media (max-width: 760px) { .cal-frame { height: 1000px; } }
+
+  /* Calendly, measured in a real browser: at ~640px wide Calendly fills the frame edge to edge
+     (no white side bars or top padding), and the "Select a Day" step is 600px tall.
+     The frame then follows the height Calendly reports for each step, so no scrollbar and no white space. */
+  .booking-frame { max-width: 640px !important; border-radius: 18px !important; }
+  .cal-frame { height: 600px !important; overflow: hidden; }
+  @media (max-width: 760px) { .cal-frame { height: 600px !important; } }
 </style>
 <link rel="preconnect" href="https://fast.wistia.com" crossorigin>
-<link rel="preconnect" href="https://assets.calendly.com" crossorigin>
 <link rel="preconnect" href="https://calendly.com" crossorigin>
 <link rel="preconnect" href="https://embed-ssl.wistia.com" crossorigin>
 <link rel="preconnect" href="https://fast.wistia.net" crossorigin>
@@ -1184,7 +1191,7 @@
       <div class="booking-frame reveal r2">
         <!-- Calendly booking calendar -->
         <div class="cal-wrap">
-          <div class="calendly-inline-widget" data-url="https://calendly.com/gabriele-oizaz-pala-consultancy/discovery-call?hide_gdpr_banner=1&hide_landing_page_details=1&hide_event_type_details=1&background_color=121b2e&text_color=eef2f8&primary_color=3b8be0"></div>
+          <div class="cal-frame" id="calFrame" data-src="https://calendly.com/gabriele-oizaz-pala-consultancy/discovery-call?hide_gdpr_banner=1&hide_landing_page_details=1&hide_event_type_details=1&background_color=121b2e&text_color=eef2f8&primary_color=3b8be0"></div>
           <div class="cal-loading" id="calLoading">
             <span class="cal-spin" aria-hidden="true"></span>
             <b>Loading available times…</b>
@@ -1360,10 +1367,17 @@
   /* Load the booking form only when it's needed, so the video gets the full connection first */
   (function () {
     const target = document.getElementById('book');
+    const hideLoading = () => { const el = document.getElementById('calLoading'); if (el) el.remove(); };
     let loaded = false;
     function load() {
       if (loaded) return; loaded = true;
-      const s = document.createElement('script'); s.src = 'https://assets.calendly.com/assets/external/widget.js'; s.async = true; document.body.appendChild(s);
+      const box = document.getElementById('calFrame'); if (!box) return;
+      const f = document.createElement('iframe');
+      f.title = 'Book your 1:1 call with Gabriele';
+      f.allow = 'payment';
+      f.src = box.dataset.src + '&embed_type=Inline&embed_domain=' + encodeURIComponent(location.hostname || 'pala-consultancy.com');
+      f.addEventListener('load', hideLoading);
+      box.appendChild(f);
     }
     if (!target || !('IntersectionObserver' in window)) { load(); return; }
     new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); load(); } }, { rootMargin: '2500px 0px' }).observe(target);
@@ -1374,10 +1388,16 @@
     });
     // booking buttons jump straight to the form, so start loading it on click too
     document.querySelectorAll('a[href="#book"]').forEach(a => a.addEventListener('click', load));
-    // hide the loading message as soon as Calendly's calendar is showing
-    const hideLoading = () => { const el = document.getElementById('calLoading'); if (el) el.remove(); };
+    // Calendly reports its own height: size the frame to it, so there is never a scrollbar inside the calendar
     window.addEventListener('message', e => {
-      if (typeof e.origin === 'string' && e.origin.indexOf('calendly.com') !== -1 && e.data && typeof e.data.event === 'string' && e.data.event.indexOf('calendly.') === 0) hideLoading();
+      if (typeof e.origin !== 'string' || e.origin.indexOf('calendly.com') === -1 || !e.data || typeof e.data.event !== 'string') return;
+      hideLoading();
+      if (e.data.event === 'calendly.page_height' && e.data.payload && e.data.payload.height) {
+        const px = parseInt(e.data.payload.height, 10);
+        const box = document.getElementById('calFrame');
+        // Calendly's number includes a 2px white line at the bottom: leave it out
+        if (box && px > 300) box.style.setProperty('height', (px - 2) + 'px', 'important');
+      }
     });
   })();
 </script>
