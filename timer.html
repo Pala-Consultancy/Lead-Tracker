@@ -960,7 +960,7 @@
   .tm-row .tm-dot{margin-top:5px;}
 
   /* ---------- your activity: a calm timeline ---------- */
-  .al-day{margin-top:22px;} .al-day:first-child{margin-top:4px;}
+  .al-day{margin-top:22px;content-visibility:auto;contain-intrinsic-size:auto 640px;} .al-day:first-child{margin-top:4px;}
   .al-dh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 4px 10px;}
   .al-dn b{display:block;font:800 17px 'Inter Tight','Inter',sans-serif;letter-spacing:-.01em;color:var(--ink);} .al-dn small{display:block;margin-top:1px;font:500 12.5px 'Inter',sans-serif;color:var(--slate-light);}
   .al-dt{display:flex;align-items:baseline;gap:8px;} .al-dt b{font:800 17px 'Inter Tight','Inter',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;} .al-dt span{font:600 12.5px 'Inter',sans-serif;color:var(--slate);}
@@ -1691,18 +1691,20 @@
   }
   // ---- your activity, day by day ----
   const openRuns = new Set();   // folded groups you opened
+  const FMT_HM = new Intl.DateTimeFormat(undefined, {hour: '2-digit', minute: '2-digit'}), FMT_DAY = new Intl.DateTimeFormat(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
+  let lastLogHtml = '';
   function renderLog(){
     const q = query.toLowerCase(), today = new Date(), yest = new Date(); yest.setDate(yest.getDate() - 1);
     const list = sessions.filter((s) => (!actFilter || actKey(s) === actFilter) && (!dayFilter || dayKey(s.endedAt) === dayFilter) && inSlot(s) && (!q || (actName(s) + ' ' + (s.note || '')).toLowerCase().includes(q)));
     const f2 = $('tmFilter2'); if(dayFilter || slotFilter){ f2.hidden = false; f2.innerHTML = esc(dayFilter ? new Date(dayFilter + 'T12:00').toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'short'}) : slotFilter.label + ' (last 4 weeks)') + '<button type="button" id="tmFilter2X" aria-label="Show all">×</button>'; } else f2.hidden = true;
     const f = $('tmFilter'); if(actFilter){ const g = sessions.find((s) => actKey(s) === actFilter); f.hidden = false; f.innerHTML = `${esc(g ? actName(g) : actFilter)}<button type="button" id="tmFilterX" aria-label="Show all">×</button>`; } else f.hidden = true;
     $('tmCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'session' : 'sessions'}${actFilter || q || dayFilter || slotFilter ? ' found' : ' in the last 12 months'} · click a session to change it` : 'Everything you worked on, day by day. Click a session to change it.';
-    if(!list.length){ $('tmList').innerHTML = `<div class="tm-empty">${actFilter || q || dayFilter || slotFilter ? 'Nothing matches.' : 'Your sessions will show up here.'}</div>`; return; }
+    if(!list.length){ lastLogHtml = ''; $('tmList').innerHTML = `<div class="tm-empty">${actFilter || q || dayFilter || slotFilter ? 'Nothing matches.' : 'Your sessions will show up here.'}</div>`; return; }
     const groups = []; list.forEach((s) => { const k = dayKey(s.endedAt); let g = groups[groups.length - 1]; if(!g || g.k !== k){ g = {k, d: new Date(s.endedAt), items: [], sec: 0}; groups.push(g); } g.items.push(s); g.sec += s.seconds || 0; });
-    const dayName = (d) => dayKey(d) === dayKey(today) ? 'Today' : dayKey(d) === dayKey(yest) ? 'Yesterday' : d.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
+    const dayName = (d) => dayKey(d) === dayKey(today) ? 'Today' : dayKey(d) === dayKey(yest) ? 'Yesterday' : FMT_DAY.format(d);
     const shown = groups.slice(0, logDays);
-    const hm = (d) => d.toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
-    const subDay = (d) => d.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
+    const hm = (d) => FMT_HM.format(d);
+    const subDay = (d) => FMT_DAY.format(d);
     const catC = (s) => CATS[catOf(actKey(s), actName(s))] || CATS.sup;
     const tag = (s) => s.kind === 'stopwatch' ? ['Stopwatch', 'sw'] : s.kind === 'import' ? ['Imported', 'imp'] : s.kind === 'manual' ? ['Added manually', 'man'] : s.completed ? null : ['Stopped early', 'early'];
     const row = (s, sub) => { const end = new Date(s.endedAt), start = new Date(s.endedAt - (s.seconds || 0) * 1000), t = tag(s), c = catC(s);
@@ -1711,7 +1713,7 @@
         <div class="al-main"><div class="al-t">${sub ? '' : `<b>${esc(actName(s))}</b>`}${t ? `<em class="al-tag ${t[1]}">${t[0]}</em>` : ''}</div>
           ${s.note ? `<p class="al-note">${esc(s.note)}</p>` : `<p class="al-add${sub && !t ? ' al-add-sub' : ''}">+ Add what you did</p>`}</div>
         <span class="al-dur">${dur(s.seconds)}</span><span class="al-go" aria-hidden="true">›</span></div>`; };
-    $('tmList').innerHTML = shown.map((g) => {
+    const html = shown.map((g) => {
       // the mix of the day: revenue, support and distraction time
       const mix = {}; g.items.forEach((s) => { const k = catOf(actKey(s), actName(s)); mix[k] = (mix[k] || 0) + (s.seconds || 0); });
       const bar = Object.keys(CATS).filter((k) => mix[k]).map((k) => `<i style="width:${(mix[k] / Math.max(1, g.sec) * 100).toFixed(2)}%;background:${CATS[k].color}" title="${CATS[k].name}: ${dur(mix[k])}"></i>`).join('');
@@ -1735,6 +1737,7 @@
           <div class="al-dt"><b>${dur(g.sec)}</b><span>${g.items.length} ${g.items.length === 1 ? 'session' : 'sessions'}</span></div></header>
         <div class="al-mix">${bar}</div><div class="al-items">${body}<button type="button" class="al-addday" data-addday="${g.k}" data-after="${g.items[0].endedAt}">+ Add an activity to ${dayKey(g.d) === dayKey(today) ? 'today' : 'this day'}</button></div></section>`; }).join('')
       + (groups.length > logDays ? `<button type="button" class="tm-more" id="tmMore">Show more days (${groups.length - logDays} more)</button>` : '');
+    if(html !== lastLogHtml || !$('tmList').firstElementChild){ lastLogHtml = html; $('tmList').innerHTML = html; }   // unchanged: the list isn't rebuilt
   }
   // ---------- bringing in earlier tracking (Excel, CSV, Word, text) ----------
   const loadScript = (src) => new Promise((res, rej) => { if(document.querySelector(`script[src="${src}"]`)) return res(); const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('Couldn’t load the file reader')); document.head.appendChild(sc); });
@@ -1908,7 +1911,8 @@
     if(/procrastinat|distract|uitstel|uitstell|wasted|wasting|time ?waste|doom|youtube|netflix|gta|game|gaming|played|playing|instagram|tiktok|facebook|scroll|reddit|twitch|series|movie|film|social media|snapchat|twitter|shorts|reels/.test(t)) return 'dis';
     if(/\bdms?\b|outreach|follow|sales|\bcalls?\b|lead|prospect|client|klant|offer|offerte|proposal|clos|booking|comment|linkedin post|\bposts?\b|connection|pitch|demo call/.test(t)) return 'rev';
     return 'sup'; }
-  const catOf = (k, name) => settings.categories[k] || guessCat(name || k);
+  const guessMemo = new Map();
+  const catOf = (k, name) => { const set = settings.categories[k]; if(set) return set; const n = name || k; let c = guessMemo.get(n); if(!c){ c = guessCat(n); if(guessMemo.size > 2000) guessMemo.clear(); guessMemo.set(n, c); } return c; };
   function renderCats(list){
     const by = {rev: 0, sup: 0, dis: 0}; list.forEach((s) => { by[catOf(actKey(s), actName(s))] += s.seconds || 0; });
     const tot = by.rev + by.sup + by.dis;
@@ -2618,7 +2622,7 @@
     const r = e.target.closest('tr[data-k]'); if(r) pick(r.dataset.k); };
   $('tmDonut').onclick = (e) => { const c = e.target.closest('circle[data-k]'); if(c) pick(c.dataset.k); };
   $('tmFilter').onclick = (e) => { if(e.target.id === 'tmFilterX'){ actFilter = ''; renderBreakdown(); renderLog(); } };
-  $('tmSearch').oninput = () => { query = $('tmSearch').value.trim(); logDays = query ? 60 : 5; renderLog(); };
+  let searchT = 0; $('tmSearch').oninput = () => { clearTimeout(searchT); searchT = setTimeout(() => { query = $('tmSearch').value.trim(); logDays = query ? 30 : 5; renderLog(); }, 180); };
   // export: a spreadsheet file (CSV) of your sessions
   $('tmExport').onclick = () => {
     const rows = [['Date', 'Start', 'End', 'Minutes', 'Activity', 'What you did', 'Type', 'Finished']];
