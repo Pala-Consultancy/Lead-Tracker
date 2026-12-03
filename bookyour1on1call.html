@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="page-version" content="2026-12-03-calendly-v6">
+<meta name="page-version" content="2026-12-03-calendly-v7">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Marketing | Pala Consultancy</title>
 <meta name="description" content="Consistently scale your client acquisition with the PALA Growth Pyramid, a pre-selling system by Pala Consultancy.">
@@ -848,6 +848,10 @@
   .booking-frame { max-width: 640px !important; border-radius: 18px !important; }
   .cal-frame { height: 600px !important; overflow: hidden; }
   @media (max-width: 760px) { .cal-frame { height: 600px !important; } }
+
+  .cal-loading.slow span { font-size: .9rem; color: #98A3B8; max-width: 32ch; }
+  .cal-loading .cal-btn { margin-top: .4rem; display: inline-flex; align-items: center; justify-content: center; padding: .95rem 1.8rem; border-radius: 999px; background: var(--brand); color: #fff !important; font-weight: 700; font-size: 1rem !important; text-decoration: none !important; box-shadow: 0 14px 30px rgba(27,89,165,.35); }
+  .cal-loading .cal-btn:hover { background: var(--brand-dark); }
 </style>
 <link rel="preconnect" href="https://fast.wistia.com" crossorigin>
 <link rel="preconnect" href="https://calendly.com" crossorigin>
@@ -1377,14 +1381,16 @@
       f.allow = 'payment';
       f.src = box.dataset.src + '&embed_type=Inline&embed_domain=' + encodeURIComponent(location.hostname || 'pala-consultancy.com');
       box.appendChild(f);
+      setTimeout(() => {
+        const el = document.getElementById('calLoading'); if (!el) return;
+        el.classList.add('slow');
+        el.innerHTML = '<b>Pick your time on Calendly</b><span>The calendar is taking longer than usual to load here.</span><a class="cal-btn" href="' + box.dataset.src.split('?')[0] + '" target="_blank" rel="noopener">Open the booking calendar</a>';
+      }, 8000);
     }
     if (!target || !('IntersectionObserver' in window)) { load(); return; }
     new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); load(); } }, { rootMargin: '2500px 0px' }).observe(target);
-    // quietly prepare the form in the background once the page and video have had their head start
-    window.addEventListener('load', () => {
-      const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1));
-      setTimeout(() => idle(load, { timeout: 2000 }), 3500);
-    });
+    // start Calendly straight away: it needs several seconds on its own servers, so give it a head start
+    setTimeout(load, 800);
     // booking buttons jump straight to the form, so start loading it on click too
     document.querySelectorAll('a[href="#book"]').forEach(a => a.addEventListener('click', load));
     // Calendly reports its own height: size the frame to it, so there is never a scrollbar inside the calendar
