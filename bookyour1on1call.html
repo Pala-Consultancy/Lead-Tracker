@@ -677,18 +677,21 @@
   .book-btn:hover { box-shadow: 0 18px 36px rgba(242,107,29,.4); }
   .book span { font-size: var(--fs-small); color: var(--muted); }
 
-  /* Booking (embedded Aura page) */
+  /* Booking (embedded Calendly calendar) */
   .booking { background: var(--warm); border-top: 1px solid var(--gray-100); }
   .booking-frame { min-height: 560px; max-width: 720px; margin-inline: auto; border-radius: 22px; overflow: hidden; background: #fff; border: 1px solid var(--gray-200); box-shadow: 0 24px 60px rgba(13,39,71,.1); }
   .booking-frame iframe { display: block; width: 100%; border: 0; }
   .booking-alt { text-align: center; margin: 1rem 0 0; font-size: var(--fs-small); color: var(--muted); }
   .booking-alt a { color: var(--brand); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 640px) { .booking-frame { border-radius: 16px; } }
-  .aura-fallback { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; min-height: 560px; color: var(--muted-d, #98A3B8); text-align: center; }
-  .aura-fallback b { color: #EEF2F8; font-weight: 600; }
-  .aura-fallback a { font-size: .85rem; color: #7FB0F0; text-decoration: underline; text-underline-offset: 3px; }
-  .aura-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.12); border-top-color: var(--orange); animation: auraSpin .8s linear infinite; }
-  @keyframes auraSpin { to { transform: rotate(360deg); } }
+  .cal-wrap { position: relative; }
+  .calendly-inline-widget { min-width: 320px; height: 720px; }
+  .cal-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; text-align: center; color: #98A3B8; background: var(--card, #121B2E); }
+  .cal-loading b { color: #EEF2F8; font-weight: 600; }
+  .cal-loading a { font-size: .85rem; color: #7FB0F0; text-decoration: underline; text-underline-offset: 3px; }
+  .cal-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.12); border-top-color: var(--orange); animation: calSpin .8s linear infinite; }
+  @keyframes calSpin { to { transform: rotate(360deg); } }
+  @media (max-width: 640px) { .calendly-inline-widget { height: 1060px; } }
 
   /* Payments proof */
   .payments { background: var(--white); padding-top: 0 !important; padding-bottom: clamp(4.5rem, 9vw, 7rem) !important; }
@@ -832,8 +835,8 @@
   @media (max-width: 900px) { .v-profile { grid-template-columns: 1fr; } }
 </style>
 <link rel="preconnect" href="https://fast.wistia.com" crossorigin>
-<link rel="preconnect" href="https://app.aura-app.ai" crossorigin>
-<link rel="dns-prefetch" href="https://app.aura-app.ai">
+<link rel="preconnect" href="https://assets.calendly.com" crossorigin>
+<link rel="preconnect" href="https://calendly.com" crossorigin>
 <link rel="preconnect" href="https://embed-ssl.wistia.com" crossorigin>
 <link rel="preconnect" href="https://fast.wistia.net" crossorigin>
 <script>
@@ -1169,19 +1172,20 @@
       <div class="problem-head">
         <span class="kicker ready reveal">Ready to scale?</span>
         <h2 class="reveal r1">Book your 1:1 call</h2>
-        <p class="lead reveal r2">Fill in your details and pick a time that suits you. 45-minute strategy session with Gabriele.</p>
+        <p class="lead reveal r2">Pick a time that suits you and fill in your details. 45-minute strategy session with Gabriele.</p>
       </div>
       <div class="booking-frame reveal r2">
-        <!-- Aura scheduler (official embed) -->
-        <div data-aura-scheduler data-url="https://app.aura-app.ai/pala-consultancy/1-hour-strategy-session?theme_preset=dark" data-mode="inline">
-          <div class="aura-fallback">
-            <span class="aura-spin" aria-hidden="true"></span>
+        <!-- Calendly booking calendar -->
+        <div class="cal-wrap">
+          <div class="calendly-inline-widget" data-url="https://calendly.com/gabriele-oizaz-pala-consultancy/discovery-call?hide_gdpr_banner=1&background_color=121b2e&text_color=eef2f8&primary_color=f26b1d"></div>
+          <div class="cal-loading" id="calLoading">
+            <span class="cal-spin" aria-hidden="true"></span>
             <b>Loading available times…</b>
-            <a href="https://app.aura-app.ai/pala-consultancy/1-hour-strategy-session?theme_preset=dark" target="_blank" rel="noopener">Or open the booking page</a>
+            <a href="https://calendly.com/gabriele-oizaz-pala-consultancy/discovery-call" target="_blank" rel="noopener">Or open the booking page</a>
           </div>
         </div>
       </div>
-      <p class="booking-alt">Booking form not loading? <a href="https://app.aura-app.ai/pala-consultancy/1-hour-strategy-session" target="_blank" rel="noopener">Open the booking page</a></p>
+      <p class="booking-alt">Calendar not loading? <a href="https://calendly.com/gabriele-oizaz-pala-consultancy/discovery-call" target="_blank" rel="noopener">Open the booking page</a></p>
     </div>
   </section>
 
@@ -1352,7 +1356,7 @@
     let loaded = false;
     function load() {
       if (loaded) return; loaded = true;
-      const s = document.createElement('script'); s.src = 'https://app.aura-app.ai/embed/aura.js'; s.async = true; document.body.appendChild(s);
+      const s = document.createElement('script'); s.src = 'https://assets.calendly.com/assets/external/widget.js'; s.async = true; document.body.appendChild(s);
     }
     if (!target || !('IntersectionObserver' in window)) { load(); return; }
     new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); load(); } }, { rootMargin: '2500px 0px' }).observe(target);
@@ -1363,6 +1367,11 @@
     });
     // booking buttons jump straight to the form, so start loading it on click too
     document.querySelectorAll('a[href="#book"]').forEach(a => a.addEventListener('click', load));
+    // hide the loading message as soon as Calendly's calendar is showing
+    const hideLoading = () => { const el = document.getElementById('calLoading'); if (el) el.remove(); };
+    window.addEventListener('message', e => {
+      if (typeof e.origin === 'string' && e.origin.indexOf('calendly.com') !== -1 && e.data && typeof e.data.event === 'string' && e.data.event.indexOf('calendly.') === 0) hideLoading();
+    });
   })();
 </script>
 </body>
