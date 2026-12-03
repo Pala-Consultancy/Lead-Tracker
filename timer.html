@@ -569,6 +569,17 @@
   .tm-snooze{margin-top:10px;width:100%;height:46px;border-radius:14px;border:1px solid var(--border);background:var(--panel);font:700 14px 'Inter',sans-serif;color:var(--ink);cursor:pointer;}
   @media (prefers-reduced-motion:reduce){
   .tm-bell,.tm-bell svg,.tm-abox{animation:none}}
+  .tm-wdlg{width:min(980px,100%) !important;max-height:calc(100vh - 32px);overflow:auto;padding:26px 28px 22px !important;}
+  .tm-wdlg>p{max-width:640px;margin:0 auto 18px !important;}
+  .tm-wgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start;}
+  .tm-wcol>:first-child{margin-top:0 !important;} .tm-wcol .tm-wopt{margin-top:10px;} .tm-wcol .tm-wopt:first-of-type{margin-top:12px;}
+  .tm-wcol .tm-did{min-height:96px !important;}
+  .tm-wdlg .tm-commit{margin-top:0;}
+  .tm-wbtns{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-soft);}
+  .tm-wbtns .tm-save{width:auto !important;min-width:180px;margin:0 !important;}
+  .tm-wcancel{height:48px;padding:0 22px;border-radius:14px;border:1px solid var(--border);background:var(--panel);font:600 14.5px 'Inter',sans-serif;color:var(--ink);cursor:pointer;}
+  .tm-wcancel:hover{background:var(--panel-alt);}
+  @media (max-width:820px){ .tm-wgrid{grid-template-columns:1fr;} .tm-wbtns{flex-direction:column-reverse;} .tm-wbtns .tm-save,.tm-wcancel{width:100% !important;} }
   #tmWordsSave:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.3);box-shadow:none;}
   .tm-commit{margin:16px 0 0;padding:14px;border-radius:14px;border:1px solid #F3D6A4;background:#FFFBF2;text-align:left;}
   .tm-commit-h b{display:block;font:700 14px 'Inter',sans-serif;color:var(--ink);} .tm-commit-h small{display:block;margin-top:3px;font:500 12.5px/1.5 'Inter',sans-serif;color:#7A5A16;}
@@ -576,6 +587,7 @@
   #tmWordsCommit{margin-top:10px;flex-wrap:wrap;} #tmWordsCommit button{width:auto;padding:0 12px;} #tmWordsCommit button[disabled]{opacity:.35;cursor:not-allowed;}
   .tm-commit-now{margin-top:10px;font:600 13px/1.5 'Inter',sans-serif;color:#7A3E00;}
   .tm-commit-ok{display:flex;gap:9px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #F0C27A;cursor:pointer;font:600 13px/1.45 'Inter',sans-serif;color:#7A3E00;}
+  .tm-commit-ok[hidden],.tm-commit-now[hidden]{display:none !important;}
   .tm-commit-ok input{margin:2px 0 0;width:16px;height:16px;accent-color:#B45309;flex:none;}
   .tm-wopt input:disabled+span{opacity:.55;} .tm-wopt:has(input:disabled){cursor:not-allowed;}
   html[data-theme="dark"] .tm-commit{background:#2A2112;border-color:#5C4419;} html[data-theme="dark"] .tm-commit-h small,html[data-theme="dark"] .tm-commit-now,html[data-theme="dark"] .tm-commit-ok{color:#F5D8A8;} html[data-theme="dark"] .tm-commit-ok{background:#1E1810;border-color:#5C4419;}
@@ -1174,22 +1186,24 @@
 
 <!-- blocked words: settings -->
 <div class="tm-alarm" id="tmWordsDlg" hidden role="dialog" aria-labelledby="tmWordsTitle">
-  <div class="tm-abox tm-calc">
+  <div class="tm-abox tm-calc tm-wdlg">
     <h2 id="tmWordsTitle">Blocked words</h2>
     <p>Searches, web addresses and page titles with these words are blocked in Chrome, on every site. One word or phrase per line.</p>
+    <div class="tm-wgrid"><div class="tm-wcol">
     <textarea class="tm-did" id="tmWordsList" maxlength="6000" placeholder="For example:&#10;gambling&#10;casino" style="min-height:110px"></textarea>
     <label class="tm-wopt"><input type="checkbox" id="tmWordsAdult"><span><b>Block adult sites</b><small>A built-in list of words and well-known adult sites, so you don't have to type them</small></span></label>
     <label class="tm-wopt"><input type="checkbox" id="tmWordsSafe"><span><b>SafeSearch always on</b><small>Filters explicit results in Google, Bing and DuckDuckGo</small></span></label>
     <label class="tm-wopt"><input type="checkbox" id="tmWordsLock"><span><b>🔒 Lock adult-site blocking</b><small>Switching it off then takes 24 hours, so a weak moment can’t undo it. Works even when you’re signed out of PalaTrack. Needs “Block adult sites” and “Always”.</small></span></label>
     <div class="tm-cf"><span>When</span><div class="tm-days" id="tmWordsWhen"><button type="button" data-w="always">Always</button><button type="button" data-w="focus">Only while my timer runs</button></div></div>
+    </div><div class="tm-wcol">
     <div class="tm-commit">
       <div class="tm-commit-h"><b>⛓️ Commit to it</b><small>Block adult sites for a fixed time. Until it ends, <b>nobody can switch it off, not even you</b>. No wait, no exceptions: the urge can’t win.</small></div>
       <div class="tm-days" id="tmWordsCommit"><button type="button" data-c="">No</button><button type="button" data-c="30d">30 days</button><button type="button" data-c="2m">2 months</button><button type="button" data-c="3m">3 months</button><button type="button" data-c="6m">6 months</button></div>
       <div class="tm-commit-now" id="tmCommitNow" hidden></div>
       <label class="tm-commit-ok" id="tmCommitOkRow" hidden><input type="checkbox" id="tmCommitOk"><span id="tmCommitOkT"></span></label>
     </div>
-    <button type="button" class="tm-save" id="tmWordsSave" style="margin-top:16px">Save</button>
-    <div class="tm-row-btns"><button type="button" id="tmWordsCancel">Cancel</button></div>
+    </div></div>
+    <div class="tm-wbtns"><button type="button" class="tm-wcancel" id="tmWordsCancel">Cancel</button><button type="button" class="tm-save" id="tmWordsSave">Save</button></div>
   </div>
 </div>
 
@@ -2099,7 +2113,7 @@
     ['tmWordsAdult', 'tmWordsLock'].forEach((id) => { $(id).disabled = cm; if(cm) $(id).checked = true; });
     document.querySelector('#tmWordsWhen [data-w="focus"]').disabled = cm;
     $('tmCommitNow').hidden = !cm; if(cm) $('tmCommitNow').textContent = `Committed until ${fmtCommit(w.until)} (${daysLeft(w.until)} days to go). You can only make it longer.`;
-    document.querySelectorAll('#tmWordsCommit button').forEach((b) => { b.disabled = cm && (!b.dataset.c || commitEnd(b.dataset.c) <= w.until); b.classList.toggle('on', !b.dataset.c && !cm); });
+    document.querySelectorAll('#tmWordsCommit button').forEach((b) => { b.disabled = cm && (!b.dataset.c || commitEnd(b.dataset.c) <= w.until + 864e5); b.classList.toggle('on', !b.dataset.c && !cm); });
     paintCommitOk();
     document.querySelectorAll('#tmWordsWhen button').forEach((b) => b.classList.toggle('on', b.dataset.w === w.when));
     $('tmWordsDlg').hidden = false; $('tmWordsList').focus();
