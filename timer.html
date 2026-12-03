@@ -569,6 +569,21 @@
   .tm-snooze{margin-top:10px;width:100%;height:46px;border-radius:14px;border:1px solid var(--border);background:var(--panel);font:700 14px 'Inter',sans-serif;color:var(--ink);cursor:pointer;}
   @media (prefers-reduced-motion:reduce){
   .tm-bell,.tm-bell svg,.tm-abox{animation:none}}
+  .tm-snd-row .tm-snd-ic{flex:none;width:40px;height:24px;display:flex;align-items:center;justify-content:center;color:var(--slate);}
+  #tmSndPrev{width:38px;padding:0;}
+  .tm-snd-dlg{width:min(640px,100%) !important;max-height:calc(100vh - 32px);overflow:auto;}
+  .tm-snd-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+  .tm-snd-c{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--border-soft);background:var(--panel);cursor:pointer;text-align:left;font:inherit;color:var(--ink);transition:border-color .15s,background .15s;}
+  .tm-snd-c:hover{border-color:#C7CDF5;} .tm-snd-c.on{border-color:#4F46E5;background:#F5F6FF;}
+  .tm-snd-c .pl{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#EEF0FF;color:#4F46E5;font-size:12px;transition:transform .15s;}
+  .tm-snd-c.playing .pl{background:#4F46E5;color:#fff;transform:scale(1.08);}
+  .tm-snd-c b{display:block;font:700 14px 'Inter',sans-serif;} .tm-snd-c small{display:block;margin-top:1px;font:500 12.5px 'Inter',sans-serif;color:var(--slate);}
+  .tm-snd-c .ck{margin-left:auto;flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;}
+  .tm-snd-c.on .ck{background:#4F46E5;border-color:#4F46E5;}
+  .tm-snd-vol{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--panel-alt);}
+  .tm-snd-vol input{flex:1;accent-color:#4F46E5;} .tm-snd-vol b{min-width:40px;text-align:right;font:700 13px 'Inter',sans-serif;color:var(--ink);}
+  html[data-theme="dark"] .tm-snd-c.on{background:#1E2150;} html[data-theme="dark"] .tm-snd-c .pl{background:#23285A;color:#C7CDFF;}
+  @media (max-width:560px){ .tm-snd-grid{grid-template-columns:1fr;} }
   .tm-wdlg{width:min(980px,100%) !important;max-height:calc(100vh - 32px);overflow:auto;padding:26px 28px 22px !important;}
   .tm-wdlg>p{max-width:640px;margin:0 auto 18px !important;}
   .tm-wgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start;}
@@ -1016,6 +1031,12 @@
         <div class="tm-focus-t"><b>Focus mode</b><span id="tmFocusMsg">Pause distracting sites while the timer runs</span></div>
         <button type="button" class="tm-sec tm-small" id="tmFocusSites">Sites</button>
       </div>
+      <div class="tm-focus tm-snd-row">
+        <span class="tm-snd-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+        <div class="tm-focus-t"><b>Timer sound</b><span id="tmSndMsg">Bright chime</span></div>
+        <button type="button" class="tm-sec tm-small" id="tmSndPrev" title="Play it">▶</button>
+        <button type="button" class="tm-sec tm-small" id="tmSndSet">Change</button>
+      </div>
       <div class="tm-focus">
         <label class="tm-switch" title="Gap reminder"><input type="checkbox" id="tmGapOn"><i></i></label>
         <div class="tm-focus-t"><b>Gap reminder</b><span id="tmGapMsg">A nudge when you haven't tracked anything for a while</span></div>
@@ -1184,6 +1205,17 @@
   </div>
 </div>
 
+<!-- the timer sound -->
+<div class="tm-alarm" id="tmSndDlg" hidden role="dialog" aria-labelledby="tmSndTitle">
+  <div class="tm-abox tm-calc tm-snd-dlg">
+    <h2 id="tmSndTitle">Timer sound</h2>
+    <p>The sound when your time is up, on every PalaTrack page. Tap a sound to hear it.</p>
+    <div class="tm-snd-grid" id="tmSndGrid"></div>
+    <div class="tm-snd-vol"><span>🔈</span><input type="range" id="tmSndVol" min="0" max="100" step="5" aria-label="Volume"><span>🔊</span><b id="tmSndVolT"></b></div>
+    <div class="tm-wbtns"><button type="button" class="tm-wcancel" id="tmSndCancel">Cancel</button><button type="button" class="tm-save" id="tmSndSave">Save</button></div>
+  </div>
+</div>
+
 <!-- blocked words: settings -->
 <div class="tm-alarm" id="tmWordsDlg" hidden role="dialog" aria-labelledby="tmWordsTitle">
   <div class="tm-abox tm-calc tm-wdlg">
@@ -1335,11 +1367,11 @@
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
     o.start(at); o2.start(at); o.stop(at + len + .05); o2.stop(at + len + .05);
   }
-  function ringOnce(){ const a = audio(); if(!a) return; const t = a.currentTime + .02;
+  function ringOnce(){ const a = audio(); if(!a) return; if(window.ptSounds){ window.ptSounds.play(null, a); return; } const t = a.currentTime + .02;
     const tune = [[784, 0], [988, .14], [1175, .28], [988, .42], [1319, .56], [1175, .78]];   // a bright rising chime, twice
     for(let r = 0; r < 2; r++) tune.forEach(([f, d]) => note(f, t + r * 1.0 + d, .32, .35));
   }
-  function startRinging(){ stopRinging(); ringOnce(); ringTimer = setInterval(ringOnce, 2600); if(navigator.vibrate) try{ navigator.vibrate([400, 200, 400]); }catch(e){} }
+  function startRinging(){ stopRinging(); const every = window.ptSounds ? window.ptSounds.every() : 2600; if(every){ ringOnce(); ringTimer = setInterval(ringOnce, every); } if(navigator.vibrate) try{ navigator.vibrate([400, 200, 400]); }catch(e){} }
   function stopRinging(){ clearInterval(ringTimer); ringTimer = null; }
 
   // ---------- the timer ----------
@@ -1498,6 +1530,8 @@
   $('tmLabel').oninput = () => { st.label = $('tmLabel').value.trim(); save(); };
   $('tmTask').onchange = () => { st.taskId = $('tmTask').value; if(st.taskId && !$('tmLabel').value.trim()){ $('tmLabel').value = $('tmTask').selectedOptions[0].textContent; st.label = $('tmLabel').value; } save(); };
   document.addEventListener('keydown', (e) => {
+    if(!$('tmSndDlg').hidden){ if(e.key === 'Escape') $('tmSndDlg').hidden = true; return; }
+    if(!$('tmWordsDlg').hidden){ if(e.key === 'Escape') $('tmWordsDlg').hidden = true; return; }
     if(!$('tmMan').hidden){ if(e.key === 'Escape') $('tmMan').hidden = true; if(e.key === 'Enter' && e.target.tagName === 'INPUT') $('tmManSave').click(); return; }
     if(!$('tmCalc').hidden){ if(e.key === 'Escape') $('tmCalc').hidden = true; return; }
     if(!$('tmDelDlg').hidden){ if(e.key === 'Escape') $('tmDelNo').click(); return; }
@@ -2068,6 +2102,30 @@
     saveSettings({gap: settings.gap}); $('tmGapDlg').hidden = true; paintGap(); syncTimer(); };
   $('tmGapOn').onchange = () => { settings.gap = Object.assign({minutes: 90, start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5]}, settings.gap, {on: $('tmGapOn').checked});
     saveSettings({gap: settings.gap}); paintGap(); syncTimer(); };
+  // ---------- the timer sound (shared with every PalaTrack page through smooth.js) ----------
+  const SND = window.ptSounds;
+  let sndPick = 'chime', sndVol = .8, sndPlayT = 0;
+  const sndName = (id) => ((SND && SND.list.find((x) => x.id === id)) || {name: 'Bright chime'}).name;
+  function paintSnd(){ if(!SND) { $('tmSndMsg').closest('.tm-focus').hidden = true; return; }
+    const id = SND.get(); $('tmSndMsg').textContent = id === 'none' ? 'No sound: only the window and a notification' : `${sndName(id)} · volume ${Math.round(SND.vol() * 100)}%`; $('tmSndPrev').hidden = id === 'none'; }
+  function sndPreview(id, v, card){ audio(); const a = SND.audio(); if(!a) return;
+    const go = () => { SND.play(id, a, v); document.querySelectorAll('.tm-snd-c').forEach((c) => c.classList.toggle('playing', c === card)); clearTimeout(sndPlayT); sndPlayT = setTimeout(() => document.querySelectorAll('.tm-snd-c').forEach((c) => c.classList.remove('playing')), 1600); };
+    if(a.state === 'running') go(); else a.resume().then(go).catch(() => {}); }
+  function sndDlg(){
+    sndPick = SND.get(); sndVol = SND.vol();
+    $('tmSndGrid').innerHTML = SND.list.map((x) => `<button type="button" class="tm-snd-c${x.id === sndPick ? ' on' : ''}" data-snd="${x.id}"><span class="pl">${x.id === 'none' ? '✕' : '▶'}</span><span><b>${esc(x.name)}</b><small>${esc(x.desc)}</small></span><span class="ck">✓</span></button>`).join('');
+    $('tmSndVol').value = Math.round(sndVol * 100); $('tmSndVolT').textContent = Math.round(sndVol * 100) + '%'; $('tmSndDlg').hidden = false;
+  }
+  $('tmSndSet').onclick = sndDlg;
+  $('tmSndPrev').onclick = () => sndPreview(SND.get(), SND.vol(), null);
+  $('tmSndGrid').onclick = (e) => { const c = e.target.closest('[data-snd]'); if(!c) return; sndPick = c.dataset.snd;
+    document.querySelectorAll('.tm-snd-c').forEach((x) => x.classList.toggle('on', x === c)); if(sndPick !== 'none') sndPreview(sndPick, sndVol, c); };
+  $('tmSndVol').oninput = () => { sndVol = $('tmSndVol').value / 100; $('tmSndVolT').textContent = $('tmSndVol').value + '%'; };
+  $('tmSndVol').onchange = () => { if(sndPick !== 'none') sndPreview(sndPick, sndVol, document.querySelector(`.tm-snd-c[data-snd="${sndPick}"]`)); };
+  $('tmSndCancel').onclick = () => { $('tmSndDlg').hidden = true; };
+  $('tmSndSave').onclick = () => { SND.set(sndPick, sndVol); settings.sound = {id: sndPick, vol: sndVol}; saveSettings({sound: settings.sound}); $('tmSndDlg').hidden = true; paintSnd();
+    showToast(sndPick === 'none' ? 'Saved: no sound, only the window and a notification.' : `Saved: ${sndName(sndPick)}.`); };
+  paintSnd();
   // ---------- blocked words (through the extension; the check happens in the browser) ----------
   let wordsInfo = null;
   const wordsCfg = () => Object.assign({on: false, words: [], adult: false, safe: false, when: 'always', until: 0}, settings.words || {});
@@ -2512,8 +2570,9 @@
     }, (e) => { arrived('sessions'); showToast('Couldn’t load your sessions: ' + (e.code || e.message), true); });
     setRef().onSnapshot((d) => { const x = d.exists ? d.data() : {};
       settings = {categories: x.categories || {}, plan: x.plan || [], focus: Object.assign({on: false, sites: DEFAULT_SITES.slice()}, x.focus || {}),
-        goal: x.goal || null, value: x.value || {}, reviews: x.reviews || {}, gap: x.gap || null, words: x.words || null};
-      if(shown){ renderStats(); paintFocus(); } else arrived('settings'); paintGap(); paintWords(); if(extReady) syncWords(); }, () => arrived('settings'));
+        goal: x.goal || null, value: x.value || {}, reviews: x.reviews || {}, gap: x.gap || null, words: x.words || null, sound: x.sound || null};
+      if(shown){ renderStats(); paintFocus(); } else arrived('settings'); paintGap(); paintWords(); if(extReady) syncWords();
+      if(settings.sound && SND){ SND.set(settings.sound.id, settings.sound.vol); paintSnd(); } }, () => arrived('settings'));
     db.doc(`userDirectory/${uid}`).get().then((doc) => {
       wsId = doc.exists ? doc.data().workspaceId : null; if(!wsId){ if(!dmLogs) dmLogs = []; renderResults(); return; }
       loadDmLogs();

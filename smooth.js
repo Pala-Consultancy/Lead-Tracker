@@ -535,6 +535,49 @@
 })();
 
 
+/* ---------- timer sounds: the sound you pick plays on the Timer page and in the "Time's up" bell on every page ----------
+   All made in the browser (Web Audio), nothing to download. Your choice and volume are kept in this browser
+   (ptTimerSound / ptTimerVol) and in your account, so every PalaTrack page uses the same sound. */
+(function () {
+  if (window.ptSounds) return;
+  var KEY = 'ptTimerSound', VKEY = 'ptTimerVol';
+  function env(a, g, at, peak, attack, len) { g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + len); }
+  function tone(a, out, type, f, at, len, peak, attack) { var o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; o.connect(g); g.connect(out); env(a, g, at, peak, attack || 0.01, len); o.start(at); o.stop(at + len + 0.05); return o; }
+  // a struck bell: a few slightly out-of-tune partials that fade at different speeds
+  function bell(a, out, f, at, len, v) { [[1, 1], [2.01, .45], [2.76, .3], [4.07, .16], [5.4, .08]].forEach(function (p, i) { tone(a, out, 'sine', f * p[0], at, len / (1 + i * .55), v * p[1], 0.004); }); }
+  var LIST = [
+    {id: 'chime', name: 'Bright chime', desc: 'Rising and cheerful', every: 2600, play: function (a, o, t) {
+      [[784, 0], [988, .14], [1175, .28], [988, .42], [1319, .56], [1175, .78]].forEach(function (n) { for (var r = 0; r < 2; r++) { tone(a, o, 'sine', n[0], t + r + n[1], .32, .32); tone(a, o, 'triangle', n[0] * 2, t + r + n[1], .25, .05); } }); }},
+    {id: 'bells', name: 'Soft bells', desc: 'Warm and gentle', every: 3400, play: function (a, o, t) {
+      [[659, 0], [784, .45], [988, .9], [784, 1.6]].forEach(function (n) { bell(a, o, n[0], t + n[1], 2.2, .22); }); }},
+    {id: 'marimba', name: 'Marimba', desc: 'Wooden and playful', every: 2200, play: function (a, o, t) {
+      [[523, 0], [659, .13], [784, .26], [1047, .39], [784, .6], [1047, .73]].forEach(function (n) { tone(a, o, 'sine', n[0], t + n[1], .35, .42, .003); tone(a, o, 'sine', n[0] * 4, t + n[1], .06, .09, .002); }); }},
+    {id: 'digital', name: 'Digital', desc: 'The classic beep-beep', every: 1800, play: function (a, o, t) {
+      for (var r = 0; r < 2; r++) for (var i = 0; i < 4; i++) tone(a, o, 'square', 2000, t + r * .8 + i * .11, .07, .07, .003); }},
+    {id: 'bowl', name: 'Singing bowl', desc: 'Calm, long and deep', every: 5200, play: function (a, o, t) {
+      bell(a, o, 220, t, 4.6, .3); bell(a, o, 330.5, t + .02, 3.8, .12); }},
+    {id: 'harp', name: 'Harp', desc: 'A soft rising sweep', every: 3000, play: function (a, o, t) {
+      [392, 494, 587, 698, 784, 988, 1175, 1397].forEach(function (f, i) { tone(a, o, 'triangle', f, t + i * .07, 1.1, .2, .004); tone(a, o, 'sine', f * 2, t + i * .07, .6, .04, .004); }); }},
+    {id: 'alarm', name: 'Wake up', desc: 'Loud and hard to miss', every: 1400, play: function (a, o, t) {
+      for (var i = 0; i < 4; i++) { tone(a, o, 'sawtooth', i % 2 ? 880 : 1175, t + i * .16, .13, .12, .004); } }},
+    {id: 'none', name: 'No sound', desc: 'Only the window and notification', every: 0, play: function () {}}
+  ];
+  function get() { try { var v = localStorage.getItem(KEY); return LIST.some(function (x) { return x.id === v; }) ? v : 'chime'; } catch (e) { return 'chime'; } }
+  function vol() { try { var v = parseFloat(localStorage.getItem(VKEY)); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.8; } catch (e) { return 0.8; } }
+  var ctx = null;
+  function audio() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; } } if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { /* ignore */ } } return ctx; }
+  // plays a sound once (id: a sound, or your choice); returns false when the browser doesn't allow sound yet
+  function play(id, a, v) {
+    a = a || audio(); if (!a || a.state !== 'running') return false;
+    var s = LIST.filter(function (x) { return x.id === (id || get()); })[0] || LIST[0], out = a.createGain();
+    out.gain.value = (v == null ? vol() : v) * 1.1; out.connect(a.destination); s.play(a, out, a.currentTime + .03);
+    setTimeout(function () { try { out.disconnect(); } catch (e) { /* ignore */ } }, 7000); return true;
+  }
+  window.ptSounds = {list: LIST, get: get, vol: vol, play: play, audio: audio,
+    set: function (id, v) { try { if (id) localStorage.setItem(KEY, id); if (v != null) localStorage.setItem(VKEY, String(v)); } catch (e) { /* ignore */ } },
+    every: function (id) { var s = LIST.filter(function (x) { return x.id === (id || get()); })[0]; return s ? s.every : 2600; }};
+})();
+
 /* ---------- the timer bell: your PalaTrack timer rings on every PalaTrack page, not only on the Timer page ----------
    The Timer page rings by itself. On any other PalaTrack page this rings when the time is up: the same chime, a
    "Time's up" window (Stop, +5 min, Open timer) and a desktop notification. Only one page rings (a shared mark in the
@@ -597,10 +640,8 @@
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
     o.start(at); o2.start(at); o.stop(at + len + 0.05); o2.stop(at + len + 0.05);
   }
-  function chime() { var a = audio(); if (!a || a.state !== 'running') return false; var t = a.currentTime + 0.02;
-    var tune = [[784, 0], [988, 0.14], [1175, 0.28], [988, 0.42], [1319, 0.56], [1175, 0.78]];
-    for (var r = 0; r < 2; r++) tune.forEach(function (x) { note(a, x[0], t + r * 1.0 + x[1], 0.32, 0.35); }); return true; }
-  function ring() { stopRing(); if (chime()) ringT = setInterval(chime, 2600); }
+  function chime() { var a = audio(); if (!a || a.state !== 'running') return false; return window.ptSounds ? window.ptSounds.play(null, a) : false; }
+  function ring() { stopRing(); var every = window.ptSounds ? window.ptSounds.every() : 2600; if (!every) return; if (chime()) ringT = setInterval(chime, every); }
   function stopRing() { clearInterval(ringT); ringT = null; }
   function schedule() {
     clearTimeout(timer); deferred = false; var s = load(); if (!running(s)) return;
@@ -644,7 +685,7 @@
       + '<div class="row"><button type="button" class="go" data-a="stop">Stop</button><button type="button" data-a="snooze">+5 min</button><button type="button" data-a="timer">Open timer</button></div>'
       + '<div class="snd" hidden>Click anywhere to hear the alarm.</div></div>';
     document.body.appendChild(open);
-    ring(); if (!ringT) open.querySelector('.snd').hidden = false;      // no click on this page yet: Chrome keeps it silent until you click
+    ring(); if (!ringT && (!window.ptSounds || window.ptSounds.every())) open.querySelector('.snd').hidden = false;      // no click on this page yet: Chrome keeps it silent until you click
     window.ptTimeUpNotice(p.label, p.sec);
     title0 = document.title; var on = false; clearInterval(flashT); flashT = setInterval(function () { on = !on; document.title = on ? '⏰ Time’s up' : title0; }, 1000);
     open.addEventListener('click', function (e) {
