@@ -837,6 +837,15 @@
   .tm-lost .proj div{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.75);border:1px solid #FBD5CC;}
   .tm-lost .proj b{display:block;font-family:'Inter Tight','Inter',sans-serif;font-size:22px;font-weight:700;letter-spacing:-.02em;color:#9F1239;}
   .tm-lost .proj span{font:600 12px 'Inter',sans-serif;color:#7A4B4B;}
+  .tm-lweek{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .tm-lw{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.75);border:1px solid #FBD5CC;}
+  .tm-lw span{display:block;font:700 11px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9A6B6B;}
+  .tm-lw b{display:block;margin-top:4px;font-family:'Inter Tight','Inter',sans-serif;font-size:22px;font-weight:700;letter-spacing:-.02em;color:#9F1239;}
+  .tm-lw small{font-size:12px;color:#7A4B4B;}
+  .tm-lw.on{border-color:#F43F5E;box-shadow:0 0 0 1px #F43F5E inset;}
+  .tm-lw.zero b{color:#047857;} .tm-lost.ok .tm-lw{border-color:#BBF7D0;} .tm-lost.ok .tm-lw span{color:#3F6B57;} .tm-lost.ok .tm-lw small{color:#3F6B57;}
+  .tm-lost.ok .tm-lw:not(.zero) b{color:#9F1239;}
+  @media (max-width:560px){.tm-lweek{grid-template-columns:1fr;}}
   .tm-lost.ok{background:linear-gradient(135deg,#F2FDF7,#ECFDF5);border-color:#BBF7D0;} .tm-lost.ok .big{color:#047857;} .tm-lost.ok .why{color:#3F6B57;}
   /* the calculator */
   .tm-calc{width:min(480px,100%);text-align:left;} .tm-calc h2,.tm-calc>p{text-align:center;}
@@ -2470,15 +2479,23 @@
     // the projection uses your last 30 days (or since your first session, at least a week), so one day doesn't skew it
     const f30 = Date.now() - 30 * 864e5, first = sessions.reduce((m, s) => Math.min(m, s.endedAt - (s.seconds || 0) * 1000), Date.now());
     const span = Math.min(30, Math.max(7, (Date.now() - Math.max(f30, first)) / 864e5));
+    // the whole week: this week so far and all of last week, at the same value per hour
+    const monday = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
+    const wkFrom = monday(Date.now()), lwFrom = wkFrom - 7 * 864e5;
+    const disIn = (a, b) => sumBy(sessions.filter((s) => s.endedAt >= a && s.endedAt < b), (s) => typeOf(s) === 'dis') / 3600;
+    const wkDis = disIn(wkFrom, Date.now() + 1), lwDis = disIn(lwFrom, wkFrom);
+    const wkChip = (lbl, h, on) => `<div class="tm-lw${on ? ' on' : ''}${h ? '' : ' zero'}"><span>${lbl}</span><b>${money(h * perHour)}</b><small>${h ? dur(h * 3600) + ' of distraction' : 'No distraction'}</small></div>`;
+    const weekRow = `<div class="tm-lweek">${wkChip('This week so far', wkDis, period === 'week')}${wkChip('Last week (Mon–Sun)', lwDis)}</div>`;
     const lost = dis * perHour, perDay = sumBy(sessions, (s) => s.endedAt >= f30 && typeOf(s) === 'dis') / 3600 * perHour / span;
     const basis = perOut > rate ? `your outreach return of <b>${money(perOut)}</b> per hour (${r.calls} booked ${r.calls === 1 ? 'call' : 'calls'} × ${money(callV)} over ${dur(out * 3600)} of outreach)` : `your hourly rate of <b>${money(rate)}</b>`;
     if(!dis){ box.className = 'tm-lost ok';
-      box.innerHTML = `<div><div class="big">${money(0)}</div><div class="lbl">left on the table ${pname}</div><div class="why">No distraction tracked ${pname}. Every tracked hour went to work. Keep it up.</div></div><div></div>`; return; }
+      box.innerHTML = `<div><div class="big">${money(0)}</div><div class="lbl">left on the table ${pname}</div><div class="why">No distraction tracked ${pname}. Every tracked hour went to work. Keep it up.</div></div><div></div>${weekRow}`; return; }
     box.className = 'tm-lost';
     box.innerHTML = `<div><div class="big">${money(lost)}</div><div class="lbl">left on the table ${pname}</div>
       <div class="why">${dur(dis * 3600)} went to distraction. Spent on revenue work instead, at ${basis}, that's what it could have brought in.</div></div>
       <div class="proj"><div><b>${money(perDay * 30.4)}</b><span>a month at your current pace</span></div><div><b>${money(perDay * 365)}</b><span>a year at your current pace</span></div>
         <small style="grid-column:1 / -1;font-size:11.5px;color:#9A6B6B">Based on your distraction time over the last ${Math.round(span)} days.</small></div>
+      ${weekRow}
       <div class="tm-whatif">If you cut distraction by <input type="range" id="tmWhatIf" min="10" max="100" step="10" value="${whatIf}" aria-label="How much distraction you cut"> <span id="tmWhatIfOut"></span></div>`;
     const wi = () => { const pct = +$('tmWhatIf').value; whatIf = pct; $('tmWhatIfOut').innerHTML = `<strong>${pct}%</strong>, you'd win back <b>${money(perDay * 30.4 * pct / 100)}</b> a month and <b>${money(perDay * 365 * pct / 100)}</b> a year.`; };
     $('tmWhatIf').addEventListener('input', wi); wi();
@@ -2500,7 +2517,16 @@
     $('tmCalcUse').textContent = calcResult.callValue != null ? `Use ${money(calcResult.rate)}/h and ${money(calcResult.callValue)} per call` : `Use ${money(calcResult.rate)} as my hourly rate`;
   }
   $('tmKeysBtn').onclick = () => { $('tmKeys').hidden = false; }; $('tmKeysClose').onclick = () => { $('tmKeys').hidden = true; };
-  $('tmCalcOpen').onclick = () => { $('tmCalc').hidden = false; calc(); setTimeout(() => $(calcTab === 'income' ? 'cIncome' : 'cClient').focus(), 50); };
+  const CALC_IDS = ['cIncome', 'cHours', 'cWeeks', 'cShare', 'cClient', 'cClients', 'cHoursM', 'cClose'];
+  function loadCalc(){
+    const c = settings.calc; if(!c || !c.v) return;
+    CALC_IDS.forEach((id) => { const el = $(id), x = c.v[id]; if(el && x != null && x !== '' && document.activeElement !== el){ if(el.classList.contains('num')) setNum(el, +x); else el.value = x; } });
+    if(c.tab && c.tab !== calcTab){ calcTab = c.tab; document.querySelectorAll('#tmCalcTabs button').forEach((x) => x.classList.toggle('on', x.dataset.ct === calcTab));
+      document.querySelectorAll('#tmCalc [data-cp]').forEach((x) => { x.hidden = x.dataset.cp !== calcTab; }); }
+  }
+  function saveCalc(){ const v = {}; CALC_IDS.forEach((id) => { const el = $(id); if(el) v[id] = el.classList.contains('num') ? numOf(el) : +el.value || 0; });
+    settings.calc = {tab: calcTab, v}; saveSettings({calc: settings.calc}); }
+  $('tmCalcOpen').onclick = () => { loadCalc(); $('tmCalc').hidden = false; calc(); setTimeout(() => $(calcTab === 'income' ? 'cIncome' : 'cClient').focus(), 50); };
   $('tmCalcClose').onclick = () => { $('tmCalc').hidden = true; };
   $('tmCalc').addEventListener('input', calc);
   $('tmCalcTabs').onclick = (e) => { const b = e.target.closest('[data-ct]'); if(!b) return; calcTab = b.dataset.ct;
@@ -2508,7 +2534,7 @@
     document.querySelectorAll('#tmCalc [data-cp]').forEach((x) => { x.hidden = x.dataset.cp !== calcTab; }); calc(); };
   $('tmCalcUse').onclick = () => { if(!calcResult) return;
     setNum($('tmRate'), calcResult.rate); if(calcResult.callValue != null) setNum($('tmCallVal'), calcResult.callValue);
-    $('tmCalc').hidden = true; saveValue(); showToast('Saved: your time is now valued at ' + ((settings.value && settings.value.cur) || '€') + NUM.format(calcResult.rate) + ' per hour'); };
+    $('tmCalc').hidden = true; saveCalc(); saveValue(); showToast('Saved: your time is now valued at ' + ((settings.value && settings.value.cur) || '€') + NUM.format(calcResult.rate) + ' per hour'); };
   const saveValue = () => { settings.value = {cur: $('tmCur').value, rate: Math.max(0, numOf($('tmRate'))), callValue: Math.max(0, numOf($('tmCallVal')))}; saveSettings({value: settings.value}); renderValue(); };
   $('tmRate').addEventListener('change', saveValue); $('tmCallVal').addEventListener('change', saveValue); $('tmCur').addEventListener('change', saveValue);
   // ---------- 6) the weekly AI review ----------
@@ -2656,7 +2682,7 @@
     }, (e) => { arrived('sessions'); showToast('Couldn’t load your sessions: ' + (e.code || e.message), true); });
     setRef().onSnapshot((d) => { const x = d.exists ? d.data() : {};
       settings = {categories: x.categories || {}, plan: x.plan || [], focus: Object.assign({on: false, sites: DEFAULT_SITES.slice()}, x.focus || {}),
-        goal: x.goal || null, value: x.value || {}, reviews: x.reviews || {}, gap: x.gap || null, words: x.words || null, sound: x.sound || null};
+        goal: x.goal || null, value: x.value || {}, reviews: x.reviews || {}, gap: x.gap || null, words: x.words || null, sound: x.sound || null, calc: x.calc || null};
       if(shown){ renderStats(); paintFocus(); } else arrived('settings'); paintGap(); paintWords(); if(extReady) syncWords();
       if(settings.sound && SND){ SND.set(settings.sound.id, settings.sound.vol); paintSnd(); } }, () => arrived('settings'));
     db.doc(`userDirectory/${uid}`).get().then((doc) => {
