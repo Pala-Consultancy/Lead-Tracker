@@ -4904,5 +4904,48 @@ html[data-theme="dark"] .trial-banner.ended a{color:#F8CB81}
   if(document.readyState === 'complete') start(); else window.addEventListener('load', start);
 })();
 </script>
+<!-- "My onboarding": a button your PalaTrack contact added for you (clientHomeButtons). Opens your onboarding page in a new tab. -->
+<style>
+  .home-quick-card.pt-onb .home-quick-icon img{width:30px;height:30px;object-fit:contain;border-radius:7px;}
+  .home-quick-sub{font-size:11.5px;color:var(--slate-light);margin-top:-6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pt-onb-arrow{position:absolute;top:10px;right:12px;font-size:13px;color:var(--slate-light);transition:color .15s,transform .15s;}
+  .home-quick-card.pt-onb{position:relative;}
+  .home-quick-card.pt-onb:hover .pt-onb-arrow{color:var(--hub-accent);transform:translate(2px,-2px);}
+</style>
+<script>
+(function(){
+  var ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>';
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function paint(list){
+    var grid = document.querySelector('.home-quick-grid'); if(!grid) return;
+    grid.querySelectorAll('.pt-onb').forEach(function(x){ x.remove(); });
+    list.slice().reverse().forEach(function(b){
+      if(!b.token || !/^[A-Za-z0-9_-]+$/.test(b.token)) return;
+      var a = document.createElement('a');
+      a.className = 'home-quick-card pt-onb'; a.href = 'client-process?t=' + b.token; a.target = '_blank'; a.rel = 'noopener';
+      a.style.setProperty('--hub-accent', /^#[0-9a-fA-F]{6}$/.test(b.color || '') ? b.color : '#4F46E5');
+      a.title = 'Open your onboarding' + (b.company ? ' with ' + b.company : '') + ' (new tab)';
+      a.innerHTML = '<span class="pt-onb-arrow" aria-hidden="true">↗</span><div class="home-quick-icon">' + (/^https:\/\//.test(b.logo || '') ? '<img src="' + esc(b.logo) + '" alt="">' : ICON) + '</div>'
+        + '<div class="home-quick-label-text">My onboarding</div>' + (b.company ? '<div class="home-quick-sub">' + esc(b.company) + '</div>' : '');
+      grid.insertBefore(a, grid.firstChild);
+    });
+  }
+  function start(){
+    if(!window.firebase || !firebase.apps || !firebase.apps.length) return;
+    firebase.auth().onAuthStateChanged(function(u){
+      if(!u) return;
+      var col = firebase.firestore().collection('clientHomeButtons'), found = {};
+      var qs = [col.where('uid', '==', u.uid).get()];
+      if(u.email) qs.push(col.where('email', '==', String(u.email).toLowerCase()).get());
+      Promise.all(qs.map(function(q){ return q.catch(function(){ return {docs: []}; }); })).then(function(res){
+        res.forEach(function(s){ s.docs.forEach(function(d){ found[d.id] = d.data(); }); });
+        var list = Object.keys(found).map(function(k){ return found[k]; }).sort(function(a, b){ return (a.createdAt && b.createdAt) ? b.createdAt.toMillis() - a.createdAt.toMillis() : 0; });
+        if(list.length) paint(list);
+      });
+    });
+  }
+  if(document.readyState === 'complete') start(); else window.addEventListener('load', start);
+})();
+</script>
 </body>
 </html>
