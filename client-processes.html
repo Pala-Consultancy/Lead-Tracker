@@ -397,6 +397,14 @@
   .lt-view:hover{background:rgba(255,255,255,.24);}
   /* detail */
   .share{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  /* a button to this page in your client's own PalaTrack (Quick access on their home page) */
+  .hb{margin-top:14px;padding:14px 16px;border:1px solid var(--border-soft);border-radius:14px;background:var(--panel-alt);display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
+  .hb-ic{width:40px;height:40px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#EEF2FF;color:#4338CA;}
+  .hb.on .hb-ic{background:#ECFDF3;color:#15803D;}
+  .hb-tx{flex:1;min-width:220px;} .hb-tx b{display:block;font-size:13.5px;} .hb-tx small{display:block;font-size:12.5px;color:var(--slate);margin-top:2px;line-height:1.45;}
+  .hb-form{display:flex;gap:8px;flex:1 1 340px;} .hb-form .in{flex:1;min-width:0;font-size:13px;}
+  .hb-err{flex-basis:100%;font-size:12.5px;color:var(--fail);margin:-4px 0 0 54px;}
+  html[data-theme="dark"] .hb-ic{background:rgba(99,102,241,.16);color:#A5B4FC;} html[data-theme="dark"] .hb.on .hb-ic{background:rgba(34,197,94,.14);color:#86EFAC;}
   .share .in{flex:1;min-width:240px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;}
   .pin{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:6px 10px;border-radius:9px;background:var(--panel-alt);border:1px solid var(--border-soft);}
   .dstep{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--border-soft);} .dstep:first-child{border-top:none;}
@@ -1005,6 +1013,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     <div class="share" style="margin-top:10px"><span class="pin" id="dtPin"></span><button class="link" id="dtPinChange">Set a PIN</button><button class="link hidden" id="dtPinRemove">Remove PIN</button>
       <span style="margin-left:auto"></span><button class="link" id="dtNewLink">Make a new link</button></div>
     <div class="hint">Everyone with the link (and the PIN) can open it and complete steps. Making a new link turns the old one off straight away.</div>
+    <div class="hb" id="dtHome"></div>
   </div>
   <div class="detail-grid">
     <div class="sec"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0">What your client does</h3><span class="chip" id="dtChip"></span><span class="live-badge" title="Updates the moment your client does something"><i></i>Live</span></div>
@@ -2242,6 +2251,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     paintPartner(p);
     $('dtSub').textContent = p.title + (p.clientContact ? ' · ' + p.clientContact : '') + (p.lead && p.lead.name && p.lead.name !== p.clientContact ? ' · lead: ' + p.lead.name : '') + (p.lead ? ' · linked to a lead' : '');
     const link = `${PORTAL}?t=${p.shareToken}`;
+    paintHome(p);
     $('dtLink').value = link; $('dtPreview').href = link + (link.includes('?') ? '&' : '?') + 'me=1'; $('dtWelcome').href = link + (link.includes('?') ? '&' : '?') + 'welcome=preview';
     $('dtPin').textContent = p.hasPin ? (shownPin ? '🔒 PIN: ' + shownPin : '🔒 Protected with a PIN') : '🔓 No PIN';
     $('dtPinChange').textContent = p.hasPin ? 'Change PIN' : 'Set a PIN';
@@ -2510,6 +2520,54 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     if (d) { const [sid, j] = d.dataset.dl.split(':'); const u = current.progress[sid].uploads[Number(j)];
       try { const url = await storage.ref(u.path).getDownloadURL(); window.open(url, '_blank', 'noopener'); } catch (err) { console.error(err); showToast('Couldn\u2019t open this file.', true); } }
   });
+  // ---------- a button to this page on your client's own PalaTrack home (Quick access) ----------
+  // clientHomeButtons/{processId}: who sees it (their username's account, or their sign-in email) and the link it opens.
+  const homeBtns = new Map();   // processId → the button (or null: none yet)
+  let homeSig = '', homeErr = '';
+  const HB_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';
+  function paintHome(p) {
+    const box = $('dtHome'); if (!box) return;
+    if (!homeBtns.has(p.id)) {
+      homeBtns.set(p.id, undefined);
+      db.collection('clientHomeButtons').doc(p.id).get().then((d) => { homeBtns.set(p.id, d.exists ? d.data() : null); if (current && current.id === p.id) paintHome(current); })
+        .catch((err) => { console.error(err); homeBtns.set(p.id, null); if (current && current.id === p.id) paintHome(current); });
+    }
+    const b = homeBtns.get(p.id), first = esc(String(p.clientContact || p.clientName || 'your client').split(/\s+/)[0]);
+    const sig = p.id + '|' + (b === undefined ? 'load' : b ? 'on:' + b.to : 'off') + '|' + homeErr; if (sig === homeSig && box.firstChild) return; homeSig = sig;
+    box.classList.toggle('on', !!b);
+    if (b === undefined) { box.innerHTML = `<span class="hb-ic">${HB_IC}</span><div class="hb-tx"><b>Button on ${first}’s PalaTrack</b><small>Checking…</small></div>`; return; }
+    if (b) { box.innerHTML = `<span class="hb-ic">${HB_IC}</span><div class="hb-tx"><b>✓ ${first} has a “My onboarding” button in PalaTrack</b><small>In Quick access on their home page, for <b style="display:inline;font-size:inherit">${esc(b.to)}</b>. It opens this page in a new tab.</small></div><button type="button" class="btn sm" id="hbRemove">Remove button</button>`; return; }
+    box.innerHTML = `<span class="hb-ic">${HB_IC}</span><div class="hb-tx"><b>Add a button to ${first}’s PalaTrack</b><small>Does ${first} use PalaTrack? A “My onboarding” button appears in Quick access on their home page, and opens this page in a new tab. Only they see it.</small></div>
+      <form class="hb-form" id="hbForm"><input class="in" id="hbWho" placeholder="Their PalaTrack username or email" value="${esc(p.clientEmail || '')}" autocomplete="off" spellcheck="false"><button class="btn primary sm" type="submit">Add button</button></form>${homeErr ? `<div class="hb-err">${esc(homeErr)}</div>` : ''}`;
+  }
+  $('dtHome').addEventListener('submit', async (e) => {
+    e.preventDefault(); const p = current; if (!p) return;
+    const raw = $('hbWho').value.trim(), btn = e.target.querySelector('button'); homeErr = '';
+    if (!raw) { homeErr = 'Type their PalaTrack username or the email they sign in with.'; homeSig = ''; paintHome(p); return; }
+    btn.disabled = true; btn.textContent = 'Adding…';
+    try {
+      const who = {};
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) { who.email = raw.toLowerCase(); who.to = who.email; }
+      else {
+        const name = raw.replace(/^@/, '').toLowerCase(), u = /^[a-z0-9._]{3,24}$/.test(name) ? await db.collection('usernames').doc(name).get() : null;
+        if (!u || !u.exists || !u.data().uid) { homeErr = `There’s no PalaTrack account with the username @${name}. Check it, or use the email they sign in with.`; homeSig = ''; paintHome(p); return; }
+        who.uid = u.data().uid; who.to = '@' + name;
+      }
+      const br = p.brand || {}, logo = /^https:\/\//.test(br.logo || '') ? br.logo : '';
+      const doc = {workspaceId: wsId, processId: p.id, token: p.shareToken, uid: who.uid || '', email: who.email || '', to: who.to,
+        company: br.company || myProfile.company || ws.name || '', color: /^#[0-9a-fA-F]{6}$/.test(br.color || '') ? br.color : '', logo,
+        title: p.title || 'Onboarding', createdBy: uid, createdAt: firebase.firestore.FieldValue.serverTimestamp()};
+      await db.collection('clientHomeButtons').doc(p.id).set(doc);
+      homeBtns.set(p.id, doc); homeSig = ''; paintHome(p);
+      showToast(`Added. ${who.uid ? 'They see' : 'Once they sign in with this email, they see'} it in Quick access on their PalaTrack home.`);
+    } catch (err) { console.error(err); homeErr = 'Couldn’t add the button. Try again.'; homeSig = ''; paintHome(p); }
+  });
+  $('dtHome').addEventListener('click', async (e) => {
+    if (!e.target.closest('#hbRemove') || !current) return; const p = current;
+    if (!(await ask('The “My onboarding” button disappears from their PalaTrack. Their link keeps working.', {title: 'Remove the button?', ok: 'Remove', danger: true}))) return;
+    try { await db.collection('clientHomeButtons').doc(p.id).delete(); homeBtns.set(p.id, null); homeSig = ''; paintHome(p); showToast('Button removed.'); }
+    catch (err) { console.error(err); showToast('Couldn’t remove it.', true); }
+  });
   async function newLink(pinChange) {
     const p = current, token = randToken(), now = firebase.firestore.FieldValue.serverTimestamp();
     let pin = null;
@@ -2526,7 +2584,9 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
       batch.update(oldRef, {revoked: true, revokedAt: now});
       batch.set(db.collection('clientProcessLinks').doc(token), {workspaceId: wsId, processId: p.id, createdBy: uid, createdAt: now, revoked: false, ...keepPin});
       batch.update(db.collection('clientProcesses').doc(p.id), {shareToken: token, hasPin: !!keepPin.pinHash, updatedAt: now});
+      if (homeBtns.get(p.id)) batch.update(db.collection('clientHomeButtons').doc(p.id), {token});   // their PalaTrack button opens the new link
       await batch.commit();
+      if (homeBtns.get(p.id)) homeBtns.get(p.id).token = token;
       shownPin = pin || '';
       showToast(pinChange === 'set' ? 'PIN set. Send your client the new link and the PIN.' : pinChange === 'remove' ? 'PIN removed. Send your client the new link.' : 'New link made. The old one no longer works.');
     } catch (err) { console.error(err); showToast('Couldn\u2019t change the link.', true); }
@@ -2557,6 +2617,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   async function reallyDelete(p) {
     try {
       await db.collection('clientProcessLinks').doc(p.shareToken).update({revoked: true}).catch(() => {});
+      await db.collection('clientHomeButtons').doc(p.id).delete().catch(() => {}); homeBtns.delete(p.id);
       for (const s of tasksOf(p)) for (const u of ((p.progress || {})[s.id] || {}).uploads || []) await storage.ref(u.path).delete().catch(() => {});
       for (const x of p.inbox || []) for (const f of x.files || []) await storage.ref(f.path).delete().catch(() => {});
       await db.collection('clientProcesses').doc(p.id).delete();
