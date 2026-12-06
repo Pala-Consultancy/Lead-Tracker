@@ -345,6 +345,8 @@ html[data-theme="dark"] .li-file{background:#1D2226;border-color:#38434F;color:#
 .oc-money:focus-within{border-color:#0A66C2;}
 .oc-reasons{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;}
 .oc-reasons button{padding:7px 12px;border-radius:999px;border:1.5px solid var(--border);background:var(--panel);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;}
+.oc-had{display:flex;align-items:center;gap:9px;margin:2px 0 10px;font:600 13.5px Inter,sans-serif;color:var(--ink);cursor:pointer;}
+.oc-had input{width:17px;height:17px;accent-color:var(--li-green,#01754F);margin:0;}
 .oc-reasons button.on{border-color:#DC2626;background:rgba(220,38,38,.08);color:#B91C1C;}
 .oc-box textarea{width:100%;box-sizing:border-box;padding:9px 11px;border:1.5px solid var(--border);border-radius:10px;background:var(--panel-alt,#F8FAFC);color:var(--ink);font:13.5px Inter,sans-serif;resize:vertical;}
 .oc-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
@@ -986,8 +988,13 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
     const nm = first(c.prospect.name), cur0 = (c.lost && c.lost.reason) || '';
     const d = ocDialog(`<h3>Why didn’t it work out with ${esc(nm)}?</h3><p>Over time, you’ll see your most common reasons in your statistics.</p>
       <div class="oc-reasons">${LOST_REASONS.map((r)=> `<button type="button" data-reason="${esc(r)}" class="${r === cur0 ? 'on' : ''}">${esc(r)}</button>`).join('')}</div>
+      <label class="oc-had"><input type="checkbox" id="ocHad" ${c.booked ? 'checked' : ''}> We had a call booked</label>
       <textarea id="ocNote" rows="2" placeholder="A note for yourself (optional)">${esc((c.lost && c.lost.note) || '')}</textarea>`, (d)=>{
       if(!c.lost) return; const on = d.querySelector('[data-reason].on'), note = d.querySelector('#ocNote').value.trim().slice(0, 300);
+      // a lost deal after a call still counts as a booked call in your statistics and in the timer
+      const had = d.querySelector('#ocHad').checked;
+      if(had && !c.booked) c.booked = {at: c.lost.at || new Date().toISOString()}; else if(!had && c.booked) c.booked = null;
+      save(c, {booked: c.booked || null});
       if(on) c.lost.reason = on.dataset.reason; else delete c.lost.reason;
       if(note) c.lost.note = note; else delete c.lost.note;
       save(c, {lost: c.lost}); renderThread(true); renderList(); renderStats();

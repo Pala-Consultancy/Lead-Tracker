@@ -2203,7 +2203,8 @@
   let dmLogs = null;
   const DM_KEY = 'ptDmLite';
   // only what the numbers need: when each message was sent and by whom, and when a call was booked
-  const lite = (c) => ({m: (c.messages || []).map((x) => [x.from === 'me' ? 1 : 0, ms(x.at)]), b: ms(c.callBookedAt), l: (c.prospect && c.prospect.lead && c.prospect.lead.leadId) || ''});
+  const lite = (c) => ({m: (c.messages || []).map((x) => [x.from === 'me' ? 1 : 0, ms(x.at)]), b: ms(c.booked && c.booked.at) || ms(c.closed && c.closed.at) || ms(c.callBookedAt),   // the DM log keeps a booked call as booked.at (a won deal always had a call)
+    l: (c.prospect && c.prospect.lead && c.prospect.lead.leadId) || ''});
   try{ const c = JSON.parse(localStorage.getItem(DM_KEY) || 'null'); if(c && c.uid) dmLogs = c.list; }catch(e){}
   // calls you booked on your boards: every lead with a "Call booked" date, from all boards you can open
   let boardCalls = null; const BC_KEY = 'ptBoardCalls';
