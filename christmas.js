@@ -391,7 +391,9 @@
       var host = document.querySelector('.pts-host');
       if (host) {
         host.classList.add('pt-xm');
-        if (!host.querySelector('.pt-xm-greet')) {
+        // no "Merry Christmas" card in the side panel any more (removed on request); the old one is taken away if it's there
+        var oldG = host.querySelector('.pt-xm-greet'); if (oldG) oldG.remove();
+        if (false) {
           var g = document.createElement('div'); g.className = 'pt-xm-greet';
           g.innerHTML = '<i class="xm-cap" aria-hidden="true"></i><span class="tr">\uD83C\uDF84</span><span><b>Merry Christmas</b><small>Happy holidays from PalaTrack \u2744\uFE0F</small></span>';
           var bottom = host.querySelector('.pts-bottom'); if (bottom) host.insertBefore(g, bottom); else host.appendChild(g);
