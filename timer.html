@@ -877,6 +877,23 @@
   .tm-rv-box p,.tm-rv-box li{margin:0;font-size:13.5px;line-height:1.55;color:var(--ink);}
   .tm-rv-box ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;}
   .tm-rv-box.win h4{color:#15803D;} .tm-rv-box.leak h4{color:#BE123C;} .tm-rv-box.chg h4{color:#4B32C8;} .tm-rv-box.tip h4{color:#B45309;}
+  /* the review comes in step by step: the score counts up, then the headline, then each box */
+  .tm-score .c b{font-variant-numeric:tabular-nums;}
+  .tm-score .arc{transition:stroke .4s ease;}
+  .tm-verdict{margin:12px auto 0;width:max-content;padding:5px 12px;border-radius:999px;font:700 12px 'Inter',sans-serif;opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .45s ease;}
+  .tm-verdict.lo{background:#FFF1F2;color:#BE123C;} .tm-verdict.mid{background:#FFF7ED;color:#B45309;} .tm-verdict.hi{background:#ECFDF3;color:#047857;}
+  .tm-replay{display:block;margin:10px auto 0;border:0;background:none;font:600 12px 'Inter',sans-serif;color:var(--slate-light);cursor:pointer;opacity:0;transition:opacity .4s ease,color .15s;}
+  .tm-replay:hover{color:#4B32C8;}
+  .tm-rv.shown .tm-verdict{opacity:1;transform:none;} .tm-rv.shown .tm-replay{opacity:1;}
+  .tm-rv h3,.tm-rv-box,.tm-rv-box li,.tm-rv-meta{opacity:0;transform:translateY(10px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1),box-shadow .2s ease,border-color .2s ease;}
+  .tm-rv .in{opacity:1;transform:none;}
+  .tm-rv-box{cursor:default;}
+  .tm-rv-box.in:hover{transform:translateY(-2px);box-shadow:0 10px 24px -14px rgba(16,24,40,.25);}
+  .tm-rv-do{margin-top:12px;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:10px;border:1px solid #D9D0FB;background:#fff;color:#4B32C8;font:700 12.5px 'Inter',sans-serif;cursor:pointer;transition:background .15s,border-color .15s,color .15s;}
+  .tm-rv-do:hover{background:#F3F0FF;border-color:#B9A9F6;}
+  .tm-rv-do.on{background:#4B32C8;border-color:#4B32C8;color:#fff;}
+  .tm-rv-do.on:hover{background:#3F28B0;}
+  @media (prefers-reduced-motion:reduce){.tm-rv h3,.tm-rv-box,.tm-rv-box li,.tm-rv-meta,.tm-verdict{transition:none;opacity:1;transform:none;}}
   .tm-rv-box.win{background:#F6FEF9;border-color:#D1FADF;} .tm-rv-box.leak{background:#FFF7F7;border-color:#FDDCDC;} .tm-rv-box.chg{background:#F7F5FF;border-color:#E4DDFC;}
   .tm-rv-meta{margin-top:12px;font-size:12px;color:var(--slate-light);}
   .tm-rv-load{display:flex;align-items:center;gap:12px;padding:22px 4px;font:600 14px 'Inter',sans-serif;color:var(--slate);}
@@ -2562,21 +2579,54 @@
       distractionAttemptsDuringFocus: attLog ? attLog.filter((x) => x.t >= from && x.t < to).length : null};
   }
   function reviewKeys(){ return Object.keys(settings.reviews || {}).sort().reverse(); }
+  let revSig = '', revObs = null, revRaf = 0;
   function renderReview(){
     const keys = reviewKeys(), pick = $('tmRevPick'), fmtW = (k) => { const d = new Date(k.slice(0, 10) + 'T12:00'); return 'Week of ' + d.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) + (k.endsWith('so-far') ? ' (so far)' : ''); };
     pick.hidden = keys.length < 2; pick.innerHTML = keys.map((k) => `<option value="${k}">${fmtW(k)}</option>`).join('');
     if(reviewBusy) return;
     const k = reviewWeek && settings.reviews && settings.reviews[reviewWeek] ? reviewWeek : keys[0];
     if(!k){ $('tmReview').innerHTML = '<div class="tm-empty">No review yet. Click “Review last week” to get your first one.</div>'; return; }
-    pick.value = k; const r = settings.reviews[k], C2 = 2 * Math.PI * 58, col = r.score >= 70 ? '#10B981' : r.score >= 45 ? '#F59E0B' : '#F43F5E';
+    pick.value = k; const r = settings.reviews[k], C2 = 2 * Math.PI * 58, score = Math.max(0, Math.min(100, Math.round(+r.score || 0)));
+    const sig = k + '|' + r.at + '|' + !!r.committed;
+    if(sig === revSig && $('tmReview').querySelector('.tm-rv')) return;      // nothing new: don't redraw (or replay) it
+    const fresh = revSig.split('|').slice(0, 2).join('|') !== k + '|' + r.at; revSig = sig;
+    const colOf = (n) => n >= 70 ? '#10B981' : n >= 45 ? '#F59E0B' : '#F43F5E';
+    const verdict = score >= 70 ? ['hi', 'Strong week'] : score >= 45 ? ['mid', 'Getting there'] : ['lo', 'Needs work'];
     $('tmReview').innerHTML = `<div class="tm-rv">
-      <div class="tm-score"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" fill="none" stroke="#F0F2F8" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C2 * r.score / 100).toFixed(1)} ${C2}"/></svg><div class="c"><b>${r.score}</b><span>Week score</span></div></div>
+      <div><div class="tm-score" title="Out of 100: how well your time served revenue work"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" fill="none" stroke="#F0F2F8" stroke-width="12"/><circle class="arc" cx="70" cy="70" r="58" fill="none" stroke="${colOf(score)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 ${C2}"/></svg><div class="c"><b>0</b><span>Week score</span></div></div>
+        <div class="tm-verdict ${verdict[0]}">${verdict[1]}</div><button type="button" class="tm-replay" id="tmRevReplay">↻ Replay</button></div>
       <div><h3>${esc(r.headline)}</h3><div class="tm-rv-grid">
         <div class="tm-rv-box win"><h4>What went well</h4>${r.wins && r.wins.length ? `<ul>${r.wins.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : '<p>–</p>'}</div>
         <div class="tm-rv-box leak"><h4>Biggest time leak</h4><p>${esc(r.leak || '–')}</p></div>
-        <div class="tm-rv-box chg"><h4>Change for next week</h4><p>${esc(r.change || '–')}</p></div>
+        <div class="tm-rv-box chg"><h4>Change for next week</h4><p>${esc(r.change || '–')}</p>${r.change ? `<button type="button" class="tm-rv-do${r.committed ? ' on' : ''}" id="tmRevDo">${r.committed ? '✓ I’m doing this' : 'I’ll do this'}</button>` : ''}</div>
         <div class="tm-rv-box tip"><h4>When you focus best</h4><p>${esc(r.focusTip || '–')}</p></div>
       </div><div class="tm-rv-meta">${fmtW(k)} · written ${new Date(r.at).toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'})} at ${new Date(r.at).toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'})} · by PalaTrack's AI</div></div></div>`;
+    const root = $('tmReview').querySelector('.tm-rv');
+    const play = (instant) => revPlay(root, score, colOf, C2, instant);
+    $('tmRevReplay').onclick = () => play(false);
+    if($('tmRevDo')) $('tmRevDo').onclick = () => { const x = Object.assign({}, settings.reviews[k], {committed: !settings.reviews[k].committed});
+      settings.reviews = Object.assign({}, settings.reviews, {[k]: x}); saveSettings({reviews: {[k]: x}});
+      $('tmRevDo').classList.toggle('on', x.committed); $('tmRevDo').textContent = x.committed ? '✓ I’m doing this' : 'I’ll do this'; revSig = k + '|' + x.at + '|' + x.committed;
+      if(x.committed) showToast('Nice. It’s on this review, so you can check yourself next week.'); };
+    // a new review plays in once it's on your screen; a change you just made (like "I'll do this") shows straight away
+    if(!fresh) { play(true); return; }
+    if(revObs) revObs.disconnect();
+    revObs = new IntersectionObserver((en) => { if(en.some((e) => e.isIntersecting)){ revObs.disconnect(); revObs = null; play(false); } }, {threshold: .35});
+    revObs.observe(root);
+  }
+  // the score counts up over 3 seconds (gentle start and finish), the ring fills with it,
+  // then the headline, the boxes and each point come in one after another
+  function revPlay(root, score, colOf, C2, instant){
+    cancelAnimationFrame(revRaf);
+    const b = root.querySelector('.tm-score .c b'), arc = root.querySelector('.arc'), items = [root.querySelector('h3'), ...root.querySelectorAll('.tm-rv-box, .tm-rv-box li'), root.querySelector('.tm-rv-meta')].filter(Boolean);
+    const set = (n) => { b.textContent = Math.round(n); arc.setAttribute('stroke-dasharray', (C2 * n / 100).toFixed(1) + ' ' + C2); arc.setAttribute('stroke', colOf(n)); };
+    if(instant || matchMedia('(prefers-reduced-motion: reduce)').matches){ set(score); items.forEach((x) => x.classList.add('in')); root.classList.add('shown'); return; }
+    root.classList.remove('shown'); items.forEach((x) => x.classList.remove('in')); set(0);
+    const DUR = 3000, t0 = performance.now(), ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // starts gently, speeds up, slows down at the end
+    const step = (now) => { const t = Math.min(1, (now - t0) / DUR); set(score * ease(t)); if(t < 1) revRaf = requestAnimationFrame(step); else root.classList.add('shown'); };
+    revRaf = requestAnimationFrame(step);
+    // the boxes in reading order: headline, what went well (and its points), leak, change, tip, then the date line
+    let d = 450; items.forEach((x) => { d += x.tagName === 'LI' ? 150 : 260; setTimeout(() => x.classList.add('in'), d); });
   }
   async function askReview(which){
     if(reviewBusy || !uid) return;
