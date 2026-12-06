@@ -737,6 +737,16 @@
   }
 </style>
 <link rel="stylesheet" href="site-lux.css?v=2026-12-06e">
+<style id="pwTyping">
+  .pw-match.typing{color:#3730B3 !important;display:inline-flex;align-items:baseline;gap:1px;}
+  .tdots{display:inline-flex;align-items:flex-end;gap:3px;margin-left:5px;height:10px;}
+  .tdots i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.45;animation:tdot 1.1s ease-in-out infinite;}
+  .tdots i:nth-child(2){animation-delay:.15s;} .tdots i:nth-child(3){animation-delay:.3s;}
+  @keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.45;}30%{transform:translateY(-4px);opacity:1;}}
+  .pw-match.kick .tdots{animation:tkick .35s ease-out;}
+  @keyframes tkick{0%{transform:translateY(0);}40%{transform:translateY(-2px) scale(1.08);}100%{transform:translateY(0);}}
+  @media (prefers-reduced-motion: reduce){ .tdots i,.pw-match.kick .tdots{animation:none;opacity:.8;} }
+</style>
 </head>
 <body>
 <div id="pageLoader">
@@ -1150,8 +1160,16 @@
   (function(){
     const a = document.getElementById('signupPassword'), b = document.getElementById('signupPassword2'), m = document.getElementById('pwMatch');
     const check = ()=>{ if(!b.value){ m.className = 'field-hint pw-match'; m.innerHTML = '&nbsp;'; return; }
-      const same = a.value === b.value; m.className = 'field-hint pw-match ' + (same ? 'ok' : 'bad');
-      m.textContent = same ? '✓ Passwords match' : (a.value.startsWith(b.value) ? 'Keep typing…' : 'Passwords don’t match yet'); };
+      const same = a.value === b.value, typing = !same && a.value.startsWith(b.value);
+      // still typing: a calm "Keep typing" with three dots that bounce, like someone typing in a chat
+      if (typing) {
+        if (!m.classList.contains('typing')) { m.className = 'field-hint pw-match typing'; m.innerHTML = 'Keep typing<span class="tdots" aria-hidden="true"><i></i><i></i><i></i></span>'; }
+        // every key press gives the dots a little extra hop
+        m.classList.remove('kick'); void m.offsetWidth; m.classList.add('kick');
+        return;
+      }
+      m.className = 'field-hint pw-match ' + (same ? 'ok' : 'bad');
+      m.textContent = same ? '✓ Passwords match' : 'Passwords don’t match yet'; };
     a.addEventListener('input', check); b.addEventListener('input', check);
     // the eye button shows or hides both
     const eye = document.getElementById('togglePasswordBtn');

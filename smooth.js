@@ -716,3 +716,101 @@
   var s = document.createElement('script'); s.id = 'ptPolishJs'; s.src = base + 'pt-polish.js?v=2026-12-06-welcome';
   (document.head || document.documentElement).appendChild(s);
 })();
+
+// ---------- form checks inside PalaTrack, not the browser's own bubble ----------
+// When a required field is empty or an email isn't valid, browsers show their own grey pop-up, in the computer's
+// language ("Vul dit veld in."). Instead, PalaTrack shows a calm line under the field, in the language the person chose.
+(function () {
+  if (window.__ptValid) return; window.__ptValid = true;
+  var T = {
+    en: {req: 'Please fill this in.', email: 'Enter a valid email address, like name@company.com.', check: 'Please tick this box to continue.', bad: 'Please check this field.', short: 'This is too short.'},
+    nl: {req: 'Vul dit in.', email: 'Vul een geldig e-mailadres in, zoals naam@bedrijf.com.', check: 'Vink dit vakje aan om verder te gaan.', bad: 'Controleer dit veld.', short: 'Dit is te kort.'},
+    fr: {req: 'Veuillez remplir ce champ.', email: 'Saisissez une adresse e-mail valide, comme nom@entreprise.com.', check: 'Cochez cette case pour continuer.', bad: 'Vérifiez ce champ.', short: 'C’est trop court.'},
+    de: {req: 'Bitte ausfüllen.', email: 'Gib eine gültige E-Mail-Adresse ein, z. B. name@firma.com.', check: 'Bitte setze hier ein Häkchen, um fortzufahren.', bad: 'Bitte prüfe dieses Feld.', short: 'Das ist zu kurz.'},
+    es: {req: 'Rellena este campo.', email: 'Introduce un correo válido, como nombre@empresa.com.', check: 'Marca esta casilla para continuar.', bad: 'Revisa este campo.', short: 'Es demasiado corto.'},
+    it: {req: 'Compila questo campo.', email: 'Inserisci un’email valida, ad esempio nome@azienda.com.', check: 'Spunta questa casella per continuare.', bad: 'Controlla questo campo.', short: 'È troppo corto.'},
+    pt: {req: 'Preencha este campo.', email: 'Introduza um e-mail válido, como nome@empresa.com.', check: 'Marque esta caixa para continuar.', bad: 'Verifique este campo.', short: 'É demasiado curto.'},
+    pl: {req: 'Uzupełnij to pole.', email: 'Wpisz poprawny adres e-mail, np. imie@firma.com.', check: 'Zaznacz to pole, aby kontynuować.', bad: 'Sprawdź to pole.', short: 'To za krótkie.'},
+    zh: {req: '请填写此项。', email: '请输入有效的电子邮箱，例如 name@company.com。', check: '请勾选此项以继续。', bad: '请检查此项。', short: '内容太短。'}
+  };
+  function lang() {
+    var l = '';
+    try { l = localStorage.getItem('preferredLanguage') || ''; } catch (e) {}
+    var sel = document.querySelector('select#languageSelect, select#langSelect, select[data-lang-select]');
+    if (sel && T[sel.value]) l = sel.value;
+    return T[l] ? l : 'en';
+  }
+  var css = document.createElement('style');
+  css.textContent = '.pt-vmsg{display:flex;align-items:center;gap:6px;margin:6px 0 0;font:500 12.5px/1.4 Inter,system-ui,sans-serif;color:#B42318;text-align:left;animation:ptVin .18s ease-out;}' +
+    '.pt-vmsg::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:#B42318 url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 14 14%27%3E%3Cpath d=%27M7 3.6v4.2%27 stroke=%27white%27 stroke-width=%271.6%27 stroke-linecap=%27round%27/%3E%3Ccircle cx=%277%27 cy=%2710.2%27 r=%27.95%27 fill=%27white%27/%3E%3C/svg%3E") center/14px no-repeat;}' +
+    '.pt-vbad{border-color:#E5484D !important;box-shadow:0 0 0 3px rgba(229,72,77,.12) !important;}' +
+    'html[data-theme="dark"] .pt-vmsg{color:#FF8A8F;} html[data-theme="dark"] .pt-vmsg::before{background-color:#E5484D;}' +
+    '@keyframes ptVin{from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:none;}}';
+  (document.head || document.documentElement).appendChild(css);
+  var firstAt = 0;
+  function where(el) {      // under the field (or under its wrapper, when the field has an eye button or icon inside)
+    if (el.type === 'checkbox' || el.type === 'radio') return el.closest('label') || el.parentElement;
+    var w = el.parentElement;
+    return w && w !== el.form && w.children.length <= 3 && getComputedStyle(w).position === 'relative' ? w : el;
+  }
+  function clear(el) {
+    el.classList.remove('pt-vbad');
+    var m = el.__ptMsg; if (m && m.parentNode) m.parentNode.removeChild(m); el.__ptMsg = null;
+  }
+  document.addEventListener('invalid', function (e) {
+    var el = e.target; if (!el || !el.validity) return;
+    e.preventDefault();                                   // no browser bubble
+    var t = T[lang()], v = el.validity;
+    var text = v.valueMissing ? (el.type === 'checkbox' ? t.check : t.req) : v.typeMismatch && el.type === 'email' ? t.email : v.tooShort ? t.short : (el.title && v.patternMismatch ? el.title : t.bad);
+    clear(el);
+    var m = document.createElement('div'); m.className = 'pt-vmsg'; m.setAttribute('role', 'alert'); m.textContent = text;
+    var at = where(el); at.insertAdjacentElement('afterend', m); el.__ptMsg = m;
+    if (el.type !== 'checkbox' && el.type !== 'radio') el.classList.add('pt-vbad');
+    // only the first wrong field of this try gets the focus
+    var now = Date.now(); if (now - firstAt > 400) { firstAt = now; try { el.focus({preventScroll: false}); } catch (err) {} }
+  }, true);
+  ['input', 'change'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { var el = e.target; if (el && el.__ptMsg && el.checkValidity && el.checkValidity()) clear(el); }, true);
+  });
+})();
+
+// ---------- "Signing in…", "Saving…", "Sending…": the three dots bounce while it works ----------
+// Any button whose text ends in "…" or "..." gets three small dots that bounce one after the other, like someone typing.
+// The page's own script changes the text back as usual when it's done.
+(function () {
+  if (window.__ptDots) return; window.__ptDots = true;
+  var css = document.createElement('style');
+  css.textContent = '.pt-ldots{display:inline-flex;align-items:flex-end;gap:3px;margin-left:4px;height:.62em;vertical-align:baseline;}' +
+    '.pt-ldots i{width:.24em;height:.24em;min-width:3px;min-height:3px;border-radius:50%;background:currentColor;opacity:.5;animation:ptLdot 1.05s ease-in-out infinite;}' +
+    '.pt-ldots i:nth-child(2){animation-delay:.14s;} .pt-ldots i:nth-child(3){animation-delay:.28s;}' +
+    '@keyframes ptLdot{0%,60%,100%{transform:translateY(0);opacity:.5;}30%{transform:translateY(-.28em);opacity:1;}}' +
+    '@media (prefers-reduced-motion: reduce){.pt-ldots i{animation:none;opacity:.85;}}';
+  (document.head || document.documentElement).appendChild(css);
+  var DOTS = /\s*(…|\.\.\.)\s*$/;
+  function fix(btn) {
+    if (!btn || btn.querySelector('.pt-ldots')) return;
+    // only the last text piece of the button, and only short "busy" labels
+    var walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT, null), last = null, n;
+    while ((n = walker.nextNode())) if (n.nodeValue.trim()) last = n;
+    if (!last || !DOTS.test(last.nodeValue) || btn.textContent.trim().length > 40) return;
+    last.nodeValue = last.nodeValue.replace(DOTS, '');
+    var s = document.createElement('span'); s.className = 'pt-ldots'; s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<i></i><i></i><i></i>';
+    last.parentNode.insertBefore(s, last.nextSibling);
+  }
+  var SEL = 'button, .btn, [role="button"], input[type="submit"] + *';
+  function scan(node) {
+    var el = node.nodeType === 3 ? node.parentElement : node;
+    if (!el || !el.closest) return;
+    var b = el.closest('button, .btn, [role="button"]'); if (b) fix(b);
+  }
+  function start() {
+    new MutationObserver(function (recs) {
+      for (var i = 0; i < recs.length; i++) {
+        var r = recs[i];
+        if (r.type === 'characterData') scan(r.target);
+        else if (r.addedNodes.length) { scan(r.target); }
+      }
+    }).observe(document.body, {subtree: true, childList: true, characterData: true});
+  }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
