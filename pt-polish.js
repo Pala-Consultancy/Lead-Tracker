@@ -49,6 +49,13 @@
     'html.pt-polish:not([data-theme="dark"]) .login-card{border:1px solid var(--pt-line) !important;box-shadow:0 30px 70px -30px rgba(12,14,19,.25),0 2px 6px rgba(12,14,19,.04) !important;border-radius:20px !important;}',
     'html.pt-polish:not([data-theme="dark"]) #loginScreen{background:#FAF9F7 !important;background-image:none !important;}',
     'html.pt-polish .login-card::before,html.pt-polish .login-card::after{display:none !important;}',
+    // notification counts: one small, calm indigo pill (no red bubble, no glow, no pulsing)
+    'html.pt-polish .pt-li-badge,html.pt-polish .tk-bell-badge,html.pt-polish .notif-badge,html.pt-polish .nw-badge,html.pt-polish .attention-count-badge,html.pt-polish .home-quick-badge{background:#3730B3 !important;background-image:none !important;color:#fff !important;min-width:18px !important;height:18px !important;line-height:18px !important;padding:0 5px !important;border-radius:999px !important;font:600 10.5px/18px Inter,sans-serif !important;letter-spacing:0 !important;box-shadow:0 0 0 2px var(--panel,#fff) !important;animation:none !important;text-shadow:none !important;}',
+    'html.pt-polish [data-li-badge] > .pt-li-badge,html.pt-polish [data-tasks-badge] > .pt-li-badge{top:50% !important;right:14px !important;transform:translateY(-50%) !important;min-width:22px !important;height:22px !important;line-height:22px !important;font-size:11.5px !important;padding:0 7px !important;box-shadow:none !important;}',
+    'html.pt-polish .home-quick-card:has(> .pt-li-badge){padding-right:46px !important;}',
+    'html.pt-polish .home-quick-card .pt-li-badge,html.pt-polish .home-quick-card .home-quick-badge{box-shadow:0 0 0 2px #fff !important;}',
+    'html.pt-polish[data-theme="dark"] .pt-li-badge,html.pt-polish[data-theme="dark"] .tk-bell-badge,html.pt-polish[data-theme="dark"] .notif-badge{background:#6D67E8 !important;box-shadow:0 0 0 2px var(--panel,#14151C) !important;}',
+    'html.pt-polish .chat-unread-dot{width:7px !important;height:7px !important;background:#3730B3 !important;box-shadow:none !important;}',
     // cards: white, a thin warm line, almost no shadow
     'html.pt-polish:not([data-theme="dark"]) .pt-card{border-color:var(--pt-line) !important;box-shadow:0 1px 2px rgba(12,14,19,.04) !important;}',
     // inputs: calm, indigo focus ring
