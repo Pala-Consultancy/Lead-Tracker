@@ -705,3 +705,14 @@
   addEventListener('storage', function (e) { if (e.key === KEY) { var s = load(); if (open && running(s)) close(); schedule(); } });   // started, paused or stopped in another tab
   schedule();
 })();
+
+// ---------- one calm, consistent look on every tracker page: pt-polish.js (not on the website or your clients' pages) ----------
+(function () {
+  if (document.getElementById('ptPolishJs')) return;
+  var page = (location.pathname.split('/').pop() || 'index').replace(/\.html$/, '');
+  var APP = /^(home|dashboard|boards|boards-trash|trash|statistics|team|tasks|calendar|timer|account|billing|chat|library|whiteboard|sequences|sequence-builder|campaigns|scheduled-emails|email-history|email-settings|notification-settings|shared-history|feedback|linkedin-dm-log|linkedin-post-composer|content-writer|client-processes|call-pages|offer-doc)$/;
+  if (!APP.test(page)) return;
+  var me = document.currentScript, base = (me && me.src) ? me.src.replace(/[^\/?#]*([?#].*)?$/, '') : '';
+  var s = document.createElement('script'); s.id = 'ptPolishJs'; s.src = base + 'pt-polish.js?v=2026-12-06';
+  (document.head || document.documentElement).appendChild(s);
+})();
