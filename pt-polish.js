@@ -331,6 +331,8 @@
   function start() {
     run(document.body);
     new MutationObserver(function (ms) {
+      // emojis become icons right away, before the screen is drawn, so they never flash for a moment
+      ms.forEach(function (m) { m.addedNodes.forEach(function (n) { try { if (n.nodeType === 1 && n.id !== 'ptPolishCss') iconize(n); else if (n.nodeType === 3 && n.parentElement) iconize(n.parentElement); } catch (e) {} }); });
       ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1 && n.id !== 'ptPolishCss') pending.add(n); else if (n.nodeType === 3 && n.parentElement) pending.add(n.parentElement); }); });
       if (pending.size && !timer) timer = setTimeout(flush, 120);
     }).observe(document.body, {childList: true, subtree: true});

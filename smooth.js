@@ -713,7 +713,10 @@
   var APP = /^(home|dashboard|boards|boards-trash|trash|statistics|team|tasks|calendar|timer|account|billing|chat|library|sequences|sequence-builder|campaigns|scheduled-emails|email-history|email-settings|notification-settings|shared-history|feedback|linkedin-dm-log|linkedin-post-composer|content-writer|client-processes|call-pages|offer-doc)$/;
   if (!APP.test(page)) return;
   var me = document.currentScript, base = (me && me.src) ? me.src.replace(/[^\/?#]*([?#].*)?$/, '') : '';
-  var s = document.createElement('script'); s.id = 'ptPolishJs'; s.src = base + 'pt-polish.js?v=2026-12-06-welcome';
+  var src = base + 'pt-polish.js?v=2026-12-06-noflash';
+  // while the page is still loading, the look is loaded right here, before anything is drawn (no flash of emojis or the old look)
+  if (document.readyState === 'loading' && !document.body) { document.write('<script id="ptPolishJs" src="' + src + '"><\/script>'); return; }
+  var s = document.createElement('script'); s.id = 'ptPolishJs'; s.src = src;
   (document.head || document.documentElement).appendChild(s);
 })();
 
