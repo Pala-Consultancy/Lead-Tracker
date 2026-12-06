@@ -884,6 +884,12 @@
   .tm-verdict.lo{background:#FFF1F2;color:#BE123C;} .tm-verdict.mid{background:#FFF7ED;color:#B45309;} .tm-verdict.hi{background:#ECFDF3;color:#047857;}
   .tm-replay{display:block;margin:10px auto 0;border:0;background:none;font:600 12px 'Inter',sans-serif;color:var(--slate-light);cursor:pointer;opacity:0;transition:opacity .4s ease,color .15s;}
   .tm-replay:hover{color:#4B32C8;}
+  .tm-sparts{margin:14px 0 0;display:flex;flex-direction:column;gap:9px;opacity:0;transition:opacity .5s ease;}
+  .tm-rv.shown .tm-sparts{opacity:1;}
+  .tm-sp{cursor:help;} .tm-sp-h{display:flex;justify-content:space-between;gap:6px;font:600 11.5px 'Inter',sans-serif;color:var(--slate);}
+  .tm-sp-h b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .tm-sp-bar{margin-top:4px;height:5px;border-radius:99px;background:#F0F2F8;overflow:hidden;}
+  .tm-sp-bar i{display:block;height:100%;width:0;border-radius:inherit;transition:width .9s cubic-bezier(.2,.7,.2,1);}
   .tm-rv.shown .tm-verdict{opacity:1;transform:none;} .tm-rv.shown .tm-replay{opacity:1;}
   .tm-rv h3,.tm-rv-box,.tm-rv-box li,.tm-rv-meta{opacity:0;transform:translateY(10px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1),box-shadow .2s ease,border-color .2s ease;}
   .tm-rv .in{opacity:1;transform:none;}
@@ -2594,7 +2600,9 @@
     const verdict = score >= 70 ? ['hi', 'Strong week'] : score >= 45 ? ['mid', 'Getting there'] : ['lo', 'Needs work'];
     $('tmReview').innerHTML = `<div class="tm-rv">
       <div><div class="tm-score" title="Out of 100: how well your time served revenue work"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="58" fill="none" stroke="#F0F2F8" stroke-width="12"/><circle class="arc" cx="70" cy="70" r="58" fill="none" stroke="${colOf(score)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 ${C2}"/></svg><div class="c"><b>0</b><span>Week score</span></div></div>
-        <div class="tm-verdict ${verdict[0]}">${verdict[1]}</div><button type="button" class="tm-replay" id="tmRevReplay">↻ Replay</button></div>
+        <div class="tm-verdict ${verdict[0]}">${verdict[1]}</div>${Array.isArray(r.scoreParts) && r.scoreParts.length ? `<div class="tm-sparts">${r.scoreParts.map((x) => { const f = x.max ? x.points / x.max : 0;
+          return `<div class="tm-sp" title="${esc(x.detail || '')}"><div class="tm-sp-h"><span>${esc(x.label)}</span><b>${Math.round(x.points)}/${x.max}</b></div><div class="tm-sp-bar"><i data-w="${Math.round(f * 100)}" style="background:${f >= .7 ? '#10B981' : f >= .4 ? '#F59E0B' : '#F43F5E'}"></i></div></div>`; }).join('')}</div>` : ''}
+        <button type="button" class="tm-replay" id="tmRevReplay">↻ Replay</button></div>
       <div><h3>${esc(r.headline)}</h3><div class="tm-rv-grid">
         <div class="tm-rv-box win"><h4>What went well</h4>${r.wins && r.wins.length ? `<ul>${r.wins.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : '<p>–</p>'}</div>
         <div class="tm-rv-box leak"><h4>Biggest time leak</h4><p>${esc(r.leak || '–')}</p></div>
@@ -2620,10 +2628,11 @@
     cancelAnimationFrame(revRaf);
     const b = root.querySelector('.tm-score .c b'), arc = root.querySelector('.arc'), items = [root.querySelector('h3'), ...root.querySelectorAll('.tm-rv-box, .tm-rv-box li'), root.querySelector('.tm-rv-meta')].filter(Boolean);
     const set = (n) => { b.textContent = Math.round(n); arc.setAttribute('stroke-dasharray', (C2 * n / 100).toFixed(1) + ' ' + C2); arc.setAttribute('stroke', colOf(n)); };
-    if(instant || matchMedia('(prefers-reduced-motion: reduce)').matches){ set(score); items.forEach((x) => x.classList.add('in')); root.classList.add('shown'); return; }
-    root.classList.remove('shown'); items.forEach((x) => x.classList.remove('in')); set(0);
+    const bars = root.querySelectorAll('.tm-sp-bar i'), fill = (on) => bars.forEach((x) => { x.style.width = on ? x.dataset.w + '%' : '0'; });
+    if(instant || matchMedia('(prefers-reduced-motion: reduce)').matches){ set(score); items.forEach((x) => x.classList.add('in')); root.classList.add('shown'); fill(true); return; }
+    root.classList.remove('shown'); items.forEach((x) => x.classList.remove('in')); set(0); fill(false);
     const DUR = 3000, t0 = performance.now(), ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // starts gently, speeds up, slows down at the end
-    const step = (now) => { const t = Math.min(1, (now - t0) / DUR); set(score * ease(t)); if(t < 1) revRaf = requestAnimationFrame(step); else root.classList.add('shown'); };
+    const step = (now) => { const t = Math.min(1, (now - t0) / DUR); set(score * ease(t)); if(t < 1) revRaf = requestAnimationFrame(step); else { root.classList.add('shown'); setTimeout(() => fill(true), 150); } };
     revRaf = requestAnimationFrame(step);
     // the boxes in reading order: headline, what went well (and its points), leak, change, tip, then the date line
     let d = 450; items.forEach((x) => { d += x.tagName === 'LI' ? 150 : 260; setTimeout(() => x.classList.add('in'), d); });
