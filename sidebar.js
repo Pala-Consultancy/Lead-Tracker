@@ -25,6 +25,17 @@
   // The current board (if the page was opened for one) is carried along.
   var board = new URLSearchParams(location.search).get('board');
   var q = board ? '?board=' + encodeURIComponent(board) : '';
+  var SETS = /^nav(Settings|Billing|Help)$/.test(active);   // on a settings, billing or help page: the menu starts open
+  var SVGO = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+  var SET_IC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  var SUB = {user: SVGO + '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>', card: SVGO + '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
+    book: SVGO + '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>', chat: SVGO + '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/></svg>',
+    lock: SVGO + '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>', tour: SVGO + '<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg>'};
+  window.__ptsSubIcon = SUB.tour;
+  function sub(id, href, label, ic){
+    var on = id && id === active;
+    return '<a' + (id ? ' id="' + id + '"' : '') + ' class="pts-subitem' + (on ? ' active' : '') + '" href="' + href + '"' + (on ? ' aria-current="page"' : '') + '><span class="pts-subic">' + ic + '</span>' + label + '</a>';
+  }
   function link(id, href, label){
     return '<a class="seq-sidebar-link' + (id === active ? ' active' : '') + '" id="' + id + '" href="' + href + '"' + (id === active ? ' aria-current="page"' : '') + '>' +
       '<span class="icon">' + (I[id] || '') + '</span> <span class="pts-label">' + label + '</span></a>';
@@ -66,12 +77,15 @@
         '<button type="button" class="theme-toggle-btn" id="themeLightBtn">' + SUN + ' <span>Light</span></button>' +
         '<button type="button" class="theme-toggle-btn" id="themeDarkBtn">' + MOON + ' <span>Dark</span></button>' +
       '</div>' +
-      link('navSettings', 'account.html', 'Settings') +
-      link('navBilling', 'billing.html', 'Billing &amp; plans') +
-      '<button type="button" class="seq-sidebar-link pts-help' + (active === 'navHelp' ? ' active' : '') + '" id="helpMenuToggle" aria-expanded="false" aria-controls="helpSubmenu">' +
-        '<span class="icon">' + I.navHelp + '</span> <span class="pts-label">Help</span><span class="pts-chev" id="helpMenuChevron" aria-hidden="true">▾</span></button>' +
-      '<div class="help-submenu pts-sub" id="helpSubmenu">' +
-        '<a href="help-center.html">📚 Help center</a><a href="feedback.html">💬 Send feedback</a><a href="privacy-policy.html">🔒 Privacy policy</a>' +
+      // Settings opens a small menu: your account, billing & plans, and help (the ids stay, so every page's code keeps working)
+      '<button type="button" class="seq-sidebar-link pts-help' + (SETS ? ' active' : '') + '" id="helpMenuToggle" aria-expanded="' + (SETS ? 'true' : 'false') + '" aria-controls="helpSubmenu">' +
+        '<span class="icon">' + SET_IC + '</span> <span class="pts-label">Settings</span><span class="pts-chev" id="helpMenuChevron" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button>' +
+      '<div class="help-submenu pts-sub' + (SETS ? ' open' : '') + '" id="helpSubmenu">' +
+        sub('navSettings', 'account.html', 'Account', SUB.user) +
+        sub('navBilling', 'billing.html', 'Billing &amp; plans', SUB.card) +
+        sub('', 'help-center.html', 'Help center', SUB.book) +
+        sub('', 'feedback.html', 'Send feedback', SUB.chat) +
+        sub('', 'privacy-policy.html', 'Privacy policy', SUB.lock) +
       '</div>' +
       '<button type="button" class="seq-sidebar-link pts-signout" id="signOutItem"><span class="icon">' + I.navSignOut + '</span> <span class="pts-label">Sign out</span></button>' +
     '</div>';
@@ -112,11 +126,14 @@
     '.pts-host .pts-theme .theme-toggle-btn:hover{color:var(--ink);}' +
     '.pts-host .pts-theme .theme-toggle-btn.active{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.08);}' +
     '.pts-host .pts-theme .theme-toggle-btn.pt-sound-btn{flex:0 0 36px;}' +
-    '.pts-host .pts-chev{margin-left:auto;font-size:11px;transition:transform .15s;}' +
+    '.pts-host .pts-chev{margin-left:auto;display:flex;color:var(--slate-light,#94A3B8);transition:transform .15s;}' +
     '.pts-host .pts-help[aria-expanded="true"] .pts-chev{transform:rotate(180deg);}' +
     '.pts-host .pts-sub{display:none;flex-direction:column;gap:1px;padding:2px 0 4px 38px;}' +
     '.pts-host .pts-sub.open{display:flex;}' +
-    '.pts-host .pts-sub a{font:500 12.5px Inter,sans-serif;color:var(--slate);text-decoration:none;padding:6px 8px;border-radius:8px;}' +
+    '.pts-host .pts-sub{padding:2px 0 6px 22px !important;}' +
+    '.pts-host .pts-sub a{display:flex;align-items:center;gap:9px;font:500 13px Inter,sans-serif;color:var(--slate);text-decoration:none;padding:7px 10px;border-radius:8px;}' +
+    '.pts-host .pts-sub a .pts-subic{display:flex;color:var(--slate-light,#94A3B8);} .pts-host .pts-sub a:hover .pts-subic{color:var(--ink);}' +
+    '.pts-host .pts-sub a.active{background:var(--panel-alt,var(--pts-soft));color:var(--ink);font-weight:600;} .pts-host .pts-sub a.active .pts-subic{color:var(--ink);}' +
     '.pts-host .pts-sub a:hover{background:var(--panel-alt,var(--pts-soft));color:var(--ink);}' +
     '.pts-host .pts-signout{color:#B42338;}' +
     '.pts-host .pts-signout:hover{background:rgba(216,58,82,.08);color:#B42338;}' +
@@ -901,10 +918,8 @@
     {sel: ['.pts-theme'], title: 'Light, dark and sound', items: [
       {sel: '#themeLightBtn', name: 'Light and Dark', text: 'Choose the look that’s easiest on your eyes. PalaTrack remembers it.'},
       {sel: '#ptSoundBtn', name: 'Sound', text: 'Turns the little sounds on or off, like the ones you’re hearing now.'}]},
-    {title: 'Settings and help', items: [
-      {sel: '#navSettings', name: 'Settings', text: 'Your profile, photo, password and notifications, and the connection with your email and calendar.'},
-      {sel: '#navBilling', name: 'Billing & plans', text: 'Your subscription: see your plan, upgrade, or change how you pay.'},
-      {sel: '#helpMenuToggle', name: 'Help', text: 'The help center, a place to send us feedback, and this tour again whenever you want it.'}]},
+    {title: 'Settings', items: [
+      {sel: '#helpMenuToggle', name: 'Settings', text: 'Your account (profile, photo, password, notifications), billing and plans, the help center, feedback, and this tour again whenever you want it.'}]},
     {center: true, emoji: '🎉', title: 'You’re all set!', text: 'That’s everything. A good first step: open <b>Boards</b> and add your first lead.', next: 'Let’s go', last: true}
   ];
   var CSS = [
@@ -1054,9 +1069,9 @@
   // "🧭 Take the tour" under Help, on every page
   function addHelpItem() {
     var sub = document.getElementById('helpSubmenu'); if (!sub || sub.querySelector('[data-tour]')) return;
-    var a = document.createElement('a'); a.href = '#'; a.setAttribute('data-tour', '1'); a.textContent = '🧭 Take the tour';
+    var a = document.createElement('a'); a.href = '#'; a.setAttribute('data-tour', '1'); a.className = 'pts-subitem'; a.innerHTML = '<span class="pts-subic">' + (window.__ptsSubIcon || '') + '</span>Take the tour';
     a.addEventListener('click', function (e) { e.preventDefault(); var t = document.getElementById('helpMenuToggle'); if (t && t.getAttribute('aria-expanded') === 'true') t.click(); start({}); });
-    sub.insertBefore(a, sub.firstChild);
+    sub.appendChild(a);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addHelpItem); else addHelpItem();
 })();

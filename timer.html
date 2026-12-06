@@ -610,6 +610,18 @@
   .tm-wopt input{margin:3px 0 0;width:16px;height:16px;accent-color:#4F46E5;flex:none;}
   .tm-wopt span{display:flex;flex-direction:column;gap:2px;font:600 13.5px 'Inter',sans-serif;color:var(--ink);} .tm-wopt small{font-weight:500;font-size:12.5px;color:var(--slate);}
   #tmWordsWhen button{width:auto;padding:0 12px;}
+  /* the three tabs */
+  .tm-fstat{display:flex;align-items:center;gap:8px;margin:12px auto 0;padding:7px 12px;border-radius:999px;border:1px solid var(--border-soft,#E8EBF3);background:none;font:600 12.5px 'Inter',sans-serif;color:var(--slate);cursor:pointer;}
+  .tm-fstat:hover{color:var(--ink);border-color:#C7CBF3;} .tm-fstat i{width:8px;height:8px;border-radius:50%;background:#CBD2E1;} .tm-fstat.on i{background:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.18);}
+  .tm-tabs{display:inline-flex;gap:4px;padding:4px;margin:0 0 18px;border-radius:14px;background:var(--panel-alt,#F1F3F9);border:1px solid var(--border-soft,#E8EBF3);}
+  .tm-tabs button{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 18px;border:0;border-radius:10px;background:none;font:600 14px 'Inter',sans-serif;color:var(--slate);cursor:pointer;transition:background .15s,color .15s,box-shadow .15s;}
+  .tm-tabs button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .tm-tabs button:hover{color:var(--ink);}
+  .tm-tabs button.on{background:var(--panel,#fff);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1px rgba(16,24,40,.04);}
+  html[data-theme="dark"] .tm-tabs{background:#12142B;border-color:rgba(255,255,255,.08);} html[data-theme="dark"] .tm-tabs button.on{background:#23285A;color:#fff;box-shadow:none;}
+  .tm-shell[data-tab="focus"] [data-tab-of]:not([data-tab-of="focus"]),.tm-shell[data-tab="insights"] [data-tab-of]:not([data-tab-of="insights"]),.tm-shell[data-tab="settings"] [data-tab-of]:not([data-tab-of="settings"]){display:none !important;}
+  .tm-setcard .tm-focus:first-of-type{margin-top:4px;}
+  .tm-setcard .tm-sec-head{align-items:center;}
   .tm-focus{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--panel-alt);border:1px solid var(--border-soft);}
   .tm-focus-t{flex:1;min-width:0;}
   .tm-focus-t b{display:block;font:700 13.5px 'Inter',sans-serif;color:var(--ink);}
@@ -622,7 +634,7 @@
   .tm-switch input{opacity:0;width:0;height:0;position:absolute;}
   .tm-switch i{position:absolute;inset:0;border-radius:999px;background:#D7DCE6;transition:background .2s;}
   .tm-switch i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s;}
-  .tm-switch input:checked + i{background:linear-gradient(135deg,#3B49C9,#6D3BDB);}
+  .tm-switch input:checked + i{background:#4F46E5;}
   .tm-switch input:checked + i::after{transform:translateX(18px);}
   .tm-switch input:focus-visible + i{outline:2px solid #8B7BEA;outline-offset:2px;}
   .tm-cats{display:flex;flex-direction:column;gap:8px;margin:-4px 0 18px;}
@@ -1135,6 +1147,9 @@
   html[data-theme="dark"] .tm-calc-out{background:#1E2150;border-color:rgba(255,255,255,.1);}
   html[data-theme="dark"] .tm-drop{background:#1A1C40;border-color:rgba(122,115,255,.35);}
   html[data-theme="dark"] .tm-score svg circle:first-child{stroke:#262A55;} html[data-theme="dark"] .tm-sp-bar{background:#262A55;}
+  html[data-theme="dark"] .tm-switch i{background:#3A3F75;} html[data-theme="dark"] .tm-switch i::after{background:#fff;} html[data-theme="dark"] .tm-switch input:checked + i{background:#6366F1;}
+  html[data-theme="dark"] .tm-fstat{border-color:rgba(255,255,255,.12);color:#AEB4D6;}
+  html[data-theme="dark"] .tm-ring .trk{stroke:#262A55;} html[data-theme="dark"] .tm-presets button.on{color:#C7CDFF;}
 </style>
 
 </head>
@@ -1157,15 +1172,22 @@
     <div class="tm-today-chip" id="tmTodayChip"></div>
   </div>
 
+  <!-- three tabs: what you use all day, what you look at to improve, and what you set once -->
+  <nav class="tm-tabs" id="tmTabs" role="tablist" aria-label="Timer page">
+    <button type="button" role="tab" data-tab="focus" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>Focus</button>
+    <button type="button" role="tab" data-tab="insights"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/></svg>Insights</button>
+    <button type="button" role="tab" data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Settings</button>
+  </nav>
+
   <!-- the key numbers, with their trend -->
-  <div class="tm-kpis">
+  <div data-tab-of="focus" class="tm-kpis">
     <div class="kpi"><span class="k-l">Focused today</span><b id="tmToday">0m</b><span class="k-d" id="kdToday"></span><svg class="spark" id="spToday" viewBox="0 0 120 34" preserveAspectRatio="none"></svg></div>
     <div class="kpi"><span class="k-l" id="tmWeekLbl">This week</span><b id="tmWeekTot">0m</b><span class="k-d" id="kdWeek"></span><svg class="spark" id="spWeek" viewBox="0 0 120 34" preserveAspectRatio="none"></svg></div>
     <div class="kpi"><span class="k-l">Revenue work, this week</span><b id="tmRevKpi">–</b><span class="k-d" id="kdRev"></span><svg class="spark" id="spRev" viewBox="0 0 120 34" preserveAspectRatio="none"></svg></div>
     <div class="kpi"><span class="k-l">Day streak</span><b id="tmStreak">0</b><span class="k-d" id="kdStreak"></span><div class="k-dots" id="spStreak"></div></div>
   </div>
 
-  <div class="tm-grid">
+  <div data-tab-of="focus" class="tm-grid">
     <!-- the timer -->
     <section class="tm-card" aria-label="Timer">
       <div class="tm-modes" role="tablist"><button type="button" data-mode="timer" class="on">Timer</button><button type="button" data-mode="sw">Stopwatch</button></div>
@@ -1194,28 +1216,8 @@
         <button type="button" class="tm-sec" id="tmFinish">Finish</button>
       </div>
       <button type="button" class="tm-manual-btn" id="tmManOpen">+ Add time manually</button>
+      <button type="button" class="tm-fstat" id="tmFStat"></button>
       <div class="tm-hint" id="tmHint">Drag the ring or scroll on the time to set it · Space to start · <button type="button" class="tm-link" id="tmKeysBtn">? Shortcuts</button></div>
-      <div class="tm-focus">
-        <label class="tm-switch" title="Focus mode"><input type="checkbox" id="tmFocusOn"><i></i></label>
-        <div class="tm-focus-t"><b>Focus mode</b><span id="tmFocusMsg">Pause distracting sites while the timer runs</span></div>
-        <button type="button" class="tm-sec tm-small" id="tmFocusSites">Sites</button>
-      </div>
-      <div class="tm-focus tm-snd-row">
-        <span class="tm-snd-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
-        <div class="tm-focus-t"><b>Timer sound</b><span id="tmSndMsg">Bright chime</span></div>
-        <button type="button" class="tm-sec tm-small" id="tmSndPrev" title="Play it">▶</button>
-        <button type="button" class="tm-sec tm-small" id="tmSndSet">Change</button>
-      </div>
-      <div class="tm-focus">
-        <label class="tm-switch" title="Gap reminder"><input type="checkbox" id="tmGapOn"><i></i></label>
-        <div class="tm-focus-t"><b>Gap reminder</b><span id="tmGapMsg">A nudge when you haven't tracked anything for a while</span></div>
-        <button type="button" class="tm-sec tm-small" id="tmGapSet">Settings</button>
-      </div>
-      <div class="tm-focus">
-        <label class="tm-switch" title="Blocked words"><input type="checkbox" id="tmWordsOn"><i></i></label>
-        <div class="tm-focus-t"><b>Blocked words</b><span id="tmWordsMsg">Block searches and sites with words you choose</span></div>
-        <button type="button" class="tm-sec tm-small" id="tmWordsSet">Words</button>
-      </div>
     </section>
 
     <!-- your productivity, and bringing in earlier tracking -->
@@ -1228,20 +1230,11 @@
       <div class="tm-goal" id="tmGoal"></div>
     </section>
 
-    <section class="tm-card tm-imp" aria-label="Bring in your past tracking">
-      <div class="tm-imp-head"><div><span class="tm-eyebrow">Import</span><h3>Bring in your past tracking</h3><p>Already tracked your time in Excel, a CSV or a Word document? Bring it in, and it counts in your overview.</p></div></div>
-      <label class="tm-drop" id="tmDrop" tabindex="0">
-        <input type="file" id="tmFile" accept=".xlsx,.xls,.csv,.txt,.docx,.tsv" hidden>
-        <span class="tm-drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
-        <b>Drop a file here, or click to choose</b><small>Excel (.xlsx, .xls), CSV, Word (.docx) or a text file</small>
-      </label>
-      <div id="tmImpStep" hidden></div>
-    </section>
     </div>
   </div>
 
   <!-- today's plan -->
-  <section class="tm-card tm-wide" aria-label="Today's plan">
+  <section data-tab-of="focus" class="tm-card tm-wide" aria-label="Today's plan">
     <div class="tm-sec-head">
       <div><span class="tm-eyebrow">Plan</span><h2>Today's plan</h2><p id="tmPlanSub">Give your day a time budget per activity, and see how far you are.</p></div>
       <div class="tm-plan-sum" id="tmPlanSum"></div>
@@ -1254,8 +1247,30 @@
     </div>
   </section>
 
+  <!-- the weekly AI review -->
+  <section data-tab-of="insights" class="tm-card tm-wide" aria-label="Weekly review">
+    <div class="tm-sec-head">
+      <div><span class="tm-eyebrow">AI review</span><h2>Your weekly review</h2><p>PalaTrack's AI reads your week and tells you what went well, where your time leaked, and what to change.</p></div>
+      <div class="tm-tools"><select id="tmRevPick" class="tm-revpick" aria-label="Earlier reviews" hidden></select>
+        <button type="button" class="tm-sec" id="tmRevNow">This week so far</button><button type="button" class="tm-pgo" id="tmRevLast" style="height:40px;padding:0 16px">Review last week</button></div>
+    </div>
+    <div id="tmReview"><div class="tm-empty">No review yet. Click “Review last week” to get your first one.</div></div>
+  </section>
+  <!-- what your time is worth -->
+  <section data-tab-of="insights" class="tm-card tm-wide" aria-label="What your time is worth">
+    <div class="tm-sec-head">
+      <div><span class="tm-eyebrow">Value</span><h2>What your time is worth</h2><p id="tmValSub">Put a price on your time, and see what distractions cost and what your outreach brings in.</p></div>
+      <div class="tm-val-set">
+        <label>Your hourly rate<span><select id="tmCur" aria-label="Currency"><option>€</option><option>$</option><option>£</option></select><input id="tmRate" type="text" inputmode="decimal" class="num" placeholder="100"></span></label>
+        <label title="What a client is worth × how often a call turns into a client. For example €3,000 × 1 in 5 = €600.">A booked call is worth<span><b id="tmCur2">€</b><input id="tmCallVal" type="text" inputmode="decimal" class="num" placeholder="600"></span></label>
+        <button type="button" class="tm-calc-btn" id="tmCalcOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>What's my hour worth?</button>
+      </div>
+    </div>
+    <div class="tm-lost" id="tmLost" hidden></div>
+    <div class="tm-res" id="tmVal"></div>
+  </section>
   <!-- where your time goes -->
-  <section class="tm-card tm-wide" aria-label="Where your time goes">
+  <section data-tab-of="insights" class="tm-card tm-wide" aria-label="Where your time goes">
     <div class="tm-sec-head">
       <div><span class="tm-eyebrow">Breakdown</span><h2>Where your time goes</h2><p id="tmBdSub">Your activities, by share of your focus time.</p></div>
       <div class="tm-periods" id="tmPeriods" role="tablist">
@@ -1273,24 +1288,13 @@
       </div>
     </div>
   </section>
-
-  <!-- when you focus -->
-  <section class="tm-card tm-wide" aria-label="When you focus">
-    <div class="tm-sec-head">
-      <div><span class="tm-eyebrow">Patterns</span><h2>When you focus</h2><p id="tmHeatSub">Your focus time per weekday and hour, over the last 4 weeks.</p></div>
-      <div class="heat-legend"><span>Less</span><i style="opacity:.12"></i><i style="opacity:.35"></i><i style="opacity:.6"></i><i style="opacity:1"></i><span>More</span></div>
-    </div>
-    <div class="tm-heat" id="tmHeat"></div>
-  </section>
-
   <!-- time vs results -->
-  <section class="tm-card tm-wide" aria-label="Time vs. results">
+  <section data-tab-of="insights" class="tm-card tm-wide" aria-label="Time vs. results">
     <div class="tm-sec-head"><div><span class="tm-eyebrow">Results</span><h2>Time vs. results</h2><p id="tmResSub">What your time on LinkedIn produced, from your DM log.</p></div></div>
     <div class="tm-res" id="tmRes"><div class="tm-empty">Loading your DM log…</div></div>
   </section>
-
   <!-- LinkedIn time (automatic) and distraction attempts -->
-  <section class="tm-card tm-wide" aria-label="LinkedIn time">
+  <section data-tab-of="insights" class="tm-card tm-wide" aria-label="LinkedIn time">
     <div class="tm-sec-head">
       <div><span class="tm-eyebrow">Automatic</span><h2>Your time on LinkedIn</h2><p id="tmLiSub">Measured by the PalaTrack extension while LinkedIn is in front and you're active. No timer needed.</p></div>
       <div class="tm-periods" id="tmLiPer"><button type="button" data-lp="today" class="on">Today</button><button type="button" data-lp="7">7 days</button><button type="button" data-lp="30">30 days</button></div>
@@ -1298,39 +1302,70 @@
     <div id="tmLi"><div class="tm-empty">Loading from the extension…</div></div>
     <div class="tm-att" id="tmAtt"></div>
   </section>
-
-  <!-- what your time is worth -->
-  <section class="tm-card tm-wide" aria-label="What your time is worth">
+  <!-- when you focus -->
+  <section data-tab-of="insights" class="tm-card tm-wide" aria-label="When you focus">
     <div class="tm-sec-head">
-      <div><span class="tm-eyebrow">Value</span><h2>What your time is worth</h2><p id="tmValSub">Put a price on your time, and see what distractions cost and what your outreach brings in.</p></div>
-      <div class="tm-val-set">
-        <label>Your hourly rate<span><select id="tmCur" aria-label="Currency"><option>€</option><option>$</option><option>£</option></select><input id="tmRate" type="text" inputmode="decimal" class="num" placeholder="100"></span></label>
-        <label title="What a client is worth × how often a call turns into a client. For example €3,000 × 1 in 5 = €600.">A booked call is worth<span><b id="tmCur2">€</b><input id="tmCallVal" type="text" inputmode="decimal" class="num" placeholder="600"></span></label>
-        <button type="button" class="tm-calc-btn" id="tmCalcOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>What's my hour worth?</button>
-      </div>
+      <div><span class="tm-eyebrow">Patterns</span><h2>When you focus</h2><p id="tmHeatSub">Your focus time per weekday and hour, over the last 4 weeks.</p></div>
+      <div class="heat-legend"><span>Less</span><i style="opacity:.12"></i><i style="opacity:.35"></i><i style="opacity:.6"></i><i style="opacity:1"></i><span>More</span></div>
     </div>
-    <div class="tm-lost" id="tmLost" hidden></div>
-    <div class="tm-res" id="tmVal"></div>
+    <div class="tm-heat" id="tmHeat"></div>
   </section>
-
-  <!-- the weekly AI review -->
-  <section class="tm-card tm-wide" aria-label="Weekly review">
-    <div class="tm-sec-head">
-      <div><span class="tm-eyebrow">AI review</span><h2>Your weekly review</h2><p>PalaTrack's AI reads your week and tells you what went well, where your time leaked, and what to change.</p></div>
-      <div class="tm-tools"><select id="tmRevPick" class="tm-revpick" aria-label="Earlier reviews" hidden></select>
-        <button type="button" class="tm-sec" id="tmRevNow">This week so far</button><button type="button" class="tm-pgo" id="tmRevLast" style="height:40px;padding:0 16px">Review last week</button></div>
-    </div>
-    <div id="tmReview"><div class="tm-empty">No review yet. Click “Review last week” to get your first one.</div></div>
-  </section>
-
   <!-- your activity -->
-  <section class="tm-card tm-wide" aria-label="Your activity">
+  <section data-tab-of="insights" class="tm-card tm-wide" aria-label="Your activity">
     <div class="tm-sec-head">
       <div><span class="tm-eyebrow">Log</span><h2>Your activity</h2><p id="tmCount">Everything you worked on, day by day. Click a session to change it.</p></div>
       <div class="tm-tools"><input id="tmSearch" type="search" placeholder="Search your activity…"><span class="tm-filter" id="tmFilter" hidden></span><span class="tm-filter" id="tmFilter2" hidden></span><button type="button" class="tm-sec" id="tmManOpen2">+ Add time</button><button type="button" class="tm-sec" id="tmExport">Export</button><button type="button" class="tm-sec tm-danger" id="tmDelAll">Delete all</button></div>
     </div>
     <div class="tm-list" id="tmList"><div class="tm-empty">Your sessions will show up here.</div></div>
   </section>
+
+  <!-- settings: set once, then forget -->
+  <section data-tab-of="settings" class="tm-card tm-wide tm-setcard" aria-label="Settings">
+    <div class="tm-sec-head"><div><h2>While you focus</h2><p>What happens while your timer runs, and the reminders around it.</p></div></div>
+    <div class="tm-focus">
+      <label class="tm-switch" title="Focus mode"><input type="checkbox" id="tmFocusOn"><i></i></label>
+      <div class="tm-focus-t"><b>Focus mode</b><span id="tmFocusMsg">Pause distracting sites while the timer runs</span></div>
+      <button type="button" class="tm-sec tm-small" id="tmFocusSites">Sites</button>
+    </div>
+    <div class="tm-focus tm-snd-row">
+      <span class="tm-snd-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+      <div class="tm-focus-t"><b>Timer sound</b><span id="tmSndMsg">Bright chime</span></div>
+      <button type="button" class="tm-sec tm-small" id="tmSndPrev" title="Play it">▶</button>
+      <button type="button" class="tm-sec tm-small" id="tmSndSet">Change</button>
+    </div>
+    <div class="tm-focus">
+      <label class="tm-switch" title="Gap reminder"><input type="checkbox" id="tmGapOn"><i></i></label>
+      <div class="tm-focus-t"><b>Gap reminder</b><span id="tmGapMsg">A nudge when you haven't tracked anything for a while</span></div>
+      <button type="button" class="tm-sec tm-small" id="tmGapSet">Settings</button>
+    </div>
+    <div class="tm-focus">
+      <label class="tm-switch" title="Blocked words"><input type="checkbox" id="tmWordsOn"><i></i></label>
+      <div class="tm-focus-t"><b>Blocked words</b><span id="tmWordsMsg">Block searches and sites with words you choose</span></div>
+      <button type="button" class="tm-sec tm-small" id="tmWordsSet">Words</button>
+    </div>
+  </section>
+
+  <section data-tab-of="settings" class="tm-card tm-wide tm-setcard" aria-label="Your hourly rate">
+    <div class="tm-sec-head"><div><h2>What your time is worth</h2><p>Your hourly rate and what a booked call is worth are set in Insights, under “What your time is worth”. They're used for money left on the table and the weekly review.</p></div>
+      <button type="button" class="tm-sec" id="tmGoValue">Set them</button></div>
+  </section>
+
+    <section data-tab-of="settings" class="tm-card tm-wide tm-imp" aria-label="Bring in your past tracking">
+      <div class="tm-imp-head"><div><span class="tm-eyebrow">Import</span><h3>Bring in your past tracking</h3><p>Already tracked your time in Excel, a CSV or a Word document? Bring it in, and it counts in your overview.</p></div></div>
+      <label class="tm-drop" id="tmDrop" tabindex="0">
+        <input type="file" id="tmFile" accept=".xlsx,.xls,.csv,.txt,.docx,.tsv" hidden>
+        <span class="tm-drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+        <b>Drop a file here, or click to choose</b><small>Excel (.xlsx, .xls), CSV, Word (.docx) or a text file</small>
+      </label>
+      <div id="tmImpStep" hidden></div>
+    </section>
+
+
+
+
+
+
+
 </div>
 </div>
 </div>
@@ -2170,6 +2205,7 @@
   }
   function paintFocus(){
     const on = !!(settings.focus && settings.focus.on), n = ((settings.focus && settings.focus.sites) || []).length; $('tmFocusOn').checked = on;
+    const fs = $('tmFStat'); if(fs){ fs.classList.toggle('on', on); fs.innerHTML = `<i></i>Focus mode ${on ? 'on' : 'off'}${on && running() && typeof isBreak === 'function' && isBreak() ? ' · paused for your break' : ''} · <span style="text-decoration:underline;text-underline-offset:3px">change</span>`; }
     const prob = focusProblem(), row = $('tmFocusOn').closest('.tm-focus');
     let msg = 'Off: turn it on to pause distracting sites while the timer runs';
     if(prob) msg = prob.msg;
@@ -2578,7 +2614,7 @@
   // ---------- interactive: click a day or an hour to see those sessions ----------
   let dayFilter = '', slotFilter = null;
   $('tmWeek').addEventListener('click', (e) => { const d = e.target.closest('.tm-day[data-day]'); if(!d) return;
-    dayFilter = dayFilter === d.dataset.day ? '' : d.dataset.day; slotFilter = null; logDays = 60; renderStatsNow(true); renderLog(); if(dayFilter) $('tmList').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+    dayFilter = dayFilter === d.dataset.day ? '' : d.dataset.day; slotFilter = null; logDays = 60; renderStatsNow(true); renderLog(); if(dayFilter){ showTab('insights', true); } if(dayFilter) $('tmList').scrollIntoView({behavior: 'smooth', block: 'start'}); });
   $('tmHeat').addEventListener('click', (e) => { const c = e.target.closest('.hc[data-slot]'); if(!c) return;
     const [wd, h] = c.dataset.slot.split('-').map(Number); slotFilter = slotFilter && slotFilter.wd === wd && slotFilter.h === h ? null : {wd, h, label: c.dataset.label}; dayFilter = ''; logDays = 60;
     renderHeat(); renderLog(); if(slotFilter) $('tmList').scrollIntoView({behavior: 'smooth', block: 'start'}); });
@@ -2673,6 +2709,19 @@
     $('tmCalc').hidden = true; saveCalc(); saveValue(); showToast('Saved: your time is now valued at ' + ((settings.value && settings.value.cur) || '€') + NUM.format(calcResult.rate) + ' per hour'); };
   const saveValue = () => { settings.value = {cur: $('tmCur').value, rate: Math.max(0, numOf($('tmRate'))), callValue: Math.max(0, numOf($('tmCallVal')))}; saveSettings({value: settings.value}); renderValue(); };
   $('tmRate').addEventListener('change', saveValue); $('tmCallVal').addEventListener('change', saveValue); $('tmCur').addEventListener('change', saveValue);
+  // ---------- the tabs ----------
+  const TABS = ['focus', 'insights', 'settings'];
+  function showTab(t, push){
+    if(!TABS.includes(t)) t = 'focus';
+    document.querySelector('.tm-shell').dataset.tab = t;
+    document.querySelectorAll('#tmTabs [data-tab]').forEach((b) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    if(push) history.replaceState(null, '', t === 'focus' ? location.pathname + location.search : '#' + t);
+    window.dispatchEvent(new Event('resize'));   // charts that size themselves to the page
+  }
+  $('tmTabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if(b){ showTab(b.dataset.tab, true); window.scrollTo({top: 0}); const m = document.querySelector('.seq-main'); if(m) m.scrollTo({top: 0}); } };
+  $('tmFStat').onclick = () => { showTab('settings', true); };
+  $('tmGoValue').onclick = () => { showTab('insights', true); setTimeout(() => { const v = $('tmRate'); v.closest('section').scrollIntoView({behavior: 'smooth', block: 'start'}); v.focus(); }, 60); };
+  showTab((location.hash || '').slice(1) || 'focus');   // opens on Focus (the timer), unless the address says #insights or #settings
   // ---------- 6) the weekly AI review ----------
   let reviewWeek = null, reviewBusy = false;
   function weekSummary(mon){
