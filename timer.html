@@ -1994,8 +1994,19 @@
   let dmLogs = null;
   const DM_KEY = 'ptDmLite';
   // only what the numbers need: when each message was sent and by whom, and when a call was booked
-  const lite = (c) => ({m: (c.messages || []).map((x) => [x.from === 'me' ? 1 : 0, ms(x.at)]), b: ms(c.callBookedAt)});
+  const lite = (c) => ({m: (c.messages || []).map((x) => [x.from === 'me' ? 1 : 0, ms(x.at)]), b: ms(c.callBookedAt), l: (c.prospect && c.prospect.lead && c.prospect.lead.leadId) || ''});
   try{ const c = JSON.parse(localStorage.getItem(DM_KEY) || 'null'); if(c && c.uid) dmLogs = c.list; }catch(e){}
+  // calls you booked on your boards: every lead with a "Call booked" date, from all boards you can open
+  let boardCalls = null; const BC_KEY = 'ptBoardCalls';
+  try{ const c = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); if(c && c.uid) boardCalls = c.list; }catch(e){}
+  function loadBoardCalls(){ if(!wsId || !uid) return;
+    const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 400 * 864e5);
+    db.collection('workspaces').doc(wsId).collection('boards').get().then((bs) => Promise.all(bs.docs.map((b) =>
+      b.ref.collection('leads').where('callBookedAt', '>=', since).get().then((q) => q.docs.map((d) => { const x = d.data();
+        return x.deleted || (x.createdByUid && x.createdByUid !== uid) ? null : {id: d.id, b: ms(x.callBookedAt)}; }).filter(Boolean)).catch(() => []))))
+      .then((lists) => { boardCalls = [].concat(...lists); try{ localStorage.setItem(BC_KEY, JSON.stringify({uid, list: boardCalls})); }catch(e){} renderResults(); renderValue(); })
+      .catch((e) => console.warn('board calls', e));
+  }
   function loadDmLogs(){ if(!wsId || !uid) return;
     const go = () => db.collection('linkedinDmLogs').where('workspaceId', '==', wsId).where('createdBy', '==', uid).get()
       .then((snap) => { dmLogs = snap.docs.map((d) => lite(d.data())); try{ localStorage.setItem(DM_KEY, JSON.stringify({uid, list: dmLogs})); }catch(e){} renderResults(); renderValue(); })
@@ -2140,7 +2151,11 @@
   function dmStats(from, to){ to = to || Infinity; let sent = 0, replies = 0, convs = 0, calls = 0;
     (dmLogs || []).forEach((c) => { let firstMine = 0;
       (c.m || []).forEach(([mine, t]) => { if(mine && t && (!firstMine || t < firstMine)) firstMine = t; if(t < from || t >= to) return; if(mine) sent++; else replies++; });
-      if(firstMine >= from && firstMine < to) convs++; if(c.b >= from && c.b < to) calls++; });
+      if(firstMine >= from && firstMine < to) convs++; });
+    const booked = new Set();
+    (dmLogs || []).forEach((c, i) => { if(c.b >= from && c.b < to) booked.add(c.l || 'dm' + i); });
+    (boardCalls || []).forEach((x) => { if(x.b >= from && x.b < to) booked.add(x.id); });
+    calls = booked.size;
     return {sent, replies, convs, calls}; }
   const sumBy = (list, fn) => list.reduce((n, s) => n + (fn(s) ? (s.seconds || 0) : 0), 0);
   const typeOf = (s) => catOf(actKey(s), actName(s));
@@ -2733,6 +2748,7 @@
     if(!user){ location.href = 'home.html'; return; }
     uid = user.uid; setTimeout(savePending, 1500);
     try{ const c = JSON.parse(localStorage.getItem(DM_KEY) || 'null'); dmLogs = c && c.uid === uid ? c.list : null; }catch(e){ dmLogs = null; }   // only your own summary
+    try{ const c = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); boardCalls = c && c.uid === uid ? c.list : null; }catch(e){ boardCalls = null; }
     const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 366 * 864e5);
     db.collection('timeLogs').doc(uid).collection('sessions').where('endedAt', '>=', since).orderBy('endedAt', 'desc').limit(4000).onSnapshot((snap) => {
       sessions = snap.docs.map((d) => { const x = d.data(); return {...x, _raw: x, id: d.id, endedAt: x.endedAt && x.endedAt.toMillis ? x.endedAt.toMillis() : Date.now()}; });
@@ -2746,7 +2762,7 @@
       if(settings.sound && SND){ SND.set(settings.sound.id, settings.sound.vol); paintSnd(); } }, () => arrived('settings'));
     db.doc(`userDirectory/${uid}`).get().then((doc) => {
       wsId = doc.exists ? doc.data().workspaceId : null; if(!wsId){ if(!dmLogs) dmLogs = []; renderResults(); return; }
-      loadDmLogs();
+      loadDmLogs(); loadBoardCalls();
       const base = db.collection('tasks').where('workspaceId', '==', wsId);
       Promise.all([base.where('createdBy', '==', uid).get(), base.where('assignees', 'array-contains', uid).get()]).then(([a, b]) => {
         const map = new Map([...a.docs, ...b.docs].map((d) => [d.id, {id: d.id, ...d.data()}]));

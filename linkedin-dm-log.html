@@ -1001,8 +1001,8 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
     ref.get().then((d)=>{ if(!d.exists) return; const x = d.data(); if(x.status === status) return;
       const u = {status, statusChangedAt: FV.serverTimestamp()};
       if(status === 'Call booked'){ if(!x.callBookedAt) u.callBookedAt = FV.serverTimestamp(); u.contacted = true; }
-      else if(x.status === 'Call booked') u.callBookedAt = null;
-      if(status === 'Won'){ u.showedUp = true; u.contacted = true; u.noShow = false; if(!x.contactedAt) u.contactedAt = FV.serverTimestamp(); if(x.callBookedAt) delete u.callBookedAt; }
+      else if(x.status === 'Call booked' && status !== 'Won' && status !== 'Lost') u.callBookedAt = null;   // Won or Lost keeps the booked date
+      if(status === 'Won'){ u.showedUp = true; u.contacted = true; u.noShow = false; if(!x.contactedAt) u.contactedAt = FV.serverTimestamp(); }
       return ref.update(u);
     }).catch(()=>{});
     return true;
