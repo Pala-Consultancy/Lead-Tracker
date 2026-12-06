@@ -581,11 +581,13 @@
           <button type="button" class="bg-t bg-own${bgOf(t) === 'image' ? ' on' : ''}" data-bgimg="1" title="Your own image" style="${t.bgImage ? `background:url('${esc(t.bgImage)}') center/cover` : 'background:#334155'}"><span class="dark">🖼️ Image</span></button>
           <input type="file" accept="image/*" hidden id="fBgFile"></div>
         ${bgOf(t) === 'image' ? `<label class="f" style="margin-top:12px">Darken image <span id="ovVal" style="font-weight:500">${Math.round((t.overlay != null ? t.overlay : 0.55) * 100)}%</span></label><input type="range" id="fOverlay" min="0" max="0.9" step="0.05" value="${t.overlay != null ? t.overlay : 0.55}" style="width:100%">` : ''}
-        <label class="f" style="margin-top:14px">Pattern</label>
-        <div class="seg">${[['dots', '⠿ Dots'], ['grid', '▦ Grid'], ['none', 'None']].map(([k, l]) => `<button type="button" data-pattern="${k}" class="${(t.pattern || 'dots') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <label class="f" style="margin-top:14px">Look</label>
+        <div class="seg">${[['premium', 'Premium'], ['classic', 'Classic']].map(([k, l]) => `<button type="button" data-look="${k}" class="${(t.style === 'classic' ? 'classic' : 'premium') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        ${t.style === 'classic' ? `<label class="f" style="margin-top:14px">Pattern</label>
+        <div class="seg">${[['dots', '⠿ Dots'], ['grid', '▦ Grid'], ['none', 'None']].map(([k, l]) => `<button type="button" data-pattern="${k}" class="${(t.pattern || 'dots') === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
         <div class="fonts2">
-          <div><label class="f" style="margin-top:14px">Headings font</label>${fontSelect('fHead', t.fontHead)}</div>
-          <div><label class="f" style="margin-top:14px">Text font</label>${fontSelect('fBody', t.fontBody)}</div>
+          <div><label class="f" style="margin-top:14px">Headings font</label>${fontSelect('fHead', t.style === 'classic' ? t.fontHead : CallPage.fontsOf(t)[0], t.style !== 'classic')}</div>
+          <div><label class="f" style="margin-top:14px">Text font</label>${fontSelect('fBody', t.style === 'classic' ? t.fontBody : CallPage.fontsOf(t)[1], t.style !== 'classic')}</div>
         </div>
       </div>
       <div class="sec"><h3>✨ Header</h3>
@@ -603,11 +605,11 @@
   }
   const bgOf = (t) => t.bg || (t.mode === 'light' ? 'light' : 'dark');
   const lumOf = (hex) => { const c = parseInt(String(hex).slice(1), 16); return (0.299 * (c >> 16 & 255) + 0.587 * (c >> 8 & 255) + 0.114 * (c & 255)) / 255; };
-  const FONT_GROUPS = [['Modern', ['montserrat', 'inter', 'poppins', 'sora', 'outfit', 'space-grotesk', 'raleway']], ['Bold display', ['oswald', 'bebas-neue']], ['Elegant', ['playfair', 'dm-serif', 'lora']]];
-  function fontSelect(id, val) {
+  const FONT_GROUPS = [['Modern', ['inter-tight', 'montserrat', 'inter', 'poppins', 'sora', 'outfit', 'space-grotesk', 'raleway']], ['Bold display', ['oswald', 'bebas-neue']], ['Elegant', ['playfair', 'dm-serif', 'lora']]];
+  function fontSelect(id, val, pro) {
     val = val || 'montserrat';
     return `<select class="in" id="${id}" style="font-family:${CallPage.fontStack(val)};font-size:15px">` + FONT_GROUPS.map(([g, ks]) => `<optgroup label="${g}">` +
-      ks.map((k) => `<option value="${k}" ${k === val ? 'selected' : ''} style="font-family:${CallPage.fontStack(k)}">${CallPage.FONTS[k][0]}</option>`).join('') + '</optgroup>').join('') + '</select>';
+      ks.filter((k) => !(pro && k === 'montserrat')).map((k) => `<option value="${k}" ${k === val ? 'selected' : ''} style="font-family:${CallPage.fontStack(k)}">${CallPage.FONTS[k][0]}</option>`).join('') + '</optgroup>').join('') + '</select>';
   }
   function renderBlocks() {
     let step = 0;
@@ -707,6 +709,7 @@
     if (d.accent) { cur.theme.accent = d.accent; $('fAccent').value = d.accent; document.querySelectorAll('[data-accent]').forEach((b) => b.classList.toggle('on', b === t)); changed(); }
     else if (d.bg) { cur.theme.bg = d.bg; renderForm(); changed(); }
     else if (d.bgimg) { if (cur.theme.bgImage && cur.theme.bg !== 'image') { cur.theme.bg = 'image'; renderForm(); changed(); } else $('fBgFile').click(); }
+    else if (d.look) { cur.theme.style = d.look; renderForm(); changed(); }
     else if (d.pattern) { cur.theme.pattern = d.pattern; document.querySelectorAll('[data-pattern]').forEach((b) => b.classList.toggle('on', b === t)); changed(); }
     else if (d.add) { const b = {id: uidGen(), type: d.add, title: ''};
       if (d.add === 'booking') Object.assign(b, {title: 'Add Our Call To Your Calendar', text: ''});
