@@ -25,6 +25,9 @@
   // The current board (if the page was opened for one) is carried along.
   var board = new URLSearchParams(location.search).get('board');
   var q = board ? '?board=' + encodeURIComponent(board) : '';
+  // Client processes is only for PalaTrack's owner: everyone else doesn't see it (the page and the database check it too)
+  var OWNER_EMAILS = ['gabriele.oizaz@pala-consultancy.com'];
+  var OWNER_SEEN = false; try { OWNER_SEEN = localStorage.getItem('ptOwner') === '1'; } catch (e) {}
   var SETS = /^nav(Settings|Billing|Help)$/.test(active);   // on a settings, billing or help page: the menu starts open
   var SVGO = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
   var SET_IC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
@@ -62,7 +65,7 @@
       link('navLinkedinPost', 'linkedin-post-composer.html' + q, 'LinkedIn Post') +
       link('navContentWriter', 'content-writer.html', 'Content writer') +
       '<div class="seq-sidebar-label">Clients</div>' +
-      link('navClients', 'client-processes.html', 'Client processes') +
+      link('navClients', 'client-processes.html', 'Client processes').replace('<a ', '<a data-owner-only="1"' + (OWNER_SEEN ? '' : ' style="display:none"') + ' ') +
       link('navCallPages', 'call-pages.html', 'Pre Call Conversion System') +
       link('navOfferDoc', 'offer-doc.html', 'Offer Doc') +
       '<div class="seq-sidebar-label">Workspace</div>' +
@@ -183,6 +186,15 @@
     new MutationObserver(function(){ var open = hs2.classList.contains('open') || hs2.style.display === 'flex' || hs2.style.display === 'block'; if(open && !hs2.classList.contains('open')) hs2.classList.add('open'); if(ht2.getAttribute('aria-expanded') !== String(open)) ht2.setAttribute('aria-expanded', open); })
       .observe(hs2, {attributes: true, attributeFilter: ['class', 'style']});
   }
+
+  // ----- Client processes: only for the owner -----
+  (function ownerOnly(tries) {
+    var fb = window.firebase, u = fb && fb.apps && fb.apps.length && fb.auth && fb.auth().currentUser;
+    if (!u) { if ((tries || 0) < 40) setTimeout(function () { ownerOnly((tries || 0) + 1); }, 250); return; }
+    var mine = OWNER_EMAILS.indexOf(String(u.email || '').toLowerCase()) >= 0;
+    try { localStorage.setItem('ptOwner', mine ? '1' : '0'); } catch (e) {}
+    [].forEach.call(document.querySelectorAll('[data-owner-only]'), function (a) { a.style.display = mine ? '' : 'none'; });
+  })(0);
 
   // ----- Your name, photo and role (the same on every page) -----
   // Shown at once from the last visit (remembered in this browser), then refreshed from your profile. It keeps
@@ -1014,7 +1026,7 @@
     var s = steps[idx], hole = root.querySelector('.tt-hole'), bub = root.querySelector('.tt-bubble');
     var name = ''; try { var n = (document.getElementById('seqSidebarUserName') || {}).textContent || ''; n = n.trim().split(/\s+/)[0]; if (n && n !== '…') name = ', ' + n; } catch (e) {}
     var spot = steps.filter(function (x) { return !x.center; }), pos = spot.indexOf(s);
-    var body = s.items ? '<div class="tt-list">' + s.items.map(function (it) {
+    var body = s.items ? '<div class="tt-list">' + s.items.filter(function (it) { var e = document.querySelector(it.sel); return !(e && e.offsetParent === null); }).map(function (it) {
         var el = document.querySelector(it.sel), ic = el && el.querySelector('svg');
         return '<div class="tt-item"><span class="tt-ic">' + (ic ? ic.outerHTML : '') + '</span><div><b>' + it.name + '</b><span>' + it.text + '</span></div></div>';
       }).join('') + '</div>' : '<p>' + s.text + '</p>';

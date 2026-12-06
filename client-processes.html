@@ -2762,5 +2762,26 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     }, (err) => { console.warn(err); ready(); });
   });
 </script>
+<script>
+/* Client processes is only for PalaTrack's owner. Anyone else who opens this page sees a short message instead
+   (and can't create anything: the database checks it too). Your clients' own pages are not affected. */
+(function () {
+  var OWNER = ['gabriele.oizaz@pala-consultancy.com'];
+  (function check(n) {
+    var fb = window.firebase, u = fb && fb.apps && fb.apps.length && fb.auth && fb.auth().currentUser;
+    if (!u) { if (n < 80) setTimeout(function () { check(n + 1); }, 250); return; }
+    if (OWNER.indexOf(String(u.email || '').toLowerCase()) >= 0) return;
+    var root = document.getElementById('appRoot'); if (root) root.style.visibility = 'hidden';
+    var ov = document.createElement('div');
+    ov.setAttribute('style', 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--paper,#F4F6FB);font-family:Inter,sans-serif');
+    ov.innerHTML = '<div style="max-width:420px;text-align:center;background:var(--panel,#fff);border:1px solid var(--border,#E3E8F0);border-radius:16px;padding:32px 28px">' +
+      '<div style="width:48px;height:48px;margin:0 auto 14px;border-radius:12px;background:#EEF0FF;color:#4F46E5;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>' +
+      '<h2 style="margin:0 0 8px;font:700 20px \'Inter Tight\',Inter,sans-serif;color:var(--ink,#101828)">Not available on your account</h2>' +
+      '<p style="margin:0 0 18px;font-size:14px;line-height:1.55;color:var(--slate,#667085)">Client processes isn\u2019t part of your PalaTrack plan.</p>' +
+      '<a href="home.html" style="display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:10px;background:#4F46E5;color:#fff;font-weight:600;font-size:14px;text-decoration:none">Back to Home</a></div>';
+    document.body.appendChild(ov);
+  })(0);
+})();
+</script>
 </body>
 </html>
