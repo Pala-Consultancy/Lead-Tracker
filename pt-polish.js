@@ -14,8 +14,46 @@
   var html = document.documentElement; html.classList.add('pt-polish');
 
   // ---------- the styles ----------
-  var ACC = '#4F46E5', ACC_D = '#4338CA';
+  var ACC = '#3730B3', ACC_D = '#2A2494';   // the brand indigo (the same as the website)
   var css = [
+    // ---------- premium: warm paper, near-black ink, one indigo, quiet lines (light mode; dark mode keeps its own colours) ----------
+    'html.pt-polish:not([data-theme="dark"]){--paper:#FAF9F7;--panel:#FFFFFF;--panel-alt:#F6F5F2;--border:#E8E6E1;--border-soft:#EFEEEA;--ink:#0C0E13;--slate:#5E6470;--slate-light:#8A8F99;--teal:#3730B3;--teal-dark:#2A2494;--teal-deep:#1E1A7A;--pt-line:rgba(12,14,19,.08);}',
+    'html.pt-polish:not([data-theme="dark"]),html.pt-polish:not([data-theme="dark"]) body{background:#FAF9F7 !important;background-image:none !important;}',
+    'html.pt-polish:not([data-theme="dark"]) body::before,html.pt-polish:not([data-theme="dark"]) body::after{background-image:none !important;}',
+    'html.pt-polish body{-webkit-font-smoothing:antialiased;}',
+    // headings: Inter Tight, tight and calm
+    'html.pt-polish h1,html.pt-polish h2{font-family:"Inter Tight","Inter",sans-serif !important;letter-spacing:-.03em !important;}',
+    'html.pt-polish:not([data-theme="dark"]) h1,html.pt-polish:not([data-theme="dark"]) h2{color:#0C0E13;}',
+    'html.pt-polish h1{font-weight:700 !important;}',
+    // the side panel: quiet, with one clear current page
+    'html.pt-polish:not([data-theme="dark"]) .pts-host{background:#FBFBFA !important;border-right:1px solid var(--pt-line) !important;--pts-soft:#F1F0ED;}',
+    'html.pt-polish .pts-host .pts-word{font-family:"Inter Tight","Inter",sans-serif !important;font-weight:700 !important;}',
+    'html.pt-polish .pts-host .pts-logo{box-shadow:none !important;}',
+    'html.pt-polish .pts-host .seq-sidebar-label{font:600 11px Inter,sans-serif !important;letter-spacing:.08em !important;padding:16px 10px 5px !important;}',
+    'html.pt-polish:not([data-theme="dark"]) .pts-host .seq-sidebar-label{color:#9A9FA8 !important;}',
+    'html.pt-polish .pts-host .seq-sidebar-link{font-weight:500 !important;}',
+    'html.pt-polish:not([data-theme="dark"]) .pts-host .seq-sidebar-link:not(.active):not(.pts-signout){color:#4A4F5A !important;}',
+    'html.pt-polish .pts-host .seq-sidebar-link .icon{opacity:.75;}',
+    'html.pt-polish:not([data-theme="dark"]) .pts-host .seq-sidebar-link:not(.active):hover{background:#F1F0ED !important;color:#0C0E13 !important;}',
+    'html.pt-polish:not([data-theme="dark"]) .pts-host .seq-sidebar-link.active{background:#fff !important;color:#3730B3 !important;font-weight:600 !important;box-shadow:0 0 0 1px var(--pt-line),0 1px 2px rgba(12,14,19,.06) !important;}',
+    'html.pt-polish .pts-host .seq-sidebar-link.active .icon{opacity:1;}',
+    'html.pt-polish:not([data-theme="dark"]) .pts-host .pts-user{background:#fff !important;box-shadow:0 0 0 1px var(--pt-line);}',
+    // the older page headers (Statistics, Team chat, Team, Billing…): no big logo tile, a calm title
+    'html.pt-polish .title-row > .logo-badge,html.pt-polish .title-row > .title-divider,html.pt-polish .title-text > .eyebrow{display:none !important;}',
+    'html.pt-polish:not([data-theme="dark"]) #appRoot > header,html.pt-polish:not([data-theme="dark"]) .app > header{background:transparent !important;border-bottom-color:var(--pt-line) !important;box-shadow:none !important;backdrop-filter:none !important;}',
+    'html.pt-polish .title-text h1{font-size:clamp(24px,2.4vw,30px) !important;}',
+    // the sign-in screen: no floating colour blobs, dots or cursor glow; one calm card
+    'html.pt-polish .login-bg-orb,html.pt-polish .login-orb-parallax,html.pt-polish .login-cursor-glow,html.pt-polish .login-bg-dotgrid,html.pt-polish .login-eyebrow{display:none !important;}',
+    'html.pt-polish .login-title{font-family:"Inter Tight","Inter",sans-serif !important;font-weight:700 !important;letter-spacing:-.03em;font-size:24px !important;}',
+    'html.pt-polish .login-logo-circle{box-shadow:none !important;}',
+    'html.pt-polish:not([data-theme="dark"]) .login-card{border:1px solid var(--pt-line) !important;box-shadow:0 30px 70px -30px rgba(12,14,19,.25),0 2px 6px rgba(12,14,19,.04) !important;border-radius:20px !important;}',
+    'html.pt-polish:not([data-theme="dark"]) #loginScreen{background:#FAF9F7 !important;background-image:none !important;}',
+    'html.pt-polish .login-card::before,html.pt-polish .login-card::after{display:none !important;}',
+    // cards: white, a thin warm line, almost no shadow
+    'html.pt-polish:not([data-theme="dark"]) .pt-card{border-color:var(--pt-line) !important;box-shadow:0 1px 2px rgba(12,14,19,.04) !important;}',
+    // inputs: calm, indigo focus ring
+    'html.pt-polish:not([data-theme="dark"]) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.pt-polish:not([data-theme="dark"]) select,html.pt-polish:not([data-theme="dark"]) textarea{border-color:#E3E1DC;}',
+    'html.pt-polish input:focus-visible,html.pt-polish select:focus-visible,html.pt-polish textarea:focus-visible{outline:none;border-color:#3730B3 !important;box-shadow:0 0 0 3px rgba(55,48,179,.14) !important;}',
     // flat, solid buttons
     'html.pt-polish .pt-solid{background:' + ACC + ' !important;background-image:none !important;border-color:' + ACC + ' !important;box-shadow:none !important;text-shadow:none !important;}',
     'html.pt-polish .pt-solid:hover:not(:disabled){background:' + ACC_D + ' !important;border-color:' + ACC_D + ' !important;}',
@@ -63,6 +101,23 @@
     'html.pt-polish.pt-xm-on .home-hub-card::after,html.pt-polish.pt-xm-on .home-quick-card::after,html.pt-polish.pt-xm-on .attention-card::after{display:none !important;}'
   ].join('\n');
   var st = document.createElement('style'); st.id = 'ptPolishCss'; st.textContent = css;
+
+  // no Sora anywhere in the tracker: every style rule that asks for Sora gets Inter Tight instead (done once the page's
+  // styles are in, and again when a page adds styles later)
+  var swapped = new WeakSet();
+  function noSora() {
+    [].forEach.call(document.styleSheets, function (sh) {
+      if (swapped.has(sh)) return; var rules; try { rules = sh.cssRules; } catch (e) { return; }   // other sites' sheets can't be read
+      if (!rules) return; swapped.add(sh);
+      (function walk(list) { [].forEach.call(list, function (r) {
+        if (r.cssRules && !r.style) return walk(r.cssRules);
+        if (r.style && /sora/i.test(r.style.fontFamily || '')) r.style.setProperty('font-family', r.style.fontFamily.replace(/['"]?Sora['"]?/gi, "'Inter Tight'"), r.style.getPropertyPriority('font-family'));
+        if (r.cssRules) walk(r.cssRules);
+      }); })(rules);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', noSora); else noSora();
+  addEventListener('load', noSora); setTimeout(noSora, 2500);
   (document.head || html).appendChild(st);
 
   // ---------- the line icons (24×24, drawn with lines) ----------
