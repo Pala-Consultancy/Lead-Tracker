@@ -56,6 +56,21 @@
     'html.pt-polish .home-quick-card .pt-li-badge,html.pt-polish .home-quick-card .home-quick-badge{box-shadow:0 0 0 2px #fff !important;}',
     'html.pt-polish[data-theme="dark"] .pt-li-badge,html.pt-polish[data-theme="dark"] .tk-bell-badge,html.pt-polish[data-theme="dark"] .notif-badge{background:#6D67E8 !important;box-shadow:0 0 0 2px var(--panel,#14151C) !important;}',
     'html.pt-polish .chat-unread-dot{width:7px !important;height:7px !important;background:#3730B3 !important;box-shadow:none !important;}',
+    // the "Welcome back" message: calm and refined (the logo instead of a waving hand, no confetti)
+    'html.pt-polish .welcome-overlay{background:rgba(12,14,19,.32) !important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}',
+    'html.pt-polish .welcome-confetti{display:none !important;}',
+    'html.pt-polish .welcome-card{max-width:420px !important;padding:40px 40px 34px !important;border-radius:24px !important;border:1px solid rgba(12,14,19,.08) !important;box-shadow:0 40px 90px -30px rgba(12,14,19,.4) !important;background:#fff !important;}',
+    'html.pt-polish .welcome-emoji{font-size:0 !important;width:48px !important;height:48px !important;margin:0 auto 22px !important;border-radius:13px !important;background:url("palatrack-logo.png?v=2026-12-06") center/cover no-repeat !important;animation:none !important;box-shadow:none !important;filter:none !important;opacity:1 !important;transform:none !important;display:block !important;}',
+    'html.pt-polish .welcome-emoji::before,html.pt-polish .welcome-emoji::after{display:none !important;}',
+    'html.pt-polish .welcome-title{font:700 28px/1.15 "Inter Tight","Inter",sans-serif !important;letter-spacing:-.035em !important;color:#0C0E13 !important;margin:0 0 10px !important;}',
+    'html.pt-polish .welcome-name{color:#3730B3 !important;background:none !important;-webkit-text-fill-color:#3730B3 !important;}',
+    'html.pt-polish .welcome-sub{font:400 15.5px/1.55 Inter,sans-serif !important;color:#5E6470 !important;margin:0 0 28px !important;}',
+    'html.pt-polish .welcome-cta{display:inline-flex !important;align-items:center;justify-content:center;gap:10px;width:100% !important;height:48px !important;padding:0 22px !important;border-radius:12px !important;background:#3730B3 !important;background-image:none !important;color:#fff !important;font:600 15px Inter,sans-serif !important;box-shadow:0 10px 24px -12px rgba(55,48,179,.7) !important;}',
+    'html.pt-polish .welcome-cta:hover{background:#2A2494 !important;}',
+    'html.pt-polish[data-theme="dark"] .welcome-card{background:#14151C !important;border-color:rgba(255,255,255,.08) !important;}',
+    'html.pt-polish[data-theme="dark"] .welcome-title{color:#F2F3F5 !important;} html.pt-polish[data-theme="dark"] .welcome-name{color:#A9A5FF !important;-webkit-text-fill-color:#A9A5FF !important;}',
+    // the tour's first and last card: the logo instead of an emoji
+    'html.pt-polish #ptTour .tt-emoji{font-size:0 !important;width:44px !important;height:44px !important;margin:0 auto 16px !important;border-radius:12px !important;background:url("palatrack-logo.png?v=2026-12-06") center/cover no-repeat !important;}',
     // cards: white, a thin warm line, almost no shadow
     'html.pt-polish:not([data-theme="dark"]) .pt-card{border-color:var(--pt-line) !important;box-shadow:0 1px 2px rgba(12,14,19,.04) !important;}',
     // inputs: calm, indigo focus ring
