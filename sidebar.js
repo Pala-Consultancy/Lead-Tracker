@@ -180,7 +180,7 @@
   } else {
     // Home's own code toggles the help menu with a class; keep the arrow in sync.
     var ht2 = document.getElementById('helpMenuToggle'), hs2 = document.getElementById('helpSubmenu');
-    new MutationObserver(function(){ var open = hs2.classList.contains('open') || hs2.style.display === 'flex' || hs2.style.display === 'block'; if(open) hs2.classList.add('open'); ht2.setAttribute('aria-expanded', open); })
+    new MutationObserver(function(){ var open = hs2.classList.contains('open') || hs2.style.display === 'flex' || hs2.style.display === 'block'; if(open && !hs2.classList.contains('open')) hs2.classList.add('open'); if(ht2.getAttribute('aria-expanded') !== String(open)) ht2.setAttribute('aria-expanded', open); })
       .observe(hs2, {attributes: true, attributeFilter: ['class', 'style']});
   }
 

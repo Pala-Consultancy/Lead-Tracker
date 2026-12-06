@@ -224,17 +224,33 @@
     if (nx && /^H[1-3]$/.test(nx.tagName) && parseFloat(getComputedStyle(nx).fontSize) >= 18) { el.classList.add('pt-eyebrow'); return; }
     el.classList.add('pt-label'); if (fs <= 12) el.classList.add('pt-small');
   }
-  var SEL_EL = 'button,a,[role="button"],input[type="submit"],input[type="button"],label,div,section,article,aside,span,i,li';
+  var SEL_EL = 'button,a,[role="button"],input[type="submit"],input[type="button"],label,section,article,[class*="card" i],[class*="panel" i],[class*="box" i],[class*="tile" i],[class*="icon" i],[class*="badge" i]';
   var SEL_LBL = 'div,span,p,small,h4,h5,h6,label,b,strong,em,i,li,dt';
+  var idle = window.requestIdleCallback || function (f) { return setTimeout(function () { f({timeRemaining: function () { return 8; }}); }, 30); };
   function run(root) {
     if (!root || !root.querySelectorAll) return;
     try { iconize(root); } catch (e) {}
-    var els = root.querySelectorAll(SEL_EL); for (var i = 0; i < els.length; i++) { try { polishEl(els[i]); } catch (e) {} }
-    var lb = root.querySelectorAll(SEL_LBL); for (var j = 0; j < lb.length; j++) { try { polishLabel(lb[j]); } catch (e) {} }
+    var work = [].slice.call(root.querySelectorAll(SEL_EL)).map(function (e) { return [polishEl, e]; })
+      .concat([].slice.call(root.querySelectorAll(SEL_LBL)).filter(function (e) { return e.childElementCount <= 2 && e.textContent.length <= 60; }).map(function (e) { return [polishLabel, e]; }));
+    if (work.length < 250) { work.forEach(function (w) { try { w[0](w[1]); } catch (e) {} }); return; }
+    var i = 0; (function step(dl) { var t = Date.now();
+      while (i < work.length && (dl && dl.timeRemaining ? dl.timeRemaining() > 2 : Date.now() - t < 8)) { try { work[i][0](work[i][1]); } catch (e) {} i++; }
+      if (i < work.length) idle(step, {timeout: 400}); })();
+  }
+  // animations that repaint the page on every frame for ever (a pulsing glow, a moving background) are stopped:
+  // they keep the computer busy and make scrolling and typing feel slow. Moving and fading (the cheap kind) stay.
+  var CHEAP = {transform: 1, opacity: 1, translate: 1, scale: 1, rotate: 1, offset: 1, easing: 1, composite: 1, computedOffset: 1};
+  function calm() {
+    if (!document.getAnimations) return;
+    document.getAnimations().forEach(function (a) { try {
+      var e = a.effect; if (!e || !e.getTiming || e.getTiming().iterations !== Infinity) return;
+      var heavy = e.getKeyframes().some(function (k) { return Object.keys(k).some(function (p) { return !CHEAP[p]; }); });
+      if (heavy) { a.pause(); if (e.target && e.target.style) e.target.style.animationPlayState = 'paused'; }
+    } catch (x) {} });
   }
   // whole page once it's there, then only what changes (gathered, a few times a second at most)
   var pending = new Set(), timer = 0;
-  function flush() { timer = 0; var roots = Array.from(pending); pending.clear(); roots.forEach(function (r) { if (r.isConnected) run(r); }); }
+  function flush() { timer = 0; var roots = Array.from(pending); pending.clear(); roots.forEach(function (r) { if (r.isConnected) run(r); }); calm(); }
   function start() {
     run(document.body);
     new MutationObserver(function (ms) {
@@ -242,9 +258,9 @@
       if (pending.size && !timer) timer = setTimeout(flush, 120);
     }).observe(document.body, {childList: true, subtree: true});
     // things that were hidden at first (tabs, dialogs) are checked when they show
-    setTimeout(function () { run(document.body); }, 1500);
+    calm(); setTimeout(function () { run(document.body); calm(); }, 1500); setTimeout(calm, 5000);
     // a window that opens after a click (it was in the page but hidden): only those are checked, so clicks stay fast
-    var again = 0, idle = window.requestIdleCallback || function (f) { return setTimeout(f, 60); };
+    var again = 0;
     document.addEventListener('click', function () { clearTimeout(again); again = setTimeout(function () { idle(function () {
       document.querySelectorAll('dialog,[role="dialog"],[class*="modal" i],[class*="dlg" i],[class*="overlay" i],[class*="popup" i],[class*="drawer" i],[class*="sheet" i]').forEach(function (d) { if (d.offsetParent || getComputedStyle(d).position === 'fixed') run(d); });
     }); }, 300); }, true);

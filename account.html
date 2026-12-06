@@ -1017,7 +1017,9 @@ html[data-theme="dark"] .confirm-modal-icon.warn{background:var(--c-red-bg, rgba
 <style id="accPremium">
   /* ---------- Account settings: the app's side menu, one column of clear sections ---------- */
   .acc-layout{display:flex;height:100vh;}
-  .acc-layout > .seq-sidebar{flex-shrink:0;height:100%;}
+  html:has(.acc-layout),html:has(.acc-layout) body{overflow:hidden;height:100%;}   /* the page itself never scrolls: only the settings column does */
+  html:has(#loginScreen[style*="flex"]),html:has(#loginScreen[style*="flex"]) body{overflow:auto;}
+  .acc-layout > .seq-sidebar{flex-shrink:0;height:100% !important;max-height:100vh;overflow-y:auto !important;}
   .acc-main{flex:1;min-width:0;height:100%;overflow-y:auto;scroll-behavior:smooth;}
   .acc-main .app{max-width:980px;padding:40px 40px 80px;}
   .acc-head{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 22px;padding:0;border:0;}
@@ -2852,7 +2854,7 @@ html[data-theme="dark"] .confirm-modal-icon.warn{background:var(--c-red-bg, rgba
     $('accHeroMeta').textContent = [e, [r, c].filter(Boolean).join(' at ')].filter(Boolean).join(' · ');
   }
   ['fullName','emailField','roleField','companyField'].forEach(function(id){ var el = $(id); if(el){ el.addEventListener('input', hero); el.addEventListener('change', hero); } });
-  var n = 0, t = setInterval(function(){ hero(); if(++n > 30) clearInterval(t); }, 400);   // your profile arrives a moment after the page
+  var n = 0, t = setInterval(function(){ hero(); if(++n > 30 || ($('fullName') && $('fullName').value)) clearInterval(t); }, 500);   // your profile arrives a moment after the page
   var main = document.querySelector('.acc-main'), links = [].slice.call(document.querySelectorAll('.acc-nav a'));
   links.forEach(function(a){ a.addEventListener('click', function(ev){ ev.preventDefault(); var sec = document.querySelector(a.getAttribute('href')); if(sec) sec.scrollIntoView({behavior: 'smooth', block: 'start'}); }); });
   function spy(){ var cur = links[0]; links.forEach(function(a){ var sec = document.querySelector(a.getAttribute('href')); if(sec && sec.getBoundingClientRect().top < 140) cur = a; }); links.forEach(function(a){ a.classList.toggle('on', a === cur); }); }
