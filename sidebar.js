@@ -45,6 +45,16 @@
     return '<a class="seq-sidebar-link' + (id === active ? ' active' : '') + '" id="' + id + '" href="' + href + '"' + (id === active ? ' aria-current="page"' : '') + '>' +
       '<span class="icon">' + (I[id] || '') + '</span> <span class="pts-label">' + label + '</span></a>';
   }
+  // The sections (Email, LinkedIn…) fold open and closed. The section of the page you're on is always open;
+  // the others remember how you left them (in this browser).
+  var OPEN = {}; try { OPEN = JSON.parse(localStorage.getItem('ptsGroups') || '{}') || {}; } catch (e) {}
+  function group(key, label, ids, inner, labelId, hide) {
+    var on = ids.indexOf(active) >= 0 || OPEN[key] === true;
+    return '<button type="button" class="seq-sidebar-label pts-grp-h' + (on ? ' open' : '') + '" data-grp="' + key + '" aria-expanded="' + on + '"' +
+      (labelId ? ' id="' + labelId + '"' : '') + (hide ? ' style="display:none"' : '') + '>' + label +
+      '<svg class="pts-grp-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' +
+      '<div class="pts-grp' + (on ? ' open' : '') + '" data-grp-body="' + key + '"><div class="pts-grp-in">' + inner + '</div></div>';
+  }
   var html =
     '<a class="pts-brand" href="home.html" aria-label="PalaTrack home"><span class="seq-sidebar-logo pts-logo"><img id="sidebarLogoImg" src="' + LOGO + '" alt=""></span><span class="pts-word">PalaTrack</span></a>' +
     '<div class="seq-sidebar-user pts-user" id="seqSidebarUser">' +
@@ -58,24 +68,25 @@
       link('navDashboard', 'boards.html', 'Boards') +
       link('navTasks', 'tasks.html', 'Time management') +
       link('navCalendar', 'calendar.html', 'Calendar') +
-      '<div class="seq-sidebar-label">Email</div>' +
-      link('navSequences', 'sequences.html' + q, 'Sequences') +
-      link('navCampaigns', 'campaigns.html' + q, 'Email campaigns') +
-      link('navScheduled', 'scheduled-emails.html' + q, 'Scheduled') +
-      '<div class="seq-sidebar-label">LinkedIn</div>' +
-      link('navLinkedinSeq', 'linkedin-dm-log.html' + q, 'LinkedIn DM log') +
-      link('navLinkedinPost', 'linkedin-post-composer.html' + q, 'LinkedIn Post') +
-      link('navContentWriter', 'content-writer.html', 'Content writer') +
-      '<div class="seq-sidebar-label">Landing pages</div>' +
-      link('navLandingTypes', 'landing-pages.html', 'Types') +
+      group('email', 'Email', ['navSequences', 'navCampaigns', 'navScheduled'],
+        link('navSequences', 'sequences.html' + q, 'Sequences') +
+        link('navCampaigns', 'campaigns.html' + q, 'Email campaigns') +
+        link('navScheduled', 'scheduled-emails.html' + q, 'Scheduled')) +
+      group('linkedin', 'LinkedIn', ['navLinkedinSeq', 'navLinkedinPost', 'navContentWriter'],
+        link('navLinkedinSeq', 'linkedin-dm-log.html' + q, 'LinkedIn DM log') +
+        link('navLinkedinPost', 'linkedin-post-composer.html' + q, 'LinkedIn Post') +
+        link('navContentWriter', 'content-writer.html', 'Content writer')) +
+      group('landing', 'Landing pages', ['navLandingTypes'],
+        link('navLandingTypes', 'landing-pages.html', 'Types')) +
       // Clients: only shows when there's something in it for you (Client processes is yours only; Offer Doc is for the clients you invite)
-      '<div class="seq-sidebar-label" id="ptsClientsLabel"' + (OWNER_SEEN || OFFER_SEEN ? '' : ' style="display:none"') + '>Clients</div>' +
-      link('navClients', 'client-processes.html', 'Client processes').replace('<a ', '<a data-owner-only="1"' + (OWNER_SEEN ? '' : ' style="display:none"') + ' ') +
-      link('navOfferDoc', 'offer-doc.html', 'Offer Doc').replace('<a ', '<a data-offerdoc-only="1"' + (OWNER_SEEN || OFFER_SEEN ? '' : ' style="display:none"') + ' ') +
-      '<div class="seq-sidebar-label">Workspace</div>' +
-      link('navChat', 'chat.html', 'Team chat') +
-      link('navLibrary', 'library.html', 'Library') +
-      link('navTeam', 'team.html', 'Team') +
+      group('clients', 'Clients', ['navClients', 'navOfferDoc'],
+        link('navClients', 'client-processes.html', 'Client processes').replace('<a ', '<a data-owner-only="1"' + (OWNER_SEEN ? '' : ' style="display:none"') + ' ') +
+        link('navOfferDoc', 'offer-doc.html', 'Offer Doc').replace('<a ', '<a data-offerdoc-only="1"' + (OWNER_SEEN || OFFER_SEEN ? '' : ' style="display:none"') + ' '),
+        'ptsClientsLabel', !(OWNER_SEEN || OFFER_SEEN)) +
+      group('workspace', 'Workspace', ['navChat', 'navLibrary', 'navTeam'],
+        link('navChat', 'chat.html', 'Team chat') +
+        link('navLibrary', 'library.html', 'Library') +
+        link('navTeam', 'team.html', 'Team')) +
       '<a id="navTrash" href="trash.html" hidden aria-hidden="true" tabindex="-1" style="display:none"></a>' +   // kept invisible: pages set its link on start
     '</nav>' +
     '<div class="seq-sidebar-bottom pts-bottom">' +
@@ -126,6 +137,18 @@
     '.pts-host .seq-sidebar-link:focus-visible{outline:2px solid var(--teal);outline-offset:1px;}' +
     '.pts-host .pts-label{flex:1;min-width:0;}' +
     '.pts-host .seq-sidebar-label{font:700 10.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--slate-light,#8CA0B3);padding:14px 10px 4px;}' +
+    '.pts-host .pts-grp-h{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;cursor:pointer;text-align:left;border-radius:8px;margin-top:2px;transition:color .15s;}' +
+    '.pts-host .pts-grp-h:hover{color:var(--ink,#1B2430) !important;}' +
+    '.pts-host .pts-grp-h:focus-visible{outline:2px solid #3730B3;outline-offset:-2px;}' +
+    '.pts-host .pts-grp-chev{flex:none;opacity:.7;transform:rotate(-90deg);transition:transform .2s ease;}' +
+    '.pts-host .pts-grp-h.open .pts-grp-chev{transform:none;}' +
+    '.pts-host .pts-grp{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease;}' +
+    '.pts-host .pts-grp.open,.pts-host.pts-touring .pts-grp{grid-template-rows:1fr;}' +
+    '.pts-host .pts-grp-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;}' +
+    '.pts-host .pts-grp:not(.open) .pts-grp-in{visibility:hidden;}' +
+    '.pts-host.pts-touring .pts-grp .pts-grp-in{visibility:visible;}' +
+    // a closed section with a count in it shows a small dot, so nothing gets missed
+    '.pts-host .pts-grp-h:not(.open):has(+ .pts-grp .pt-li-badge)::after{content:"";width:7px;height:7px;border-radius:50%;background:#3730B3;margin-left:auto;margin-right:8px;}' +
     '.pts-host .pts-bottom{margin-top:auto;padding-top:12px;border-top:1px solid var(--border-soft,var(--pts-line));display:flex;flex-direction:column;gap:2px;}' +
     '.pts-host .pts-theme{display:flex;gap:4px;margin:0 0 8px;background:var(--panel-alt,var(--pts-soft));border-radius:11px;padding:3px;}' +
     '.pts-host .pts-theme .theme-toggle-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 6px;border:0;border-radius:8px;background:none;color:var(--slate);font:600 12.5px Inter,sans-serif;cursor:pointer;}' +
@@ -161,6 +184,12 @@
   host.classList.add('pts-host');
   host.setAttribute('aria-label', 'Side panel');
   host.innerHTML = html;
+  host.addEventListener('click', function (e) {
+    var h = e.target.closest('.pts-grp-h'); if (!h) return;
+    var key = h.getAttribute('data-grp'), body = host.querySelector('[data-grp-body="' + key + '"]'), on = !h.classList.contains('open');
+    h.classList.toggle('open', on); h.setAttribute('aria-expanded', on); if (body) body.classList.toggle('open', on);
+    OPEN[key] = on; try { localStorage.setItem('ptsGroups', JSON.stringify(OPEN)); } catch (err) {}
+  });
   if(isHome) document.body.classList.add('pts-on-home');
   lockHref('navDashboard', 'boards.html');
 
@@ -1068,6 +1097,7 @@
   function go(d) { var n = idx + d; if (n < 0) return; if (n >= steps.length) { end(true); return; } idx = n; render(true); }
   function end(done) {
     if (!root) return;
+    var hh = host(); if (hh) hh.classList.remove('pts-touring');
     document.removeEventListener('keydown', key, true); window.removeEventListener('resize', onResize);
     var r = root; root = null; r.style.transition = 'opacity .3s ease'; r.style.opacity = '0'; setTimeout(function () { r.remove(); }, 320);
     if (opts.onFinish) try { opts.onFinish(!!done); } catch (e) {}
@@ -1081,7 +1111,7 @@
   var rt = null; function onResize() { clearTimeout(rt); rt = setTimeout(function () { if (root) render(false); }, 120); }
   function start(o) {
     if (root || !available()) return false;
-    opts = o || {}; idx = 0; steps = STEPS.slice();
+    opts = o || {}; idx = 0; steps = STEPS.slice(); var hh = host(); if (hh) hh.classList.add('pts-touring');
     if (!document.getElementById('ptTourCss')) { var st = document.createElement('style'); st.id = 'ptTourCss'; st.textContent = CSS; document.head.appendChild(st); }
     root = document.createElement('div'); root.id = 'ptTour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'ttT');
     root.innerHTML = '<div class="tt-shade"></div><div class="tt-hole"></div><div class="tt-bubble"></div>';
