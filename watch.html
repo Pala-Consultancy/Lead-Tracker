@@ -97,6 +97,9 @@
     firebase.firestore().doc('publicVslPages/' + slug).get().then(function(d){
       if(!d.exists || !d.data().page){ state('Page not found', 'This page doesn’t exist or isn’t published anymore.'); return; }
       var page = d.data().page, P = VslPage.merge(page);
+      // your own page: the PalaTrack link sends visitors there (with the personal link and the utm tags); it tracks itself with vsltrack.js
+      var ext = page.external && page.external.on && /^https:\/\//i.test(page.external.url || '') ? page.external.url : '';
+      if(ext){ try { var u = new URL(ext); qs.forEach(function(v, k){ if(k !== 'p') u.searchParams.set(k, v); }); if(who) u.searchParams.set('w', who); location.replace(u.href); return; } catch(e){} }
       // A/B test: each visitor keeps seeing the same headline; once you pick a winner, everyone sees that one
       if(P.ab && P.ab.on && P.hero.headlineB){
         var w = P.ab.winner === 'a' || P.ab.winner === 'b' ? P.ab.winner : '';

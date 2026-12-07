@@ -333,6 +333,7 @@
     h += grp('faq', IC.q, 'Questions', inp('faq.title', 'Title', 'Questions you might have') + listEd('faq.items', 'faq', 'Question'), 'faq.on');
     if (A === 'form') h += grp('form', IC.form, 'Application form', formEd());
     h += grp('foot', IC.foot, 'Footer', area('footer.text', 'Small print', 'This site is not part of Facebook or Google. Results vary…', 3) + inp('footer.privacy', 'Link to your privacy policy', 'https://…'));
+    if (P.external && P.external.on) h = `<div class="note" style="margin-bottom:12px">You use your own page (${esc(P.external.url || 'no address yet')}). Visitors of your PalaTrack link go there, so this editor isn’t used. Change it in Settings → Your own page.</div>` + h;
     $('form').innerHTML = h;
   }
   function segF(path, label, opts2) {
@@ -501,7 +502,9 @@
   }
   $('liveSw').addEventListener('click', async () => {
     if (!cur.live) {
-      if (!VslPage.parseVideo(cur.page.video.url)) { toast('Add your video link first (Edit → Video).', true); return; }
+      const ex = cur.page.external || {};
+      if (ex.on && !/^https:\/\//i.test(ex.url || '')) { toast('Add the address of your own page first (Settings → Your own page).', true); showTab('settings'); return; }
+      if (!ex.on && !VslPage.parseVideo(cur.page.video.url)) { toast('Add your video link first (Edit → Video).', true); return; }
       if (!cur.slug) { cur.slug = slugify(cur.name) || 'my-video'; if (cur.slug.length < 3) cur.slug += '-page'; }
       if (!(await slugFree(cur.slug))) { toast('The link ' + cur.slug + ' is taken. Pick another one in Settings.', true); showTab('settings'); return; }
     }
@@ -545,6 +548,13 @@
     let h = '';
     h += `<div class="cardx"><h3>Link</h3><div class="sub">The address you share. Changing it turns the old link off.</div>
       <div class="row"><span class="hint" style="flex:none;margin:0">${esc(PUBLIC.replace(/^https?:\/\//, ''))}?p=</span><input class="in" id="sSlug" value="${esc(cur.slug || slugify(cur.name))}" maxlength="40"></div><div class="hint" id="slugHint"></div></div>`;
+    const EX = P.external || {};
+    const snippet = `<script src="https://www.palatrack.com/vsltrack.js" data-page="${cur.slug || slugify(cur.name)}" defer><\/script>`;
+    h += `<div class="cardx"><h3>Your own page</h3><div class="sub">Already have a VSL page on your own website? Keep it, and let PalaTrack track it: the same analytics, personal links and alerts.</div>
+      <label class="chk"><input type="checkbox" data-sk="external.on"${EX.on ? ' checked' : ''}><span>I use my own page<small>Your PalaTrack link then sends visitors to your page, and the editor here isn’t used.</small></span></label>
+      ${EX.on ? `<div class="f"><label>The address of your page</label><input class="in" data-sk="external.url" value="${esc(EX.url || '')}" placeholder="https://www.yourwebsite.com/your-vsl-page"></div>
+      <div class="f"><label>Put this line on your page, just before &lt;/body&gt;</label><div class="row"><input class="in" readonly value="${esc(snippet)}" style="font-family:monospace;font-size:12px"><button type="button" class="btn sm" id="snipCopy" style="flex:none">Copy</button></div>
+      <div class="hint">It tracks Wistia, YouTube, Vimeo and video files, clicks on links to Calendly or #book (or any button with data-pt-cta), and calls booked in an embedded Calendly. The link name in it must stay the same as the link above.</div></div>` : ''}</div>`;
     h += `<div class="cardx"><h3>Look</h3><div class="sub">Your colour, light or dark, and your logo.</div>
       <div class="lbl">Colour</div><div class="swatches" id="sCol">${COLORS.map((c) => `<button type="button" data-c="${c}" style="background:${c}" class="${P.style.accent === c ? 'on' : ''}" aria-label="${c}"></button>`).join('')}<input type="color" id="sColor" value="${esc(P.style.accent)}" title="Your own colour"></div>
       <div class="f"><label>Background</label><div class="seg" data-sseg="style.theme"><button type="button" data-v="light" class="${P.style.theme !== 'dark' ? 'on' : ''}">Light</button><button type="button" data-v="dark" class="${P.style.theme === 'dark' ? 'on' : ''}">Dark</button></div></div>
@@ -585,12 +595,13 @@
     const k = t.dataset.sk; if (!k) return;
     set(cur.page, k, t.type === 'checkbox' ? t.checked : t.value);
     const th = t.closest('.img-row'); if (th) th.querySelector('.img-th').style.backgroundImage = t.value ? `url(${t.value})` : '';
-    changed(); if (k === 'ab.on' || k === 'alerts.watch') buildSettings();
+    changed(); if (k === 'ab.on' || k === 'alerts.watch' || k === 'external.on') buildSettings();
   });
   $('settings').addEventListener('click', async (e) => {
     const c = e.target.closest('[data-c]'); if (c) { cur.page.style.accent = c.dataset.c; document.querySelectorAll('#sCol [data-c]').forEach((b) => b.classList.toggle('on', b === c)); $('sColor').value = c.dataset.c; changed(); return; }
     const sg = e.target.closest('[data-sseg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.sseg, sg.parentElement.dataset.sseg === 'alerts.at' ? +sg.dataset.v : sg.dataset.v); sg.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === sg)); changed(); return; }
     const up = e.target.closest('[data-sup]'); if (up) { upload(up.dataset.sup); return; }
+    if (e.target.closest('#snipCopy')) { copyText(e.target.closest('.row').querySelector('input').value, 'Copied. Paste it on your page, just before </body>.'); return; }
     if (e.target.closest('#abReset')) { cur.page.ab.winner = ''; changed(); buildSettings(); return; }
     if (e.target.closest('#delBtn')) {
       if (!confirm('Delete this page? Its link stops working and its stats are removed. This can’t be undone.')) return;
@@ -642,7 +653,7 @@
     // retention: of the people who pressed play, how many reached each 5%
     const base = Math.max(n0(T.w.b0), T.plays, 1), ret = []; for (let i = 0; i < 20; i++) ret.push(Math.min(100, n0(T.w['b' + i]) / base * 100));
     const avgWatch = T.plays ? Math.round(ret.reduce((a, x) => a + x, 0) / 20) : 0;
-    const vid = VslPage.parseVideo(p.page.video.url), trackable = vid && VslPage.TRACKABLE[vid.kind];
+    const own = !!(p.page.external && p.page.external.on), vid = VslPage.parseVideo(p.page.video.url), trackable = own || (vid && VslPage.TRACKABLE[vid.kind]);
     const W = 1000, H = 200, pts = ret.map((y, i) => [i / 19 * W, H - y / 100 * H]);
     const path = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
     let drop = -1, dropV = 0; for (let i = 1; i < 20; i++) { const dv = ret[i - 1] - ret[i]; if (dv > dropV) { dropV = dv; drop = i; } }
@@ -654,7 +665,7 @@
       <div class="kpi"><small>Pressed play</small><b>${pct(T.plays, T.views)}%</b><span>${fmt(T.plays)} plays</span></div>
       <div class="kpi"><small>Watched on average</small><b>${trackable ? avgWatch + '%' : '–'}</b><span>of the video</span></div>
       <div class="kpi"><small>Clicked the button</small><b>${pct(T.cta, T.visitors)}%</b><span>${fmt(T.cta)} clicks</span></div>
-      <div class="kpi"><small>Applications</small><b>${fmt(T.leads)}</b><span>${pct(T.leads, T.visitors)}% of visitors</span></div>
+      <div class="kpi"><small>${own ? 'Booked a call' : 'Applications'}</small><b>${fmt(T.leads)}</b><span>${pct(T.leads, T.visitors)}% of visitors</span></div>
       <div class="kpi"><small>Finished the video</small><b>${trackable ? Math.round(ret[19]) + '%' : '–'}</b><span>of people who pressed play</span></div></div>`;
     h += `<div class="cardx"><div class="row" style="align-items:flex-start"><div><h3>Visitors per day</h3><div class="sub">Unique visitors, and how many clicked the button.</div></div><div class="legend" style="flex:none"><span><i style="background:var(--ind)"></i>Visitors</span><span><i style="background:#8C87E6"></i>Clicks</span></div></div>
       <div class="chart">${series.map((s) => `<div class="c" title="${s.k}: ${s.v} visitors, ${s.c} clicks"><i style="height:${s.v / maxV * 100}%"></i><em style="height:${s.c / maxV * 100}%"></em></div>`).join('')}</div>
@@ -678,7 +689,7 @@
     }
     // ----- from visitor to revenue (all time) -----
     const ALL = sum(days), booked = pLeads.filter((l) => /call booked|won/i.test(l.status || '') || l.callBookedAt).length, won = pLeads.filter((l) => /^won$/i.test(l.status || '')), revenue = won.reduce((a, l) => a + n0(l.revenue), 0);
-    const steps = [['Visitors', ALL.visitors], ['Pressed play', ALL.plays], ['Watched half', n0(ALL.w.b10)], ['Clicked the button', ALL.cta], ['Leads', Math.max(ALL.leads, pLeads.length)], ['Calls booked', booked], ['Clients won', won.length]];
+    const steps = [['Visitors', ALL.visitors], ['Pressed play', ALL.plays], ['Watched half', n0(ALL.w.b10)], ['Clicked the button', ALL.cta], [own ? 'Booked a call' : 'Leads', Math.max(ALL.leads, pLeads.length)], ['Calls booked', booked], ['Clients won', won.length]];
     const top = Math.max(1, steps[0][1]);
     h += `<div class="cardx"><div class="row" style="align-items:flex-start"><div><h3>From visitor to client</h3><div class="sub">All time. Leads, calls and clients come from your boards: people who applied here, and people you sent a personal link to.</div></div>
       <div style="flex:none;text-align:right"><div class="sub" style="margin:0">Revenue from this page</div><b style="font:700 26px 'Inter Tight',sans-serif;color:var(--ind)">${fmt(revenue)}</b></div></div>
@@ -714,7 +725,7 @@
     const cells = Array.from({length: 20}, (_, i) => { const n = n0(heat['b' + i]), r = x.reached && x.reached['b' + i]; const o = n ? Math.min(1, 0.35 + 0.3 * (n - 1)) : r ? 0.28 : 0; return `<i style="${o ? `background:rgba(55,48,179,${o.toFixed(2)})` : ''}" title="${i * 5}–${i * 5 + 5}%${n > 1 ? ': watched ' + n + ' times' : ''}"></i>`; }).join('');
     const who = x.name ? esc(x.name) : 'Visitor', ini = x.name ? esc(x.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()) : '?';
     const meta = [SRC[x.src] || (x.src ? x.src.replace(/_/g, '.') : ''), {mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer'}[x.dev] || '', (x.tz || '').replace(/_/g, ' ')].filter(Boolean).join(' · ');
-    return `<div class="vw"><span class="av${x.name ? '' : ' anon'}">${ini}</span><div class="vw-m"><div><b>${who}</b>${x.applied ? '<span class="tg ok">Applied</span>' : ''}${n0(x.cta) ? '<span class="tg">Clicked the button</span>' : ''}${again ? '<span class="tg">Watched parts again</span>' : ''}</div>
+    return `<div class="vw"><span class="av${x.name ? '' : ' anon'}">${ini}</span><div class="vw-m"><div><b>${who}</b>${x.applied ? '<span class="tg ok">Applied</span>' : ''}${x.booked ? '<span class="tg ok">Booked a call</span>' : ''}${n0(x.cta) ? '<span class="tg">Clicked the button</span>' : ''}${again ? '<span class="tg">Watched parts again</span>' : ''}</div>
       <small>${esc(meta)}${n0(x.visits) > 1 ? ' · ' + n0(x.visits) + ' visits' : ''} · ${ago(x.lastAt)}</small></div><div class="vw-h"><div class="heat">${cells}</div><small>${x.played ? 'Watched ' + p0 + '%' : 'Didn’t press play'}</small></div></div>`;
   }
   // personal links: pick a lead, get their link
