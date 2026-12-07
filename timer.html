@@ -1233,6 +1233,9 @@
   .tm-day.today i{background:var(--tm-ind) !important;} .tm-day i.zero{background:#F1F0F6 !important;}
   .tm-day small{font-weight:500;}
   html[data-theme="dark"] .tm-ring .trk{stroke:#262A55;}
+  /* smooth: cards and days below the fold aren't drawn until you scroll to them */
+  .tm-card.tm-wide{content-visibility:auto;contain-intrinsic-size:auto 640px;}
+  .al-day{content-visibility:auto;contain-intrinsic-size:auto 420px;}
   /* ---------- premium: Insights and Settings (Dec 2026) ---------- */
   .tm-tabs{background:#F3F2EF !important;border-color:transparent !important;}
   .tm-eyebrow{background:none !important;-webkit-background-clip:initial !important;background-clip:initial !important;color:var(--tm-ind) !important;font:600 11px 'Inter',sans-serif !important;letter-spacing:.16em !important;}
@@ -2005,14 +2008,18 @@
     return [start.getTime(), Infinity];
   }
   let statsQueued = false;
+  let insightsStale = false, lowerT = 0;
   function renderStats(){ if(statsQueued) return; statsQueued = true; requestAnimationFrame(() => { statsQueued = false; renderStatsNow(); }); }
   function renderStatsNow(onlyWeek){
     try{ renderStatsWeek(onlyWeek); }catch(err){ console.error('Timer page: the week couldn’t update', err); }
     if(onlyWeek) return;
     const byDay = {}; sessions.forEach((s) => { const k = dayKey(s.endedAt); byDay[k] = (byDay[k] || 0) + (s.seconds || 0); });
-    [() => renderKpis(byDay), renderBreakdown, renderPlan, renderLog, renderHeat, renderReview].forEach((f) => {
-      try{ f(); }catch(err){ console.error('Timer page: one part couldn’t update', err); }
-    });
+    const sh = document.querySelector('.tm-shell'), onIns = !sh || sh.dataset.tab === 'insights';
+    insightsStale = !onIns;
+    const run = (f) => { try{ f(); }catch(err){ console.error('Timer page: one part couldn’t update', err); } };
+    [() => renderKpis(byDay), renderPlan].concat(onIns ? [renderReview, renderBreakdown] : []).forEach(run);
+    // the heat map and the activity list sit further down: drawn a moment later, so the tab opens at once
+    if(onIns){ clearTimeout(lowerT); lowerT = setTimeout(() => { run(renderHeat); requestAnimationFrame(() => setTimeout(() => run(renderLog), 0)); }, 0); }
   }
   function renderStatsWeek(onlyWeek){
     const byDay = {}; sessions.forEach((s) => { const k = dayKey(s.endedAt); byDay[k] = (byDay[k] || 0) + (s.seconds || 0); });
@@ -2947,7 +2954,8 @@
   document.addEventListener('pointerout', (e) => { const t = e.target.closest && e.target.closest('[data-tip]'); if(t && !(e.relatedTarget && t.contains(e.relatedTarget))) hideTip(); });
   // while you scroll, hover effects pause (so the page doesn't react to everything moving under your mouse)
   let scrollT = 0; const shell = document.querySelector('.tm-shell');
-  window.addEventListener('scroll', () => { hideTip(); if(!scrollT) shell.classList.add('scrolling'); clearTimeout(scrollT); scrollT = setTimeout(() => { scrollT = 0; shell.classList.remove('scrolling'); }, 140); }, {capture: true, passive: true});
+  const shield = document.createElement('div'); shield.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:none;'; document.body.appendChild(shield);
+  window.addEventListener('scroll', () => { if(tipEl) hideTip(); if(!scrollT) shield.style.display = 'block'; clearTimeout(scrollT); scrollT = setTimeout(() => { scrollT = 0; shield.style.display = 'none'; }, 140); }, {capture: true, passive: true});
   // ---------- interactive: the trend lines show each point ----------
   const sparkData = {};
   document.querySelectorAll('.kpi .spark').forEach((svg) => {
@@ -3082,7 +3090,7 @@
     document.querySelector('.tm-shell').dataset.tab = t;
     document.querySelectorAll('#tmTabs [data-tab]').forEach((b) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     if(push) history.replaceState(null, '', t === 'focus' ? location.pathname + location.search : '#' + t);
-    window.dispatchEvent(new Event('resize'));   // charts that size themselves to the page
+    if(t === 'insights' && insightsStale){ insightsStale = false; renderStatsNow(); }   // Insights is drawn when you open it, not while it's hidden
   }
   $('tmTabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if(b){ showTab(b.dataset.tab, true); window.scrollTo({top: 0}); const m = document.querySelector('.seq-main'); if(m) m.scrollTo({top: 0}); } };
   $('tmFStat').onclick = () => { showTab('settings', true); };
