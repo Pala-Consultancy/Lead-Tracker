@@ -325,7 +325,8 @@
       `<div class="f"><label>Show the button after</label><div class="row"><input class="in" type="number" min="0" step="5" data-k="cta.delay" value="${n0(P.cta.delay)}" style="max-width:110px"><span class="hint" style="margin:0">seconds of video${n0(P.cta.delay) ? ` (${Math.floor(n0(P.cta.delay) / 60)}:${String(n0(P.cta.delay) % 60).padStart(2, '0')})` : ' · 0 = straight away'}</span></div>
         <div class="hint">Most VSLs show the button when the offer is first mentioned in the video, so people watch the whole pitch first.</div></div>` +
       (n0(P.cta.delay) ? chk('cta.hideBelow', 'Also hide the rest of the page until then') : '') +
-      chk('cta.sticky', 'Sticky button at the bottom', 'Once the button has scrolled away, a bar with the button stays at the bottom of the screen.'));
+      chk('cta.sticky', 'Sticky button at the bottom', 'Once the button has scrolled away, a bar with the button stays at the bottom of the screen.') +
+      (P.cta.sticky ? inp('cta.stickyText', 'Text in the sticky bar', P.cta.note || P.cta.text, 'Empty: it uses the small line under the button. The button text is the same as your main button.') : ''));
     h += grp('bul', IC.list, 'What they’ll learn', inp('bullets.title', 'Title', 'What you’ll see in this video') + listEd('bullets.items', 'str', 'Point'), 'bullets.on');
     h += grp('proof', IC.star, 'Client stories', inp('proof.title', 'Title', 'What our clients say') + '<div class="hint">Add real stories from your own clients. The section only shows once you’ve added one.</div>' + listEd('proof.items', 'proof', 'Client story'), 'proof.on');
     h += grp('host', IC.user, 'About you', inp('host.name', 'Your name', 'Ethan Cole') + inp('host.role', 'Your role', 'Founder, Cole Consulting') + area('host.bio', 'A few lines about you', 'Why people should listen to you…', 4) + imgF('host.photo', 'Your photo'), 'host.on');
@@ -394,6 +395,7 @@
     if (k === 'video.url') $('vHint').innerHTML = videoHint();
     const th = t.closest('.img-row'); if (th) th.querySelector('.img-th').style.backgroundImage = t.value ? `url(${t.value})` : '';
     changed();
+    if (t.type === 'checkbox' && k === 'cta.sticky') { rebuild(); return; }
     if (t.type === 'checkbox' && k === 'cta.hideBelow') return;
     if (k === 'cta.delay') { clearTimeout(window.__rb); window.__rb = setTimeout(rebuild, 700); }
   });
@@ -457,6 +459,7 @@
     if (act === 'delItem') { get(P, key).splice(extra, 1); return structural(); }
     if (act === 'addBlock') { addBlock(extra, key); return; }
     if (act === 'edit') { openPanel(P.blocks[key] ? 'layout' : key === 'form' ? (P.cta.action === 'form' ? 'form' : 'btn') : GROUP[key] || 'layout'); return; }
+    if (act === 'stickyOff') { P.cta.sticky = false; toast('The sticky bar is off. Turn it on again under Button.'); return structural(); }
     if (act === 'up' || act === 'down') { moveBy(key, act === 'up' ? -1 : 1); return; }
     if (act === 'move') { const o = VslPage.orderOf(P).filter((k) => k !== key); let i = o.indexOf(extra.to); if (i < 0) return; if (extra.after) i++; o.splice(i, 0, key); P.order = o; return structural(); }
     if (act === 'bg') { const lk = P.look[key] = P.look[key] || {}; lk.bg = {none: 'soft', soft: 'accent', accent: 'none'}[lk.bg || 'none']; toast({soft: 'Soft background', accent: 'Your colour as background', none: 'No background'}[lk.bg]); return structural(); }

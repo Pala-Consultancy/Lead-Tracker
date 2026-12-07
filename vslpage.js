@@ -152,7 +152,7 @@
     // sticky bar
     '.vsl .v-sticky{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;justify-content:center;gap:18px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--sheet) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);transform:translateY(110%);transition:transform .3s ease;}',
     '.vsl .v-sticky.on{transform:none;} .vsl .v-sticky b{font:600 15px Inter,sans-serif;}',
-    '.vsl.v-prev .v-sticky{position:sticky;}',
+    '.vsl.v-prev .v-sticky{position:sticky;} .vsl.v-ed .v-sticky{transform:none;} .vsl.v-ed .v-sticky:hover{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 40%,transparent);} .vsl .v-sticky > .v-tools.v-tools-st{top:-40px;} .vsl .v-sticky:hover > .v-tools{opacity:1;pointer-events:auto;}',
     // calendar modal
     '.vsl-modal{position:fixed;inset:0;z-index:9999;background:rgba(8,9,14,.66);display:flex;align-items:center;justify-content:center;padding:20px;animation:vslIn .25s ease both;}',
     '.vsl-modal .box{position:relative;width:min(1000px,100%);height:min(760px,92vh);border-radius:18px;overflow:hidden;background:#fff;}',
@@ -450,7 +450,10 @@
       h += '<div class="v-blk v-bg-' + (lk.bg || 'none') + (lk.align === 'left' ? ' v-al-left' : lk.align === 'center' ? ' v-al-center' : '') + (gate ? ' v-hide' : '') + '" data-blk="' + k + '"' + (gate ? ' data-gate' : '') + '>' + tools(k, i, keys.length) + (inner || '<div class="v-wrap v-ghost">' + esc(labelOf(P, k)) + ': nothing to show yet.</div>') + '</div>' + addBar(k);
     });
     h += '<footer class="v-wrap v-foot">' + (P.footer.text || ED ? T('footer.text', 'div', '', 'Small print (optional)', true) : '') + (safeUrl(P.footer.privacy) ? '<div><a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a></div>' : '') + '</footer>';
-    if (P.cta.sticky && ctaAt >= 0) h += '<div class="v-sticky" data-sticky><b>' + esc(P.cta.note || P.cta.text) + '</b>' + (ED ? btnHTML('sm').replace(/ data-ed="[^"]*"| contenteditable="plaintext-only"/g, '') : btnHTML('sm')) + '</div>';
+    // the sticky bar: its own line of text (or the line under the button), and the same button
+    var stickyTxt = P.cta.stickyText || P.cta.note || P.cta.text;
+    if (P.cta.sticky && ctaAt >= 0) h += '<div class="v-sticky" data-sticky>' + (ED ? '<div class="v-tools v-tools-st" contenteditable="false"><span class="v-tl">Sticky bar</span><button type="button" data-sact="edit" title="More options">' + TI.edit + '</button><button type="button" data-sact="hide" title="Turn the sticky bar off">' + TI.hide + '</button></div>' +
+      '<b data-ed="cta.stickyText" data-ph="' + esc(P.cta.note || P.cta.text || 'A short line') + '" contenteditable="plaintext-only">' + esc(P.cta.stickyText || '') + '</b>' : '<b>' + esc(stickyTxt) + '</b>') + btnHTML('sm') + '</div>';
     root.innerHTML = h;
     var reveal = !gated || ctaAt < 0;
 
@@ -463,6 +466,7 @@
       on(root, 'focusout', function (e) { if (e.target.closest && e.target.closest('[data-ed]') && opts.onEditDone) opts.onEditDone(); });
       on(root, 'click', function (e) {
         if (e.target.closest('[data-ed]')) { e.preventDefault(); return; }
+        var sa = e.target.closest('[data-sact]'); if (sa) { e.preventDefault(); act(sa.dataset.sact === 'hide' ? 'stickyOff' : 'edit', 'cta'); return; }
         var a = e.target.closest('[data-act]'); if (a) { e.preventDefault(); if (a.dataset.act !== 'drag') act(a.dataset.act, a.closest('[data-blk]').dataset.blk); return; }
         var pk = e.target.closest('[data-pick]'); if (pk) { e.preventDefault(); act('pick', pk.dataset.pick); return; }
         var ai = e.target.closest('[data-additem]'); if (ai) { act('addItem', ai.dataset.additem); return; }
