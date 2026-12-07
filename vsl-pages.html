@@ -235,7 +235,7 @@
   $('cards').addEventListener('keydown', (e) => { const c = e.target.closest('[data-open]'); if (c && e.key === 'Enter') openPage(c.dataset.open); });
   $('newBtn').addEventListener('click', async () => {
     const id = db.collection('vslPages').doc().id, now = FV.serverTimestamp();
-    const page = VslPage.defaults(); page.host.name = myName || '';
+    const page = VslPage.defaults();   // starts empty: nothing is filled in with your own name
     const doc = {workspaceId: wsId, createdBy: uid, name: 'My VSL page', slug: '', live: false, page, createdAt: now, updatedAt: now};
     try { await db.doc('vslPages/' + id).set(doc); pages.unshift({id, ...doc, updatedAt: null}); openPage(id); }
     catch (e) { toast(e && e.code === 'permission-denied' ? 'VSL pages are part of Premium. Upgrade in Billing & plans to make one.' : 'Could not make the page. Try again.', true); }
@@ -309,7 +309,7 @@
       (n0(P.cta.delay) ? chk('cta.hideBelow', 'Also hide the rest of the page until then') : '') +
       chk('cta.sticky', 'Sticky button at the bottom', 'Once the button has scrolled away, a bar with the button stays at the bottom of the screen.'));
     h += grp('bul', IC.list, 'What they’ll learn', inp('bullets.title', 'Title', 'What you’ll see in this video') + listEd('bullets.items', 'str', 'Point'), 'bullets.on');
-    h += grp('proof', IC.star, 'Client stories', inp('proof.title', 'Title', 'What our clients say') + listEd('proof.items', 'proof', 'Client story'), 'proof.on');
+    h += grp('proof', IC.star, 'Client stories', inp('proof.title', 'Title', 'What our clients say') + '<div class="hint">Add real stories from your own clients. The section only shows once you’ve added one.</div>' + listEd('proof.items', 'proof', 'Client story'), 'proof.on');
     h += grp('host', IC.user, 'About you', inp('host.name', 'Your name', 'Ethan Cole') + inp('host.role', 'Your role', 'Founder, Cole Consulting') + area('host.bio', 'A few lines about you', 'Why people should listen to you…', 4) + imgF('host.photo', 'Your photo'), 'host.on');
     h += grp('faq', IC.q, 'Questions', inp('faq.title', 'Title', 'Questions you might have') + listEd('faq.items', 'faq', 'Question'), 'faq.on');
     if (A === 'form') h += grp('form', IC.form, 'Application form', formEd());
@@ -322,7 +322,7 @@
       if (kind === 'str') return `<div class="li"><button type="button" class="x" data-del="${path}" data-i="${i}" aria-label="Remove">×</button><input class="in" data-k="${path}.${i}" value="${esc(it)}" placeholder="${noun} ${i + 1}" style="padding-right:34px"></div>`;
       if (kind === 'faq') return `<div class="li"><button type="button" class="x" data-del="${path}" data-i="${i}" aria-label="Remove">×</button><div class="f"><label>Question</label><input class="in" data-k="${path}.${i}.q" value="${esc(it.q)}"></div><div class="f"><label>Answer</label><textarea class="in" data-k="${path}.${i}.a" rows="3">${esc(it.a)}</textarea></div></div>`;
       return `<div class="li"><button type="button" class="x" data-del="${path}" data-i="${i}" aria-label="Remove">×</button><div class="row"><div class="f" style="margin:0"><label>Name</label><input class="in" data-k="${path}.${i}.name" value="${esc(it.name)}"></div><div class="f" style="margin:0"><label>Role</label><input class="in" data-k="${path}.${i}.role" value="${esc(it.role)}" placeholder="Founder, …"></div></div>
-        <div class="f"><label>What they said</label><textarea class="in" data-k="${path}.${i}.quote" rows="3">${esc(it.quote)}</textarea></div>${'<div class="f"><label>Result (optional)</label><input class="in" data-k="' + path + '.' + i + '.result" value="' + esc(it.result) + '" placeholder="+12 calls a month"></div>'}${imgF(path + '.' + i + '.photo', 'Photo (optional)')}</div>`;
+        <div class="f"><label>What they said</label><textarea class="in" data-k="${path}.${i}.quote" rows="3" placeholder="Their words, as they said them">${esc(it.quote)}</textarea></div>${'<div class="f"><label>Result (optional)</label><input class="in" data-k="' + path + '.' + i + '.result" value="' + esc(it.result) + '" placeholder="+12 calls a month"></div>'}${imgF(path + '.' + i + '.photo', 'Photo (optional)')}</div>`;
     };
     return items.map(one).join('') + `<button type="button" class="add" data-addto="${path}" data-kind="${kind}">+ Add ${noun.toLowerCase()}</button>`;
   }

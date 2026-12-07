@@ -171,7 +171,7 @@
       video: {url: '', poster: '', autoplay: true, noSkip: false, smartBar: true, resume: true},
       cta: {text: 'Book your free strategy call', note: 'Free 30-minute call. No obligation.', action: 'link', url: '', newTab: false, delay: 0, hideBelow: false, sticky: true},
       bullets: {on: true, title: 'What you’ll see in this video', items: ['Why most LinkedIn content gets likes but no clients', 'The 3 posts that turn followers into booked calls', 'How to start conversations that lead to sales, without being salesy']},
-      proof: {on: true, title: 'What our clients say', items: [{name: 'Sofia Marchetti', role: 'Founder, Brightline Studio', quote: 'Within 6 weeks our calendar was full. The system is simple and it works.', result: '+12 calls a month', photo: ''}]},
+      proof: {on: true, title: 'What our clients say', items: []},   // empty: only real client stories go here
       host: {on: true, name: '', role: '', bio: '', photo: ''},
       faq: {on: true, title: 'Questions you might have', items: [{q: 'Who is this for?', a: 'For founders and consultants who sell high-ticket services and want a steady flow of clients from LinkedIn.'}, {q: 'How long does it take to see results?', a: 'Most clients book their first calls within the first 30 days.'}]},
       form: {title: 'Apply for your free call', sub: 'Answer a few short questions so we can prepare for your call.', phone: false, company: true, questions: [{label: 'What’s your biggest challenge right now?', type: 'text', options: []}], button: 'Send my application', after: 'booking', bookingUrl: '', thanks: 'Thanks! We’ll be in touch within 24 hours.', boardId: ''},
