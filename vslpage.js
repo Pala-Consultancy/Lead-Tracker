@@ -1,0 +1,450 @@
+/* PalaTrack · vslpage.js
+   Draws a VSL page (video sales letter): a headline, one video, a call to action, and the sections that build trust.
+   Used by the public page (watch.html) and by the live preview in the editor (vsl-pages.html), so both look exactly the same.
+   Everything is scoped under .vsl, so it never clashes with the app's styles.
+
+   VslPage.render(page, root, opts)
+     opts.preview   true in the editor: the delayed button shows straight away (with a note), nothing is tracked
+     opts.variant   'a' or 'b' (A/B test of the headline)
+     opts.onEvent   (type, data) → 'play' | 'progress' {buckets: [0..19]} | 'cta' | 'reveal'
+     opts.onSubmit  (answers) → Promise: the application form (the server saves the lead)
+     opts.slug      used to remember where someone stopped watching */
+(function () {
+  'use strict';
+  var esc = function (s) { return (s == null ? '' : String(s)).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
+  var nl2br = function (s) { return esc(s).replace(/\n/g, '<br>'); };
+  var safeUrl = function (u) { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { var x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
+  var hex = function (c, d) { return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : d; };
+
+  // ---------- video links ----------
+  function parseVideo(raw) {
+    var url = String(raw || '').trim(); if (!url) return null;
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    var u; try { u = new URL(url); } catch (e) { return null; }
+    var h = u.hostname.replace(/^www\.|^m\./, ''), p = u.pathname, m;
+    if (h === 'youtu.be') { m = p.match(/^\/([\w-]{6,})/); if (m) return {kind: 'youtube', id: m[1], thumb: 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg'}; }
+    if (/(^|\.)youtube(-nocookie)?\.com$/.test(h)) {
+      var id = u.searchParams.get('v') || ((p.match(/^\/(?:embed|shorts|live|v)\/([\w-]{6,})/) || [])[1]);
+      if (id) return {kind: 'youtube', id: id, thumb: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'};
+    }
+    if (/(^|\.)vimeo\.com$/.test(h)) { m = p.match(/(?:\/video)?\/(\d{5,})(?:\/([\w]+))?/); if (m) return {kind: 'vimeo', id: m[1], hash: u.searchParams.get('h') || m[2] || ''}; }
+    if (/(^|\.)loom\.com$/.test(h)) { m = p.match(/\/(?:share|embed)\/([\w]+)/); if (m) return {kind: 'iframe', label: 'Loom', src: 'https://www.loom.com/embed/' + m[1] + '?hide_owner=true&hide_share=true&hide_title=true'}; }
+    if (/(^|\.)(wistia\.com|wistia\.net)$/.test(h)) { m = p.match(/\/(?:medias|embed\/iframe|iframe)\/([\w]+)/); if (m) return {kind: 'iframe', label: 'Wistia', src: 'https://fast.wistia.net/embed/iframe/' + m[1] + '?videoFoam=true'}; }
+    if (h === 'drive.google.com') { m = p.match(/\/file\/d\/([\w-]+)/); if (m) return {kind: 'iframe', label: 'Google Drive', src: 'https://drive.google.com/file/d/' + m[1] + '/preview'}; }
+    if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(p) || /firebasestorage\.googleapis\.com$/.test(h)) return {kind: 'file', src: u.href};
+    return null;
+  }
+  // which video services give watch-time stats
+  var TRACKABLE = {youtube: 1, vimeo: 1, file: 1};
+
+  // ---------- small helpers ----------
+  function loadScript(src, ready) {
+    if (ready()) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      var s = document.querySelector('script[src="' + src + '"]');
+      if (!s) { s = document.createElement('script'); s.src = src; s.async = true; document.head.appendChild(s); }
+      var t0 = Date.now(); (function wait() { if (ready()) return res(); if (Date.now() - t0 > 15000) return rej(new Error('load')); setTimeout(wait, 80); })();
+    });
+  }
+  function fmtTime(s) { s = Math.max(0, Math.round(s || 0)); var m = Math.floor(s / 60), x = s % 60; return m + ':' + (x < 10 ? '0' : '') + x; }
+  var ICON = {
+    play: '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>',
+    sound: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>',
+    full: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+    check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    x: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+  };
+
+  // ---------- styles (once) ----------
+  var CSS = [
+    '.vsl{--acc:#3730B3;--acc-ink:#fff;--bg:#FAF9F7;--sheet:#fff;--ink:#0C0E13;--mut:#5C6170;--line:#E8E6E1;--soft:#F3F2EF;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100%;-webkit-font-smoothing:antialiased;line-height:1.5;}',
+    '.vsl.dark{--bg:#0C0E13;--sheet:#15171E;--ink:#F4F4F6;--mut:#A2A6B3;--line:#262935;--soft:#1B1E27;}',
+    '.vsl *{box-sizing:border-box;} .vsl a{color:inherit;}',
+    '.vsl .v-wrap{max-width:980px;margin:0 auto;padding-left:24px;padding-right:24px;}',
+    '.vsl .v-top{display:flex;align-items:center;justify-content:center;gap:10px;padding-top:26px;font:700 17px "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;}',
+    '.vsl .v-top img{height:34px;width:auto;max-width:180px;object-fit:contain;}',
+    '.vsl .v-hero{text-align:center;padding-top:42px;padding-bottom:30px;}',
+    '.vsl .v-eb{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--acc);font:600 12.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;}',
+    '.vsl.dark .v-eb{color:color-mix(in srgb,var(--acc) 45%,#fff);}',
+    '.vsl h1{font:700 clamp(30px,4.6vw,52px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.04em;margin:18px auto 0;max-width:880px;}',
+    '.vsl .v-sub{margin:18px auto 0;max-width:680px;color:var(--mut);font-size:clamp(16px,1.6vw,19px);line-height:1.55;}',
+    // the player
+    '.vsl .v-player{position:relative;margin:0 auto;max-width:900px;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 40px 80px -40px rgba(12,14,19,.55),0 0 0 1px rgba(12,14,19,.06);}',
+    '.vsl .v-player > .v-media,.vsl .v-player iframe,.vsl .v-player video{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;object-fit:contain;background:#000;}',
+    '.vsl .v-player .v-media iframe{pointer-events:none;}',
+    '.vsl .v-player.v-free .v-media iframe{pointer-events:auto;}',
+    '.vsl .v-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:transparent;border:0;padding:0;color:#fff;font:inherit;}',
+    '.vsl .v-poster{position:absolute;inset:0;background:#0C0E13 center/cover no-repeat;}',
+    '.vsl .v-poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.35));}',
+    '.vsl .v-big{position:relative;z-index:1;width:88px;height:88px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:flex;align-items:center;justify-content:center;box-shadow:0 18px 40px -10px rgba(0,0,0,.5);transition:transform .2s;}',
+    '.vsl .v-ov:hover .v-big{transform:scale(1.06);}',
+    '.vsl .v-big svg{margin-left:4px;}',
+    '.vsl .v-unmute{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 30px;border-radius:18px;background:color-mix(in srgb,var(--acc) 92%,#000);color:var(--acc-ink);text-align:center;box-shadow:0 20px 50px -12px rgba(0,0,0,.6);animation:vslPulse 2.2s ease-in-out infinite;}',
+    '.vsl .v-unmute b{font:700 18px "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;} .vsl .v-unmute small{font-size:13.5px;opacity:.85;}',
+    '@keyframes vslPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}',
+    '.vsl .v-paused{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:14px;}',
+    '.vsl .v-paused span{padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.55);font:600 13.5px Inter,sans-serif;}',
+    '.vsl .v-bar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.18);z-index:2;pointer-events:none;}',
+    '.vsl .v-bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s linear;}',
+    '.vsl .v-ctrl{position:absolute;right:12px;bottom:16px;z-index:3;display:flex;gap:8px;opacity:0;transition:opacity .2s;}',
+    '.vsl .v-player:hover .v-ctrl,.vsl .v-player.v-show-ctrl .v-ctrl{opacity:1;}',
+    '.vsl .v-ctrl button{width:36px;height:36px;border-radius:10px;border:0;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;}',
+    '.vsl .v-resume{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:rgba(8,9,14,.72);backdrop-filter:blur(2px);}',
+    '.vsl .v-resume div{background:var(--sheet);color:var(--ink);border-radius:16px;padding:22px 24px;text-align:center;max-width:340px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);}',
+    '.vsl .v-resume b{display:block;font:700 18px "Inter Tight",Inter,sans-serif;} .vsl .v-resume p{margin:6px 0 16px;color:var(--mut);font-size:14px;}',
+    '.vsl .v-resume .v-row{display:flex;gap:8px;justify-content:center;}',
+    // the button
+    '.vsl .v-cta{text-align:center;padding-top:34px;padding-bottom:10px;}',
+    '.vsl .v-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:62px;padding:0 34px;border-radius:14px;border:0;background:var(--acc);color:var(--acc-ink);font:700 18px "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;text-decoration:none;cursor:pointer;box-shadow:0 18px 40px -16px color-mix(in srgb,var(--acc) 80%,transparent);transition:transform .15s,box-shadow .15s;}',
+    '.vsl .v-btn:hover{transform:translateY(-1px);box-shadow:0 22px 44px -14px color-mix(in srgb,var(--acc) 85%,transparent);}',
+    '.vsl .v-btn.sm{min-height:46px;padding:0 20px;font-size:15px;border-radius:12px;}',
+    '.vsl .v-btn.ghost{background:transparent;color:var(--ink);box-shadow:none;border:1px solid var(--line);}',
+    '.vsl .v-note{margin-top:12px;color:var(--mut);font-size:14px;}',
+    '.vsl .v-later{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:6px 12px;border-radius:999px;background:var(--soft);color:var(--mut);font:600 12.5px Inter,sans-serif;}',
+    '.vsl .v-hide{display:none !important;}',
+    '.vsl .v-appear{animation:vslIn .6s cubic-bezier(.2,.8,.2,1) both;}',
+    '@keyframes vslIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}',
+    // sections
+    '.vsl .v-sec{padding-top:64px;}',
+    '.vsl .v-sec h2{font:700 clamp(24px,3vw,34px)/1.12 "Inter Tight",Inter,sans-serif;letter-spacing:-.035em;margin:0 0 26px;text-align:center;}',
+    '.vsl .v-bul{list-style:none;margin:0 auto;padding:0;max-width:720px;display:flex;flex-direction:column;gap:12px;}',
+    '.vsl .v-bul li{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:14px;background:var(--sheet);border:1px solid var(--line);font-size:16px;}',
+    '.vsl .v-bul li i{flex:none;width:26px;height:26px;border-radius:8px;background:var(--acc);color:var(--acc-ink);display:flex;align-items:center;justify-content:center;margin-top:-1px;}',
+    '.vsl .v-proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;}',
+    '.vsl .v-q{display:flex;flex-direction:column;padding:22px;border-radius:16px;background:var(--sheet);border:1px solid var(--line);}',
+    '.vsl .v-q .r{align-self:flex-start;padding:5px 10px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--acc);font:700 13px Inter,sans-serif;margin-bottom:12px;}',
+    '.vsl.dark .v-q .r{color:color-mix(in srgb,var(--acc) 45%,#fff);}',
+    '.vsl .v-q p{margin:0;font-size:15.5px;line-height:1.6;flex:1;}',
+    '.vsl .v-who{display:flex;align-items:center;gap:12px;margin-top:18px;}',
+    '.vsl .v-who img,.vsl .v-who .ini{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:var(--soft);display:flex;align-items:center;justify-content:center;font:700 15px Inter,sans-serif;color:var(--mut);}',
+    '.vsl .v-who b{display:block;font-size:14.5px;} .vsl .v-who small{display:block;color:var(--mut);font-size:13px;}',
+    '.vsl .v-host{display:flex;gap:28px;align-items:center;max-width:820px;margin:0 auto;padding:28px;border-radius:20px;background:var(--sheet);border:1px solid var(--line);}',
+    '.vsl .v-host img{width:150px;height:150px;border-radius:18px;object-fit:cover;flex:none;}',
+    '.vsl .v-host h3{margin:0;font:700 22px "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;} .vsl .v-host .ro{color:var(--acc);font-weight:600;font-size:14px;margin-top:2px;}',
+    '.vsl.dark .v-host .ro{color:color-mix(in srgb,var(--acc) 45%,#fff);}',
+    '.vsl .v-host p{margin:12px 0 0;color:var(--mut);font-size:15.5px;line-height:1.65;}',
+    '.vsl .v-faq{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}',
+    '.vsl .v-faq details{border-radius:14px;background:var(--sheet);border:1px solid var(--line);padding:0 20px;}',
+    '.vsl .v-faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:18px 0;font:600 16px Inter,sans-serif;}',
+    '.vsl .v-faq summary::-webkit-details-marker{display:none;}',
+    '.vsl .v-faq summary svg{flex:none;transition:transform .2s;color:var(--mut);} .vsl .v-faq details[open] summary svg{transform:rotate(45deg);}',
+    '.vsl .v-faq details p{margin:0 0 18px;color:var(--mut);font-size:15px;line-height:1.65;}',
+    // the application form
+    '.vsl .v-form{max-width:620px;margin:0 auto;padding:30px;border-radius:20px;background:var(--sheet);border:1px solid var(--line);box-shadow:0 30px 60px -40px rgba(12,14,19,.35);}',
+    '.vsl .v-form h2{margin-bottom:8px;} .vsl .v-form .fs{text-align:center;color:var(--mut);margin:0 0 22px;}',
+    '.vsl .v-f{margin-bottom:14px;} .vsl .v-f label{display:block;font:600 13.5px Inter,sans-serif;margin-bottom:6px;}',
+    '.vsl .v-f input,.vsl .v-f textarea,.vsl .v-f select{width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:400 15.5px Inter,sans-serif;}',
+    '.vsl .v-f textarea{min-height:90px;resize:vertical;}',
+    '.vsl .v-f input:focus,.vsl .v-f textarea:focus,.vsl .v-f select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent);}',
+    '.vsl .v-chs{display:flex;flex-wrap:wrap;gap:8px;} .vsl .v-chs label{display:inline-flex;align-items:center;gap:8px;margin:0;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:500;cursor:pointer;}',
+    '.vsl .v-chs input{width:auto;min-height:0;accent-color:var(--acc);} .vsl .v-chs label:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--bg));}',
+    '.vsl .v-form .v-btn{width:100%;margin-top:8px;}',
+    '.vsl .v-err{color:#C2373C;font-size:13.5px;margin-top:10px;text-align:center;}',
+    '.vsl .v-thanks{text-align:center;padding:10px 0;} .vsl .v-thanks i{width:56px;height:56px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:inline-flex;align-items:center;justify-content:center;}',
+    '.vsl .v-thanks h2{margin:16px 0 6px;} .vsl .v-thanks p{color:var(--mut);margin:0;}',
+    '.vsl .v-priv{text-align:center;color:var(--mut);font-size:12.5px;margin-top:12px;}',
+    '.vsl .v-foot{margin-top:80px;padding-top:30px;padding-bottom:40px;border-top:1px solid var(--line);text-align:center;color:var(--mut);font-size:12.5px;line-height:1.6;}',
+    '.vsl .v-foot a{color:var(--mut);}',
+    // sticky bar
+    '.vsl .v-sticky{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;justify-content:center;gap:18px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--sheet) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);transform:translateY(110%);transition:transform .3s ease;}',
+    '.vsl .v-sticky.on{transform:none;} .vsl .v-sticky b{font:600 15px Inter,sans-serif;}',
+    '.vsl.v-prev .v-sticky{position:sticky;}',
+    // calendar modal
+    '.vsl-modal{position:fixed;inset:0;z-index:9999;background:rgba(8,9,14,.66);display:flex;align-items:center;justify-content:center;padding:20px;animation:vslIn .25s ease both;}',
+    '.vsl-modal .box{position:relative;width:min(1000px,100%);height:min(760px,92vh);border-radius:18px;overflow:hidden;background:#fff;}',
+    '.vsl-modal iframe{width:100%;height:100%;border:0;}',
+    '.vsl-modal .cls{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:#0C0E13;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;}',
+    '@media (max-width:640px){.vsl .v-wrap{padding-left:16px;padding-right:16px;} .vsl .v-hero{padding-top:28px;padding-bottom:22px;} .vsl .v-sec{padding-top:48px;} .vsl .v-sec h2{font-size:24px;} .vsl .v-sub{font-size:16px;} .vsl .v-player{border-radius:12px;margin:0 -4px;} .vsl .v-big{width:72px;height:72px;} .vsl .v-btn{width:100%;padding:0 18px;font-size:17px;} .vsl .v-host{flex-direction:column;text-align:center;padding:22px;} .vsl .v-host img{width:120px;height:120px;} .vsl .v-form{padding:22px 18px;} .vsl .v-sticky b{display:none;} .vsl .v-sticky .v-btn{width:100%;}}',
+    '.vsl.v-phone .v-wrap{padding-left:16px;padding-right:16px;} .vsl.v-phone .v-hero{padding-top:28px;padding-bottom:22px;} .vsl.v-phone h1{font-size:30px;} .vsl.v-phone .v-sec{padding-top:48px;} .vsl.v-phone .v-sec h2{font-size:24px;} .vsl.v-phone .v-sub{font-size:16px;} .vsl.v-phone .v-proof{grid-template-columns:1fr;} .vsl.v-phone .v-form{padding:22px 18px;} .vsl.v-phone .v-player{border-radius:12px;} .vsl.v-phone .v-btn{width:100%;padding:0 18px;font-size:17px;} .vsl.v-phone .v-host{flex-direction:column;text-align:center;} .vsl.v-phone .v-sticky b{display:none;} .vsl.v-phone .v-sticky .v-btn{width:100%;}'
+  ].join('\n');
+  function css() { if (document.getElementById('vslCss')) return; var s = document.createElement('style'); s.id = 'vslCss'; s.textContent = CSS; document.head.appendChild(s); }
+
+  // ---------- defaults ----------
+  function defaults() {
+    return {
+      style: {accent: '#3730B3', theme: 'light', logo: '', brand: ''},
+      hero: {eyebrow: 'Free training', headline: 'How we help B2B founders sign 3–5 new clients a month from LinkedIn', headlineB: '', sub: 'Watch the short video below to see the exact system, step by step.'},
+      ab: {on: false},
+      video: {url: '', poster: '', autoplay: true, noSkip: false, smartBar: true, resume: true},
+      cta: {text: 'Book your free strategy call', note: 'Free 30-minute call. No obligation.', action: 'link', url: '', newTab: false, delay: 0, hideBelow: false, sticky: true},
+      bullets: {on: true, title: 'What you’ll see in this video', items: ['Why most LinkedIn content gets likes but no clients', 'The 3 posts that turn followers into booked calls', 'How to start conversations that lead to sales, without being salesy']},
+      proof: {on: true, title: 'What our clients say', items: [{name: 'Sofia Marchetti', role: 'Founder, Brightline Studio', quote: 'Within 6 weeks our calendar was full. The system is simple and it works.', result: '+12 calls a month', photo: ''}]},
+      host: {on: true, name: '', role: '', bio: '', photo: ''},
+      faq: {on: true, title: 'Questions you might have', items: [{q: 'Who is this for?', a: 'For founders and consultants who sell high-ticket services and want a steady flow of clients from LinkedIn.'}, {q: 'How long does it take to see results?', a: 'Most clients book their first calls within the first 30 days.'}]},
+      form: {title: 'Apply for your free call', sub: 'Answer a few short questions so we can prepare for your call.', phone: false, company: true, questions: [{label: 'What’s your biggest challenge right now?', type: 'text', options: []}], button: 'Send my application', after: 'booking', bookingUrl: '', thanks: 'Thanks! We’ll be in touch within 24 hours.', boardId: ''},
+      footer: {text: '', privacy: ''},
+      seo: {title: '', description: '', image: ''},
+      pixels: {meta: '', ga4: '', linkedin: ''}
+    };
+  }
+  function merge(page) {
+    var d = defaults(), p = page || {};
+    Object.keys(d).forEach(function (k) { if (p[k] && typeof p[k] === 'object' && !Array.isArray(p[k])) d[k] = Object.assign(d[k], p[k]); });
+    return d;
+  }
+
+  // ---------- the player ----------
+  // One small interface over YouTube, Vimeo and video files: play, pause, mute, time, duration.
+  function makePlayer(box, v, onReady) {
+    var api = {ready: false, kind: v.kind};
+    if (v.kind === 'file') {
+      var el = document.createElement('video'); el.className = 'v-media'; el.src = v.src; el.playsInline = true; el.preload = 'metadata'; el.setAttribute('playsinline', ''); box.prepend(el);
+      api.play = function () { var r = el.play(); if (r && r.catch) r.catch(function () {}); }; api.pause = function () { el.pause(); };
+      api.mute = function (m) { el.muted = m; }; api.time = function () { return el.currentTime || 0; }; api.dur = function () { return el.duration || 0; };
+      api.seek = function (s) { try { el.currentTime = s; } catch (e) {} }; api.paused = function () { return el.paused; };
+      api.onEnd = null; el.addEventListener('ended', function () { if (api.onEnd) api.onEnd(); });
+      el.addEventListener('loadedmetadata', function () { api.ready = true; onReady(api); });
+      api.el = el; return api;
+    }
+    if (v.kind === 'youtube') {
+      var holder = document.createElement('div'); holder.className = 'v-media'; var inner = document.createElement('div'); holder.appendChild(inner); box.prepend(holder);
+      var yp = null, state = -1;
+      loadScript('https://www.youtube.com/iframe_api', function () { return window.YT && window.YT.Player; }).then(function () {
+        yp = new YT.Player(inner, {videoId: v.id, width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com',
+          playerVars: {controls: 0, modestbranding: 1, rel: 0, playsinline: 1, disablekb: 1, fs: 0, iv_load_policy: 3, cc_load_policy: 0},
+          events: {onReady: function () { api.ready = true; onReady(api); }, onStateChange: function (e) { state = e.data; if (e.data === 0 && api.onEnd) api.onEnd(); }}});
+      }).catch(function () { holder.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + esc(v.id) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>'; box.classList.add('v-free'); });
+      api.play = function () { if (yp && yp.playVideo) yp.playVideo(); }; api.pause = function () { if (yp && yp.pauseVideo) yp.pauseVideo(); };
+      api.mute = function (m) { if (yp && yp.mute) { if (m) yp.mute(); else { yp.unMute(); yp.setVolume(100); } } };
+      api.time = function () { return yp && yp.getCurrentTime ? yp.getCurrentTime() || 0 : 0; }; api.dur = function () { return yp && yp.getDuration ? yp.getDuration() || 0 : 0; };
+      api.seek = function (s) { if (yp && yp.seekTo) yp.seekTo(s, true); }; api.paused = function () { return state !== 1 && state !== 3; };
+      return api;
+    }
+    if (v.kind === 'vimeo') {
+      var fr = document.createElement('iframe'); fr.className = 'v-media'; fr.allow = 'autoplay; fullscreen; picture-in-picture';
+      fr.src = 'https://player.vimeo.com/video/' + encodeURIComponent(v.id) + '?' + (v.hash ? 'h=' + encodeURIComponent(v.hash) + '&' : '') + 'controls=0&title=0&byline=0&portrait=0&playsinline=1&dnt=1';
+      box.prepend(fr);
+      var vp = null, t = 0, d = 0, pz = true;
+      loadScript('https://player.vimeo.com/api/player.js', function () { return window.Vimeo && window.Vimeo.Player; }).then(function () {
+        vp = new Vimeo.Player(fr);
+        vp.on('timeupdate', function (x) { t = x.seconds; d = x.duration; }); vp.on('play', function () { pz = false; }); vp.on('pause', function () { pz = true; });
+        vp.on('ended', function () { pz = true; if (api.onEnd) api.onEnd(); });
+        vp.getDuration().then(function (x) { d = x; api.ready = true; onReady(api); });
+      }).catch(function () { box.classList.add('v-free'); });
+      api.play = function () { if (vp) vp.play().catch(function () {}); }; api.pause = function () { if (vp) vp.pause().catch(function () {}); };
+      api.mute = function (m) { if (vp) { vp.setMuted(m).catch(function () {}); if (!m) vp.setVolume(1).catch(function () {}); } };
+      api.time = function () { return t; }; api.dur = function () { return d; }; api.seek = function (s) { if (vp) vp.setCurrentTime(s).catch(function () {}); t = s; };
+      api.paused = function () { return pz; };
+      return api;
+    }
+    return null;
+  }
+
+  // ---------- render ----------
+  function render(page, root, opts) {
+    css(); opts = opts || {};
+    // drawing again (the editor's live preview): stop the timers and listeners of the last time
+    if (root.__vslKill) try { root.__vslKill(); } catch (e) {}
+    var timers = [], offs = [];
+    var every = function (fn, ms) { timers.push(setInterval(fn, ms)); };
+    var on = function (tgt, type, fn, o) { tgt.addEventListener(type, fn, o); offs.push(function () { tgt.removeEventListener(type, fn, o); }); };
+    root.__vslKill = function () { timers.forEach(clearInterval); offs.forEach(function (f) { f(); }); timers = []; offs = []; document.querySelectorAll('.vsl-modal').forEach(function (m) { m.remove(); }); };
+    var P = merge(page), acc = hex(P.style.accent, '#3730B3'), dark = P.style.theme === 'dark';
+    var variant = opts.variant === 'b' && P.ab.on && P.hero.headlineB ? 'b' : 'a';
+    var headline = variant === 'b' ? P.hero.headlineB : P.hero.headline;
+    var ev = function (type, data) { if (!opts.preview && opts.onEvent) try { opts.onEvent(type, data || {}); } catch (e) {} };
+    var v = parseVideo(P.video.url), delay = Math.max(0, parseInt(P.cta.delay, 10) || 0);
+    var gated = delay > 0 && !opts.preview && v && TRACKABLE[v.kind];
+    // light text on the button when the colour is dark enough
+    var rgb = [1, 3, 5].map(function (i) { return parseInt(acc.substr(i, 2), 16); }), lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+    root.className = 'vsl' + (dark ? ' dark' : '') + (opts.preview ? ' v-prev' : '') + (opts.phone ? ' v-phone' : '');
+    root.style.setProperty('--acc', acc); root.style.setProperty('--acc-ink', lum > 0.7 ? '#0C0E13' : '#fff');
+
+    var btnHTML = function (cls) {
+      var url = safeUrl(P.cta.url);
+      if (P.cta.action === 'link' && url) return '<a class="v-btn ' + (cls || '') + '" data-cta href="' + esc(url) + '"' + (P.cta.newTab ? ' target="_blank" rel="noopener"' : '') + '>' + esc(P.cta.text || 'Book a call') + ICON.arrow + '</a>';
+      return '<button type="button" class="v-btn ' + (cls || '') + '" data-cta>' + esc(P.cta.text || 'Book a call') + ICON.arrow + '</button>';
+    };
+    var ini = function (n) { var w = String(n || '').trim().split(/\s+/); return esc(((w[0] || '?')[0] || '?') + (w[1] ? w[1][0] : '')).toUpperCase(); };
+    var img = function (u) { u = safeUrl(u); return u; };
+
+    var h = '';
+    if (P.style.logo || P.style.brand) h += '<div class="v-wrap v-top">' + (img(P.style.logo) ? '<img src="' + esc(img(P.style.logo)) + '" alt="' + esc(P.style.brand || '') + '">' : '') + (P.style.brand && !img(P.style.logo) ? '<span>' + esc(P.style.brand) + '</span>' : '') + '</div>';
+    h += '<header class="v-wrap v-hero">' + (P.hero.eyebrow ? '<span class="v-eb">' + esc(P.hero.eyebrow) + '</span>' : '') +
+      '<h1>' + nl2br(headline || 'Your headline') + '</h1>' + (P.hero.sub ? '<p class="v-sub">' + nl2br(P.hero.sub) + '</p>' : '') + '</header>';
+    // the video
+    h += '<div class="v-wrap"><div class="v-player" data-player>';
+    if (!v) h += '<div class="v-poster" style="background:linear-gradient(135deg,' + acc + ',#0C0E13)"></div><div class="v-ov" style="cursor:default"><span class="v-paused"><span class="v-big">' + ICON.play + '</span><span>' + (opts.preview ? 'Paste your video link on the left' : 'Video coming soon') + '</span></span></div>';
+    else if (v.kind === 'iframe') h += '<iframe class="v-media" src="' + esc(v.src) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+    h += '</div></div>';
+    // the button
+    var reveal = !gated;
+    h += '<div class="v-wrap v-cta' + (reveal ? '' : ' v-hide') + '" data-ctablock>' + btnHTML() + (P.cta.note ? '<div class="v-note">' + esc(P.cta.note) + '</div>' : '') +
+      (opts.preview && delay > 0 ? '<div><span class="v-later">Visitors see this button at ' + fmtTime(delay) + ' in the video</span></div>' : '') + '</div>';
+    // the rest of the page
+    var rest = '';
+    var bl = (P.bullets.items || []).filter(function (x) { return String(x || '').trim(); });
+    if (P.bullets.on && bl.length) rest += '<section class="v-wrap v-sec"><h2>' + esc(P.bullets.title) + '</h2><ul class="v-bul">' + bl.map(function (x) { return '<li><i>' + ICON.check + '</i><span>' + esc(x) + '</span></li>'; }).join('') + '</ul></section>';
+    var pr = (P.proof.items || []).filter(function (x) { return x && (x.quote || x.name); });
+    if (P.proof.on && pr.length) rest += '<section class="v-wrap v-sec"><h2>' + esc(P.proof.title) + '</h2><div class="v-proof">' + pr.map(function (x) {
+      return '<figure class="v-q" style="margin:0">' + (x.result ? '<span class="r">' + esc(x.result) + '</span>' : '') + '<p>“' + esc(x.quote) + '”</p><figcaption class="v-who">' +
+        (img(x.photo) ? '<img src="' + esc(img(x.photo)) + '" alt="">' : '<span class="ini">' + ini(x.name) + '</span>') + '<span><b>' + esc(x.name) + '</b><small>' + esc(x.role) + '</small></span></figcaption></figure>';
+    }).join('') + '</div></section>';
+    if (P.host.on && (P.host.name || P.host.bio)) rest += '<section class="v-wrap v-sec"><div class="v-host">' + (img(P.host.photo) ? '<img src="' + esc(img(P.host.photo)) + '" alt="">' : '') +
+      '<div><h3>' + esc(P.host.name) + '</h3>' + (P.host.role ? '<div class="ro">' + esc(P.host.role) + '</div>' : '') + (P.host.bio ? '<p>' + nl2br(P.host.bio) + '</p>' : '') + '</div></div></section>';
+    var fq = (P.faq.items || []).filter(function (x) { return x && x.q; });
+    if (P.faq.on && fq.length) rest += '<section class="v-wrap v-sec"><h2>' + esc(P.faq.title) + '</h2><div class="v-faq">' + fq.map(function (x) {
+      return '<details><summary>' + esc(x.q) + ICON.plus + '</summary><p>' + nl2br(x.a) + '</p></details>';
+    }).join('') + '</div></section>';
+    if (P.cta.action === 'form') {
+      var F = P.form, qs = (F.questions || []).filter(function (q) { return q && q.label; }).slice(0, 6);
+      rest += '<section class="v-wrap v-sec" id="apply"><form class="v-form" data-form novalidate><h2>' + esc(F.title) + '</h2>' + (F.sub ? '<p class="fs">' + esc(F.sub) + '</p>' : '') +
+        '<div class="v-f"><label for="vf-name">Your name</label><input id="vf-name" name="name" autocomplete="name" required maxlength="120"></div>' +
+        '<div class="v-f"><label for="vf-email">Your email</label><input id="vf-email" name="email" type="email" autocomplete="email" required maxlength="200"></div>' +
+        (F.phone ? '<div class="v-f"><label for="vf-phone">Your phone number</label><input id="vf-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></div>' : '') +
+        (F.company ? '<div class="v-f"><label for="vf-company">Your company</label><input id="vf-company" name="company" autocomplete="organization" maxlength="120"></div>' : '') +
+        qs.map(function (q, i) {
+          var opts2 = (q.options || []).filter(function (o) { return String(o || '').trim(); });
+          if (q.type === 'choice' && opts2.length) return '<div class="v-f"><label>' + esc(q.label) + '</label><div class="v-chs">' + opts2.map(function (o) { return '<label><input type="radio" name="q' + i + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div></div>';
+          return '<div class="v-f"><label for="vf-q' + i + '">' + esc(q.label) + '</label><textarea id="vf-q' + i + '" name="q' + i + '" maxlength="1500"></textarea></div>';
+        }).join('') +
+        '<input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
+        '<button class="v-btn" type="submit">' + esc(F.button || 'Send') + ICON.arrow + '</button><div class="v-err" data-err hidden></div>' +
+        '<div class="v-priv">Your details are only used to prepare your call.' + (safeUrl(P.footer.privacy) ? ' <a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a>' : '') + '</div></form></section>';
+    } else if (rest) {
+      rest += '<div class="v-wrap v-cta" data-ctablock2>' + btnHTML() + '</div>';
+    }
+    h += '<div data-rest' + (gated && P.cta.hideBelow ? ' class="v-hide"' : '') + '>' + rest + '</div>';
+    h += '<footer class="v-wrap v-foot">' + (P.footer.text ? '<div>' + nl2br(P.footer.text) + '</div>' : '') + (safeUrl(P.footer.privacy) ? '<div><a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a></div>' : '') + '</footer>';
+    if (P.cta.sticky) h += '<div class="v-sticky" data-sticky><b>' + esc(P.cta.note || P.cta.text) + '</b>' + btnHTML('sm') + '</div>';
+    root.innerHTML = h;
+
+    // ----- the button(s) -----
+    var Q = function (s) { return root.querySelector(s); };
+    var calendar = function (url) {
+      var m = document.createElement('div'); m.className = 'vsl-modal'; var u = safeUrl(url); if (!u) return;
+      if (/calendly\.com/.test(u)) u += (u.indexOf('?') < 0 ? '?' : '&') + 'embed_domain=' + encodeURIComponent(location.hostname || 'palatrack.com') + '&embed_type=Inline&hide_gdpr_banner=1';
+      m.innerHTML = '<div class="box"><button class="cls" type="button" aria-label="Close">' + ICON.x + '</button><iframe src="' + esc(u) + '" title="Book a call"></iframe></div>';
+      m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.cls')) m.remove(); }); document.body.appendChild(m);
+    };
+    on(root, 'click', function (e) {
+      var b = e.target.closest('[data-cta]'); if (!b) return;
+      ev('cta');
+      if (P.cta.action === 'form') { e.preventDefault(); var f = Q('#apply'); if (f) { f.scrollIntoView({behavior: 'smooth', block: 'start'}); setTimeout(function () { var i = Q('#vf-name'); if (i) i.focus({preventScroll: true}); }, 600); } }
+      else if (P.cta.action === 'calendar') { e.preventDefault(); if (opts.preview && !safeUrl(P.cta.url)) return; calendar(P.cta.url); }
+      else if (opts.preview) e.preventDefault();
+    });
+    // ----- the application form -----
+    var form = Q('[data-form]');
+    if (form) form.addEventListener('submit', function (e) {
+      e.preventDefault(); var err = Q('[data-err]'); err.hidden = true;
+      var fd = new FormData(form), data = {name: String(fd.get('name') || '').trim(), email: String(fd.get('email') || '').trim(), phone: String(fd.get('phone') || '').trim(), company: String(fd.get('company') || '').trim(), website: String(fd.get('website') || ''), answers: []};
+      (P.form.questions || []).filter(function (q) { return q && q.label; }).slice(0, 6).forEach(function (q, i) { data.answers.push({q: q.label, a: String(fd.get('q' + i) || '').trim()}); });
+      if (!data.name) { err.textContent = 'Please fill in your name.'; err.hidden = false; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) { err.textContent = 'Please fill in a valid email address.'; err.hidden = false; return; }
+      if (opts.preview) { err.textContent = 'This is the preview: on your live page, this sends the application.'; err.hidden = false; return; }
+      var btn = form.querySelector('button[type=submit]'), lab = btn.innerHTML; btn.disabled = true; btn.textContent = 'Sending…';
+      Promise.resolve(opts.onSubmit ? opts.onSubmit(data) : null).then(function () {
+        var book = safeUrl(P.form.bookingUrl);
+        if (P.form.after === 'booking' && book) {
+          var first = data.name.split(/\s+/)[0];
+          var u = new URL(book); u.searchParams.set('name', data.name); u.searchParams.set('email', data.email); if (first) u.searchParams.set('first_name', first);
+          form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>Thanks, ' + esc(first) + '!</h2><p>Now pick a time for your call.</p></div>';
+          if (/calendly\.com/.test(book)) calendar(u.href); else location.href = u.href;
+        } else form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>Application received</h2><p>' + esc(P.form.thanks || 'Thanks! We’ll be in touch soon.') + '</p></div>';
+      }).catch(function () { btn.disabled = false; btn.innerHTML = lab; err.textContent = 'Couldn’t send it. Please check your connection and try again.'; err.hidden = false; });
+    });
+
+    // ----- reveal the button (delayed call to action) -----
+    var revealed = reveal;
+    function doReveal() {
+      if (revealed) return; revealed = true;
+      [Q('[data-ctablock]'), Q('[data-rest]')].forEach(function (x) { if (x && x.classList.contains('v-hide')) { x.classList.remove('v-hide'); x.classList.add('v-appear'); } });
+      ev('reveal');
+    }
+    // ----- sticky bar: once the main button has scrolled out of sight -----
+    var sticky = Q('[data-sticky]');
+    if (sticky) {
+      var main = Q('[data-ctablock]');
+      var check = function () {
+        if (!revealed) { sticky.classList.remove('on'); return; }
+        var r = main.getBoundingClientRect(), f = Q('#apply'), fr = f ? f.getBoundingClientRect() : null;
+        var vh = opts.preview ? (root.parentElement ? root.parentElement.getBoundingClientRect().bottom : innerHeight) : innerHeight;
+        var formIn = fr && fr.top < vh && fr.bottom > 0;
+        sticky.classList.toggle('on', r.bottom < (opts.preview ? (root.parentElement ? root.parentElement.getBoundingClientRect().top : 0) : 0) && !formIn);
+      };
+      on(opts.scroller || window, 'scroll', check, {passive: true}); every(check, 800);
+    }
+
+    // ----- the video -----
+    var box = Q('[data-player]');
+    if (!v || v.kind === 'iframe') {
+      if (v) { var clicked = false; box.addEventListener('pointerdown', function () { if (!clicked) { clicked = true; ev('play'); } }); }
+      if (gated) doReveal();
+      return {variant: variant};
+    }
+    var poster = safeUrl(P.video.poster) || v.thumb || '';
+    var bar = document.createElement('div'); bar.className = 'v-bar'; bar.innerHTML = '<i></i>'; if (P.video.smartBar === false) bar.style.display = 'none';
+    var ov = document.createElement('button'); ov.type = 'button'; ov.className = 'v-ov'; ov.setAttribute('aria-label', 'Play the video');
+    var ctrl = document.createElement('div'); ctrl.className = 'v-ctrl'; ctrl.innerHTML = '<button type="button" data-fs aria-label="Full screen">' + ICON.full + '</button>';
+    box.appendChild(bar); box.appendChild(ov); box.appendChild(ctrl);
+    var player = null, started = false, mutedIntro = false, ended = false, maxB = -1, sentB = {}, pending = [];
+    var KEY = 'vslT:' + (opts.slug || 'preview');
+    function showPoster() { ov.innerHTML = (poster ? '<span class="v-poster" style="background-image:url(' + esc(poster) + ')"></span>' : '<span class="v-poster"></span>') + '<span class="v-big">' + ICON.play + '</span>'; }
+    function showUnmute() { ov.innerHTML = '<span class="v-unmute">' + ICON.sound + '<b>Your video is playing</b><small>Click to turn on the sound</small></span>'; }
+    function showPaused() { ov.innerHTML = '<span class="v-paused"><span class="v-big">' + ICON.play + '</span><span>Continue watching</span></span>'; }
+    function clearOv() { ov.innerHTML = ''; }
+    showPoster();
+    function startPlay(fromStart) {
+      if (!player || !player.ready) return;
+      mutedIntro = false; player.mute(false);
+      if (fromStart) player.seek(0);
+      player.play(); clearOv();
+      if (!started) { started = true; ev('play'); }
+    }
+    ov.addEventListener('click', function () {
+      if (!player || !player.ready) return;
+      if (mutedIntro) { startPlay(true); return; }                       // the autoplay intro: sound on, from the start
+      if (ended) { ended = false; startPlay(true); return; }
+      if (!started) {
+        var saved = 0; try { saved = parseFloat(localStorage.getItem(KEY) || '0') || 0; } catch (e) {}
+        if (P.video.resume !== false && !opts.preview && saved > 15 && saved < player.dur() - 15) { askResume(saved); return; }
+        startPlay(false); return;
+      }
+      if (player.paused()) { player.play(); clearOv(); } else { player.pause(); showPaused(); }
+    });
+    function askResume(saved) {
+      var r = document.createElement('div'); r.className = 'v-resume';
+      r.innerHTML = '<div><b>Welcome back</b><p>You already watched part of this video. Continue at ' + fmtTime(saved) + '?</p><div class="v-row"><button type="button" class="v-btn sm" data-r="go">Continue</button><button type="button" class="v-btn sm ghost" data-r="new">Start over</button></div></div>';
+      box.appendChild(r);
+      r.addEventListener('click', function (e) { var b = e.target.closest('[data-r]'); if (!b) return; r.remove(); if (b.dataset.r === 'go') { player.seek(saved); startPlay(false); } else startPlay(true); });
+    }
+    ctrl.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-fs]')) return;
+      var el = box; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); else if (player && player.el && player.el.webkitEnterFullscreen) player.el.webkitEnterFullscreen();
+    });
+    player = makePlayer(box, v, function (pl) {
+      pl.onEnd = function () { ended = true; try { localStorage.removeItem(KEY); } catch (e) {} showPaused(); ov.querySelector('.v-paused span:last-child').textContent = 'Watch again'; doReveal(); };
+      if (P.video.autoplay !== false && !opts.preview) { mutedIntro = true; pl.mute(true); pl.play(); showUnmute(); }
+    });
+    if (!player) return {variant: variant};
+    // the progress bar, the watch-time stats and the delayed button
+    every(function () {
+      if (!player.ready) return;
+      var t = player.time(), d = player.dur(); if (!d) return;
+      var p = Math.min(1, t / d);
+      var shown = P.video.smartBar === false ? p : 1 - Math.pow(1 - p, 1.8);      // moves faster at the start, so the video feels short
+      bar.firstChild.style.width = (shown * 100).toFixed(2) + '%';
+      if (mutedIntro) return;                                                    // the silent intro isn't counted as watching
+      if (P.video.resume !== false && t > 5) try { localStorage.setItem(KEY, String(Math.floor(t))); } catch (e) {}
+      if (delay && t >= delay) doReveal();
+      var b = Math.min(19, Math.floor(p * 20));
+      if (!player.paused() && b > maxB) { for (var i = maxB + 1; i <= b; i++) if (!sentB[i]) { sentB[i] = 1; pending.push(i); } maxB = b; }
+      if (p > 0.985 && !sentB[19]) { sentB[19] = 1; pending.push(19); }
+    }, 400);
+    every(function () { if (pending.length) { ev('progress', {buckets: pending.slice()}); pending.length = 0; } }, 5000);
+    var flush = function () { if (pending.length) { ev('progress', {buckets: pending.slice()}); pending.length = 0; } };
+    on(window, 'pagehide', flush); on(document, 'visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+    // no skipping: video files can't be moved forward
+    if (P.video.noSkip && player.el) {
+      var last = 0; player.el.addEventListener('timeupdate', function () { if (!player.el.seeking) last = Math.max(last, player.el.currentTime); });
+      player.el.addEventListener('seeking', function () { if (player.el.currentTime > last + 1) player.el.currentTime = last; });
+    }
+    return {variant: variant};
+  }
+
+  window.VslPage = {render: render, parseVideo: parseVideo, defaults: defaults, merge: merge, TRACKABLE: TRACKABLE};
+})();

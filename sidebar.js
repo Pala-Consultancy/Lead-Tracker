@@ -19,7 +19,7 @@
   var ACTIVE = {'home.html': 'navHome', 'boards.html': 'navDashboard', 'dashboard.html': 'navDashboard', 'statistics.html': 'navDashboard', 'boards-trash.html': 'navDashboard',
     'tasks.html': 'navTasks', 'calendar.html': 'navCalendar', 'sequences.html': 'navSequences', 'sequence-builder.html': 'navSequences', 'campaigns.html': 'navCampaigns',
     'scheduled-emails.html': 'navScheduled', 'linkedin-dm-log.html': 'navLinkedinSeq', 'linkedin-post-composer.html': 'navLinkedinPost',
-    'chat.html': 'navChat', 'client-processes.html': 'navClients', 'call-pages.html': 'navLandingTypes', 'landing-pages.html': 'navLandingTypes', 'offer-doc.html': 'navOfferDoc', 'content-writer.html': 'navContentWriter', 'library.html': 'navLibrary', 'team.html': 'navTeam', 'trash.html': 'navTrash', 'account.html': 'navSettings', 'email-settings.html': 'navSettings',
+    'chat.html': 'navChat', 'client-processes.html': 'navClients', 'call-pages.html': 'navLandingTypes', 'landing-pages.html': 'navLandingTypes', 'vsl-pages.html': 'navLandingTypes', 'offer-doc.html': 'navOfferDoc', 'content-writer.html': 'navContentWriter', 'library.html': 'navLibrary', 'team.html': 'navTeam', 'trash.html': 'navTrash', 'account.html': 'navSettings', 'email-settings.html': 'navSettings',
     'notification-settings.html': 'navSettings', 'billing.html': 'navBilling', 'help-center.html': 'navHelp', 'feedback.html': 'navHelp'};
   var active = ACTIVE[here] || '';
   // The current board (if the page was opened for one) is carried along.

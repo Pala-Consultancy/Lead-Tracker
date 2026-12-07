@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* clean addresses: palatrack.com/dashboard instead of /dashboard.html */(function(){try{var p=location.pathname;if(/\.html$/i.test(p)&&location.protocol!=='file:'){var c=p.replace(/(^|\/)index\.html$/i,'$1').replace(/\.html$/i,'');history.replaceState(history.state,'',c+location.search+location.hash);}}catch(e){}})();</script>
+<script src="smooth.js"></script>
+<meta name="robots" content="noindex, nofollow" data-pt-seo>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="icon" href="favicon.ico?v=2026-12-06" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=2026-12-06"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2026-12-06"><link rel="manifest" href="site.webmanifest?v=2026-12-06">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>PALATRACK - VSL pages</title>
+<style>
+  :root{--paper:#FAF9F7;--panel:#FFFFFF;--panel2:#F6F5F2;--ink:#0C0E13;--slate:#646978;--slate2:#8A8E99;--line:#E8E6E1;--ind:#3730B3;--ind2:#231D86;--tint:#EEEDFB;--ok:#0E7A55;--okt:#E8F5EF;--bad:#C2373C;}
+  html[data-theme="dark"]{color-scheme:dark;--paper:#0D0F1F;--panel:#161934;--panel2:#1C2042;--ink:#ECEEFF;--slate:#A3A8CC;--slate2:#767CA6;--line:#2B3060;--ind:#8C87F0;--ind2:#B9B5F5;--tint:rgba(140,135,240,.14);--okt:rgba(95,211,168,.14);--ok:#5FD3A8;}
+  *{box-sizing:border-box;} html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;overflow:hidden;}
+  button,input,select,textarea{font-family:inherit;color:inherit;} button{cursor:pointer;}
+  .hidden{display:none !important;}
+  #pageLoader{min-height:100vh;display:flex;align-items:center;justify-content:center;}
+  .spin{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ind);animation:spin .8s linear infinite;} @keyframes spin{to{transform:rotate(360deg);}}
+  #appRoot{display:none;height:100vh;} #appRoot.reveal{animation:fade .4s ease both;} @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .seq-main{flex:1;min-width:0;height:100%;overflow-y:auto;}
+  .toast-stack{position:fixed;right:20px;bottom:20px;z-index:300;display:flex;flex-direction:column;gap:8px;}
+  .toast{background:#0C0E13;color:#fff;padding:12px 16px;border-radius:12px;font-size:13.5px;font-weight:500;box-shadow:0 20px 40px -16px rgba(0,0,0,.4);animation:fade .25s ease both;max-width:380px;}
+  .toast.danger{background:var(--bad);}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 15px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:13.5px;text-decoration:none;white-space:nowrap;}
+  .btn:hover{border-color:var(--slate2);} .btn:disabled{opacity:.5;cursor:default;}
+  .btn.primary{border-color:var(--ind);background:var(--ind);color:#fff;} .btn.primary:hover{background:var(--ind2);}
+  .btn.sm{height:32px;padding:0 11px;font-size:12.5px;border-radius:8px;}
+  .btn.danger{color:var(--bad);}
+  .link{border:0;background:none;padding:0;color:var(--ind);font-weight:600;font-size:13px;text-decoration:underline;text-underline-offset:2px;}
+  /* list */
+  .shell{max-width:1080px;margin:0 auto;padding:40px 32px 90px;}
+  .crumb{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;font:600 13px Inter,sans-serif;color:var(--slate);text-decoration:none;} .crumb:hover{color:var(--ind);}
+  .ph{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px;}
+  .ph h1{font:700 32px/1.1 'Inter Tight',sans-serif;letter-spacing:-.035em;margin:0;}
+  .ph p{margin:8px 0 0;color:var(--slate);font-size:14.5px;max-width:620px;line-height:1.55;}
+  .ph .acts{margin-left:auto;}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px;}
+  .pc{display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:16px;background:var(--panel);border:1px solid var(--line);cursor:pointer;transition:border-color .15s,box-shadow .15s;text-align:left;}
+  .pc:hover{border-color:var(--ind);box-shadow:0 18px 40px -28px rgba(55,48,179,.5);}
+  .pc h3{margin:0;font:700 17px/1.3 'Inter Tight',sans-serif;letter-spacing:-.02em;}
+  .pc .u{font-size:12.5px;color:var(--slate);word-break:break-all;}
+  .pc .st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:12px;border-top:1px solid var(--line);}
+  .pc .st b{display:block;font:700 18px 'Inter Tight',sans-serif;} .pc .st small{font-size:11.5px;color:var(--slate);}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:600 11.5px Inter,sans-serif;background:var(--panel2);color:var(--slate);}
+  .pill.live{background:var(--okt);color:var(--ok);} .pill.live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;}
+  .empty{padding:60px 20px;text-align:center;border:1px dashed var(--line);border-radius:18px;color:var(--slate);}
+  .empty b{display:block;color:var(--ink);font:700 20px 'Inter Tight',sans-serif;margin-bottom:6px;}
+  /* editor */
+  .ed{display:none;flex-direction:column;height:100%;}
+  .ed.open{display:flex;}
+  .ed-top{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap;}
+  .ed-top .name{flex:1;min-width:160px;max-width:340px;height:38px;border:1px solid transparent;border-radius:10px;padding:0 10px;font:700 16px 'Inter Tight',sans-serif;background:transparent;}
+  .ed-top .name:hover,.ed-top .name:focus{border-color:var(--line);outline:none;background:var(--paper);}
+  .saved{font-size:12px;color:var(--slate2);min-width:70px;}
+  .tabs{display:inline-flex;padding:3px;border-radius:11px;background:var(--panel2);gap:2px;margin:0 auto;}
+  .tabs button{border:0;background:none;padding:7px 16px;border-radius:9px;font:600 13px Inter,sans-serif;color:var(--slate);}
+  .tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);}
+  .sw{position:relative;flex:none;width:40px;height:23px;border-radius:99px;background:#CBD5E1;border:0;padding:0;transition:background .15s;}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s;}
+  .sw.on{background:var(--ind);} .sw.on::after{transform:translateX(17px);}
+  .live-wrap{display:inline-flex;align-items:center;gap:8px;font:600 13px Inter,sans-serif;}
+  .ed-body{flex:1;min-height:0;display:flex;}
+  .pane{display:none;flex:1;min-height:0;} .pane.on{display:flex;}
+  .form{width:420px;flex:none;overflow-y:auto;border-right:1px solid var(--line);background:var(--panel);padding:14px 16px 80px;}
+  .grp{border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:var(--panel);}
+  .grp > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 16px;font:600 14px Inter,sans-serif;}
+  .grp > summary::-webkit-details-marker{display:none;}
+  .grp > summary .ic{width:28px;height:28px;border-radius:8px;background:var(--tint);color:var(--ind);display:flex;align-items:center;justify-content:center;flex:none;}
+  .grp > summary .chev{margin-left:auto;color:var(--slate2);transition:transform .2s;} .grp[open] > summary .chev{transform:rotate(180deg);}
+  .grp > summary .sw{margin-left:auto;} .grp > summary .sw + .chev{margin-left:8px;}
+  .gb{padding:2px 16px 16px;}
+  .f{margin-top:12px;} .f > label,.lbl{display:block;font:600 12.5px Inter,sans-serif;margin-bottom:6px;}
+  .f .in,.in{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:14px;background:var(--paper);}
+  textarea.in{height:auto;min-height:76px;padding:10px 12px;line-height:1.5;resize:vertical;}
+  .in:focus{outline:none;border-color:var(--ind);box-shadow:0 0 0 3px var(--tint);}
+  .hint{font-size:12px;color:var(--slate);margin-top:6px;line-height:1.45;} .hint.ok{color:var(--ok);} .hint.bad{color:var(--bad);}
+  .chk{display:flex;align-items:flex-start;gap:10px;margin-top:12px;font-size:13.5px;line-height:1.4;cursor:pointer;} .chk input{margin-top:2px;accent-color:var(--ind);width:16px;height:16px;flex:none;}
+  .chk small{display:block;color:var(--slate);font-size:12px;}
+  .seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--panel2);gap:2px;flex-wrap:wrap;}
+  .seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font:600 12.5px Inter,sans-serif;color:var(--slate);}
+  .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);}
+  .row{display:flex;gap:10px;align-items:center;} .row > *{flex:1;}
+  .li{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--paper);position:relative;}
+  .li .x{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:8px;border:0;background:none;color:var(--slate2);font-size:16px;}
+  .li .x:hover{background:var(--panel2);color:var(--bad);}
+  .li .f:first-of-type{margin-top:0;}
+  .add{margin-top:10px;width:100%;height:36px;border:1px dashed var(--line);border-radius:10px;background:none;font:600 13px Inter,sans-serif;color:var(--ind);}
+  .add:hover{border-color:var(--ind);background:var(--tint);}
+  .img-row{display:flex;gap:10px;align-items:center;} .img-row .in{flex:1;} .img-th{width:40px;height:40px;border-radius:9px;background:var(--panel2) center/cover no-repeat;flex:none;border:1px solid var(--line);}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .swatches button{width:30px;height:30px;border-radius:50%;border:0;box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--line);}
+  .swatches button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink);}
+  .swatches input[type=color]{width:34px;height:34px;border:0;background:none;padding:0;}
+  /* preview */
+  .pv-wrap{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel2);}
+  .pv-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:12.5px;color:var(--slate);}
+  .pv-bar b{color:var(--ink);font-size:13px;} .pv-bar .sp{flex:1;}
+  .pv-scroll{flex:1;min-height:0;overflow:auto;padding:0 16px 16px;display:flex;justify-content:center;}
+  .pv-frame{width:100%;max-width:1200px;border-radius:14px;overflow:auto;background:#fff;box-shadow:0 20px 50px -30px rgba(0,0,0,.4);border:1px solid var(--line);height:100%;}
+  .pv-frame.phone{max-width:390px;border-radius:34px;border:10px solid #16181D;}
+  /* analytics + settings */
+  .scroll{flex:1;overflow-y:auto;}
+  .an{max-width:1120px;margin:0 auto;padding:26px 28px 90px;}
+  .an-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;}
+  .an-top h2{margin:0;font:700 22px 'Inter Tight',sans-serif;letter-spacing:-.02em;}
+  .liveb{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--okt);color:var(--ok);font:600 12.5px Inter,sans-serif;}
+  .liveb i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.6s ease-in-out infinite;} @keyframes pulse{50%{opacity:.35}}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;}
+  .kpi{padding:16px 16px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);}
+  .kpi small{display:block;font:600 12px Inter,sans-serif;color:var(--slate);} .kpi b{display:block;font:700 26px/1.2 'Inter Tight',sans-serif;letter-spacing:-.03em;margin-top:6px;}
+  .kpi span{font-size:11.5px;color:var(--slate2);}
+  .cardx{padding:18px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line);margin-top:14px;}
+  .cardx h3{margin:0 0 4px;font:600 14.5px Inter,sans-serif;} .cardx .sub{font-size:12.5px;color:var(--slate);margin-bottom:14px;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;} .three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .two .cardx,.three .cardx{margin-top:14px;}
+  .chart{display:flex;align-items:flex-end;gap:4px;height:170px;}
+  .chart .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;}
+  .chart .c i{display:block;border-radius:5px 5px 2px 2px;background:var(--ind);min-height:2px;} .chart .c em{display:block;border-radius:3px;background:#8C87E6;margin-top:2px;min-height:0;}
+  .chart-x{display:flex;justify-content:space-between;font-size:11px;color:var(--slate2);margin-top:8px;}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--slate);} .legend span{display:inline-flex;align-items:center;gap:6px;} .legend i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+  .hb-row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;} .hb-row span{width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .hb-row .tr{flex:1;height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;} .hb-row .tr i{display:block;height:100%;background:var(--ind);border-radius:4px;}
+  .hb-row b{width:46px;text-align:right;}
+  .abt{width:100%;border-collapse:collapse;font-size:13.5px;} .abt th{text-align:left;font:600 12px Inter,sans-serif;color:var(--slate);padding:8px 10px;border-bottom:1px solid var(--line);}
+  .abt td{padding:12px 10px;border-bottom:1px solid var(--line);} .abt td.h{max-width:360px;}
+  .win{display:inline-flex;padding:2px 8px;border-radius:999px;background:var(--okt);color:var(--ok);font:600 11px Inter,sans-serif;margin-left:6px;}
+  .subs .s{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+  .subs .s:last-child{border-bottom:0;} .subs .s .av{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--ind);display:flex;align-items:center;justify-content:center;font:700 12px Inter,sans-serif;flex:none;}
+  .subs .s small{color:var(--slate);} .subs details{margin-top:4px;font-size:12.5px;color:var(--slate);} .subs details p{margin:6px 0 0;white-space:pre-wrap;}
+  .note{padding:12px 14px;border-radius:12px;background:var(--tint);color:var(--ind2);font-size:13px;line-height:1.5;}
+  html[data-theme="dark"] .note{color:var(--ind2);}
+  .set{max-width:760px;margin:0 auto;padding:26px 28px 90px;}
+  .set .cardx h3{font:700 16px 'Inter Tight',sans-serif;letter-spacing:-.01em;margin-bottom:2px;}
+  @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr);} .two,.three{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div id="pageLoader"><div class="spin"></div></div>
+<div class="toast-stack" id="toastStack"></div>
+<div id="appRoot" style="display:none;">
+  <div class="seq-sidebar" data-pt-sidebar></div>
+  <script src="sidebar.js"></script>
+  <div class="seq-main" id="main">
+    <!-- the list -->
+    <div class="shell" id="listView">
+      <a class="crumb" href="landing-pages.html"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Landing page types</a>
+      <div class="ph"><div><h1>VSL pages</h1><p>One video that sells, with a button to book a call or apply. See who watches, how far they get, where they come from and who clicks.</p></div>
+        <div class="acts"><button class="btn primary" id="newBtn">+ New VSL page</button></div></div>
+      <div class="cards" id="cards"></div>
+    </div>
+    <!-- the editor -->
+    <div class="ed" id="edView">
+      <div class="ed-top">
+        <button class="btn sm" id="backBtn">← All pages</button>
+        <input class="name" id="fName" aria-label="Page name" placeholder="Page name">
+        <span class="saved" id="saved"></span>
+        <div class="tabs" role="tablist"><button type="button" data-tab="edit" class="on">Edit</button><button type="button" data-tab="stats">Analytics</button><button type="button" data-tab="settings">Settings</button></div>
+        <span class="live-wrap"><button type="button" class="sw" id="liveSw" role="switch" aria-checked="false" aria-label="Live"></button><span id="liveTxt">Draft</span></span>
+        <button class="btn sm" id="copyBtn">Copy link</button>
+        <a class="btn sm" id="openBtn" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+      <div class="ed-body">
+        <div class="pane on" data-pane="edit">
+          <div class="form" id="form"></div>
+          <div class="pv-wrap">
+            <div class="pv-bar"><b>Live preview</b><span>· what your visitors see</span><span class="sp"></span><span class="seg"><button type="button" class="on" data-pv="desk">Desktop</button><button type="button" data-pv="phone">Phone</button></span></div>
+            <div class="pv-scroll"><div class="pv-frame" id="pvFrame"><div id="pv"></div></div></div>
+          </div>
+        </div>
+        <div class="pane" data-pane="stats"><div class="scroll"><div class="an" id="stats"></div></div></div>
+        <div class="pane" data-pane="settings"><div class="scroll"><div class="set" id="settings"></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
+<script src="vslpage.js"></script>
+<script>
+  firebase.initializeApp({apiKey: "AIzaSyD4f-ko4mhSIcc0RHC0pq370tccpTSzIGM", authDomain: "lead-tracker-c5c3a.firebaseapp.com", projectId: "lead-tracker-c5c3a",
+    storageBucket: "lead-tracker-c5c3a.firebasestorage.app", messagingSenderId: "720572896285", appId: "1:720572896285:web:db5d8f4fc9cccb3ab3a2f4"});
+  const db = firebase.firestore(), auth = firebase.auth(), storage = firebase.storage(), FV = firebase.firestore.FieldValue;
+  auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => (s == null ? '' : String(s)).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  function toast(m, danger) { const el = document.createElement('div'); el.className = 'toast' + (danger ? ' danger' : ''); el.textContent = m; $('toastStack').appendChild(el); setTimeout(() => el.remove(), 3400); }
+  const PUBLIC = new URL(location.protocol === 'file:' ? 'watch.html' : 'watch', location.href).href;
+  const linkFor = (slug) => PUBLIC + '?p=' + encodeURIComponent(slug);
+  const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
+  const slugify = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+  const get = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+  const set = (o, path, v) => { const ks = path.split('.'); let a = o; ks.slice(0, -1).forEach((k) => { if (a[k] == null || typeof a[k] !== 'object') a[k] = {}; a = a[k]; }); a[ks[ks.length - 1]] = v; };
+  const n0 = (x) => Number(x) || 0;
+  const pct = (a, b) => (b ? Math.round(a / b * 1000) / 10 : 0);
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+  let uid = null, wsId = null, myName = '', pages = [], cur = null, saveTimer = null, saving = false, tab = 'edit', phone = false, boards = null, liveUnsub = null, liveTimer = null;
+
+  // ---------- start ----------
+  auth.onAuthStateChanged(async (user) => {
+    if (!user) { location.href = 'home.html'; return; }
+    uid = user.uid; myName = user.displayName || '';
+    try {
+      const dir = await db.doc(`userDirectory/${uid}`).get();
+      wsId = dir.exists ? dir.data().workspaceId : null;
+      if (!wsId) { location.href = 'home.html'; return; }
+      const snap = await db.collection('vslPages').where('workspaceId', '==', wsId).get();
+      pages = snap.docs.map((d) => ({id: d.id, ...d.data()})).sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt));
+    } catch (e) { console.error(e); toast('Could not load your VSL pages.', true); }
+    $('pageLoader').style.display = 'none'; const r = $('appRoot'); r.style.display = 'flex'; r.classList.add('reveal');
+    renderList();
+    const h = location.hash.slice(1); if (h && pages.find((p) => p.id === h)) openPage(h);
+  });
+  const ms = (t) => (t && t.toMillis ? t.toMillis() : 0);
+
+  // ---------- the list ----------
+  const statCache = {};
+  function renderList() {
+    $('listView').classList.remove('hidden'); $('edView').classList.remove('open');
+    if (!pages.length) { $('cards').innerHTML = '<div class="empty" style="grid-column:1/-1"><b>Make your first VSL page</b>A headline, your video and one button. It takes about 5 minutes.<div style="margin-top:16px"><button class="btn primary" onclick="document.getElementById(\'newBtn\').click()">+ New VSL page</button></div></div>'; return; }
+    $('cards').innerHTML = pages.map((p) => {
+      const s = statCache[p.id];
+      return `<div class="pc" data-open="${esc(p.id)}" tabindex="0" role="button"><div class="row" style="align-items:flex-start"><h3>${esc(p.name || 'Untitled')}</h3><span class="pill${p.live ? ' live' : ''}" style="flex:none">${p.live ? 'Live' : 'Draft'}</span></div>
+        <div class="u">${p.slug ? esc(linkFor(p.slug).replace(/^https?:\/\//, '')) : 'No link yet'}</div>
+        <div class="st"><div><b>${s ? fmt(s.visitors) : '–'}</b><small>visitors · 30 days</small></div><div><b>${s ? pct(s.plays, s.views) + '%' : '–'}</b><small>pressed play</small></div><div><b>${s ? pct(s.cta, s.visitors) + '%' : '–'}</b><small>clicked the button</small></div></div></div>`;
+    }).join('');
+    pages.forEach((p) => { if (!statCache[p.id]) loadDays(p.id).then((days) => { statCache[p.id] = sum(days.filter((d) => d.day >= dayAgo(30))); if (!cur) renderList(); }).catch(() => {}); });
+  }
+  $('cards').addEventListener('click', (e) => { const c = e.target.closest('[data-open]'); if (c) openPage(c.dataset.open); });
+  $('cards').addEventListener('keydown', (e) => { const c = e.target.closest('[data-open]'); if (c && e.key === 'Enter') openPage(c.dataset.open); });
+  $('newBtn').addEventListener('click', async () => {
+    const id = db.collection('vslPages').doc().id, now = FV.serverTimestamp();
+    const page = VslPage.defaults(); page.host.name = myName || '';
+    const doc = {workspaceId: wsId, createdBy: uid, name: 'My VSL page', slug: '', live: false, page, createdAt: now, updatedAt: now};
+    try { await db.doc('vslPages/' + id).set(doc); pages.unshift({id, ...doc, updatedAt: null}); openPage(id); }
+    catch (e) { toast(e && e.code === 'permission-denied' ? 'VSL pages are part of Premium. Upgrade in Billing & plans to make one.' : 'Could not make the page. Try again.', true); }
+  });
+
+  // ---------- open a page ----------
+  function openPage(id) {
+    const p = pages.find((x) => x.id === id); if (!p) return;
+    cur = JSON.parse(JSON.stringify(p)); cur.id = id; cur.page = VslPage.merge(cur.page); cur._publishedSlug = p.live ? p.slug : '';
+    history.replaceState(null, '', '#' + id);
+    $('listView').classList.add('hidden'); $('edView').classList.add('open');
+    $('fName').value = cur.name || ''; $('saved').textContent = '';
+    renderTop(); showTab('edit'); buildForm(); renderPreview();
+  }
+  $('backBtn').addEventListener('click', async () => { await flushSave(); stopLive(); cur = null; history.replaceState(null, '', location.pathname); renderList(); });
+  $('fName').addEventListener('input', () => { cur.name = $('fName').value; changed(); });
+  document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+  function showTab(t) {
+    tab = t; document.querySelectorAll('.tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    document.querySelectorAll('[data-pane]').forEach((p) => p.classList.toggle('on', p.dataset.pane === t));
+    if (t === 'stats') renderStats(); else stopLive();
+    if (t === 'settings') buildSettings();
+  }
+
+  // ---------- the form (Edit tab) ----------
+  const IC = {
+    head: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h7"/></svg>',
+    vid: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m22 8-6 4 6 4z"/></svg>',
+    btn: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M9 12h6"/></svg>',
+    list: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l3 3 6-7M14 17h6M16 12h4"/></svg>',
+    star: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>',
+    user: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    q: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/></svg>',
+    form: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+    foot: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h16M4 14h10"/></svg>'
+  };
+  const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  const openGroups = {head: true};
+  function grp(key, icon, title, inner, toggle) {
+    const sw = toggle ? `<button type="button" class="sw${get(cur.page, toggle) ? ' on' : ''}" data-sw="${toggle}" aria-label="Show this section" title="Show this section on the page"></button>` : '';
+    return `<details class="grp" data-g="${key}"${openGroups[key] ? ' open' : ''}><summary><span class="ic">${icon}</span>${title}${sw}${CHEV}</summary><div class="gb">${inner}</div></details>`;
+  }
+  const inp = (k, label, ph, hint) => `<div class="f"><label>${label}</label><input class="in" data-k="${k}" value="${esc(get(cur.page, k) || '')}" placeholder="${esc(ph || '')}">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+  const area = (k, label, ph, rows) => `<div class="f"><label>${label}</label><textarea class="in" data-k="${k}" rows="${rows || 3}" placeholder="${esc(ph || '')}">${esc(get(cur.page, k) || '')}</textarea></div>`;
+  const chk = (k, label, sub) => `<label class="chk"><input type="checkbox" data-k="${k}"${get(cur.page, k) ? ' checked' : ''}><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></label>`;
+  const imgF = (k, label, hint) => { const v = get(cur.page, k) || ''; return `<div class="f"><label>${label}</label><div class="img-row"><span class="img-th" style="${v ? `background-image:url(${esc(v)})` : ''}"></span><input class="in" data-k="${k}" value="${esc(v)}" placeholder="Paste an image link, or upload"><button type="button" class="btn sm" data-up="${k}">Upload</button></div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`; };
+  function videoHint() {
+    const v = VslPage.parseVideo(cur.page.video.url); if (!cur.page.video.url) return '<div class="hint">YouTube, Vimeo, Loom, Wistia, Google Drive, or a link to a video file (.mp4).</div>';
+    if (!v) return '<div class="hint bad">This link isn’t a video PalaTrack can play. Use YouTube, Vimeo, Loom, Wistia, Google Drive or an .mp4 link.</div>';
+    const name = {youtube: 'YouTube', vimeo: 'Vimeo', file: 'Video file'}[v.kind] || v.label;
+    return VslPage.TRACKABLE[v.kind] ? `<div class="hint ok">✓ ${name} video. Watch time, the retention curve and the delayed button all work.</div>` : `<div class="hint">✓ ${name} video. Note: PalaTrack can’t measure how far people watch ${name} videos, and the button can’t wait for a moment in the video. For full stats, use YouTube, Vimeo or an .mp4.</div>`;
+  }
+  function buildForm() {
+    const P = cur.page, A = P.cta.action;
+    let h = '';
+    h += grp('head', IC.head, 'Headline', inp('hero.eyebrow', 'Small line above the headline', 'Free training') + area('hero.headline', 'Headline', 'The big promise of your video', 3) + area('hero.sub', 'Line under the headline', 'Watch the short video below…', 2) +
+      `<div class="hint">Want to test two headlines? Turn on the A/B test in Settings.</div>`);
+    h += grp('video', IC.vid, 'Video', `<div class="f"><label>Video link</label><input class="in" data-k="video.url" value="${esc(P.video.url)}" placeholder="https://youtu.be/…"><div id="vHint">${videoHint()}</div></div>` +
+      imgF('video.poster', 'Cover image (optional)', 'Shown before the video starts. YouTube videos use their own cover when this is empty.') +
+      chk('video.autoplay', 'Start playing without sound', 'Visitors see “Your video is playing · Click to turn on the sound”. The video then starts again from the beginning, with sound.') +
+      chk('video.smartBar', 'Smart progress bar', 'Moves faster at the start, so the video feels shorter and more people keep watching.') +
+      chk('video.resume', 'Continue where they stopped', 'Visitors who come back are asked to continue where they left off.') +
+      chk('video.noSkip', 'No skipping ahead', 'Only for .mp4 videos: visitors can’t jump forward.'));
+    h += grp('btn', IC.btn, 'Button', inp('cta.text', 'Button text', 'Book your free call') + inp('cta.note', 'Small line under the button', 'Free 30-minute call. No obligation.') +
+      `<div class="f"><label>What happens when they click</label><div class="seg" data-seg="cta.action">${[['link', 'Open a link'], ['calendar', 'Open my calendar'], ['form', 'Application form']].map(([k, l]) => `<button type="button" data-v="${k}" class="${A === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="hint">${A === 'link' ? 'Opens any page, like your booking page or checkout.' : A === 'calendar' ? 'Opens your booking calendar (Calendly, Cal.com, TidyCal…) on top of the page, so they never leave.' : 'Scrolls to a short form. Each application becomes a lead on your board, then they pick a time to talk.'}</div></div>` +
+      (A !== 'form' ? inp('cta.url', A === 'calendar' ? 'Your booking link' : 'Link', A === 'calendar' ? 'https://calendly.com/you/strategy-call' : 'https://…') : '') +
+      (A === 'link' ? chk('cta.newTab', 'Open in a new tab') : '') +
+      `<div class="f"><label>Show the button after</label><div class="row"><input class="in" type="number" min="0" step="5" data-k="cta.delay" value="${n0(P.cta.delay)}" style="max-width:110px"><span class="hint" style="margin:0">seconds of video${n0(P.cta.delay) ? ` (${Math.floor(n0(P.cta.delay) / 60)}:${String(n0(P.cta.delay) % 60).padStart(2, '0')})` : ' · 0 = straight away'}</span></div>
+        <div class="hint">Most VSLs show the button when the offer is first mentioned in the video, so people watch the whole pitch first.</div></div>` +
+      (n0(P.cta.delay) ? chk('cta.hideBelow', 'Also hide the rest of the page until then') : '') +
+      chk('cta.sticky', 'Sticky button at the bottom', 'Once the button has scrolled away, a bar with the button stays at the bottom of the screen.'));
+    h += grp('bul', IC.list, 'What they’ll learn', inp('bullets.title', 'Title', 'What you’ll see in this video') + listEd('bullets.items', 'str', 'Point'), 'bullets.on');
+    h += grp('proof', IC.star, 'Client stories', inp('proof.title', 'Title', 'What our clients say') + listEd('proof.items', 'proof', 'Client story'), 'proof.on');
+    h += grp('host', IC.user, 'About you', inp('host.name', 'Your name', 'Ethan Cole') + inp('host.role', 'Your role', 'Founder, Cole Consulting') + area('host.bio', 'A few lines about you', 'Why people should listen to you…', 4) + imgF('host.photo', 'Your photo'), 'host.on');
+    h += grp('faq', IC.q, 'Questions', inp('faq.title', 'Title', 'Questions you might have') + listEd('faq.items', 'faq', 'Question'), 'faq.on');
+    if (A === 'form') h += grp('form', IC.form, 'Application form', formEd());
+    h += grp('foot', IC.foot, 'Footer', area('footer.text', 'Small print', 'This site is not part of Facebook or Google. Results vary…', 3) + inp('footer.privacy', 'Link to your privacy policy', 'https://…'));
+    $('form').innerHTML = h;
+  }
+  function listEd(path, kind, noun) {
+    const items = get(cur.page, path) || [];
+    const one = (it, i) => {
+      if (kind === 'str') return `<div class="li"><button type="button" class="x" data-del="${path}" data-i="${i}" aria-label="Remove">×</button><input class="in" data-k="${path}.${i}" value="${esc(it)}" placeholder="${noun} ${i + 1}" style="padding-right:34px"></div>`;
+      if (kind === 'faq') return `<div class="li"><button type="button" class="x" data-del="${path}" data-i="${i}" aria-label="Remove">×</button><div class="f"><label>Question</label><input class="in" data-k="${path}.${i}.q" value="${esc(it.q)}"></div><div class="f"><label>Answer</label><textarea class="in" data-k="${path}.${i}.a" rows="3">${esc(it.a)}</textarea></div></div>`;
+      return `<div class="li"><button type="button" class="x" data-del="${path}" data-i="${i}" aria-label="Remove">×</button><div class="row"><div class="f" style="margin:0"><label>Name</label><input class="in" data-k="${path}.${i}.name" value="${esc(it.name)}"></div><div class="f" style="margin:0"><label>Role</label><input class="in" data-k="${path}.${i}.role" value="${esc(it.role)}" placeholder="Founder, …"></div></div>
+        <div class="f"><label>What they said</label><textarea class="in" data-k="${path}.${i}.quote" rows="3">${esc(it.quote)}</textarea></div>${'<div class="f"><label>Result (optional)</label><input class="in" data-k="' + path + '.' + i + '.result" value="' + esc(it.result) + '" placeholder="+12 calls a month"></div>'}${imgF(path + '.' + i + '.photo', 'Photo (optional)')}</div>`;
+    };
+    return items.map(one).join('') + `<button type="button" class="add" data-addto="${path}" data-kind="${kind}">+ Add ${noun.toLowerCase()}</button>`;
+  }
+  function formEd() {
+    const F = cur.page.form;
+    let h = inp('form.title', 'Title', 'Apply for your free call') + inp('form.sub', 'Line under the title', 'Answer a few short questions…');
+    h += '<div class="f"><label>Questions</label><div class="hint" style="margin:0 0 4px">Name and email are always asked.</div>' + chk('form.phone', 'Ask for their phone number') + chk('form.company', 'Ask for their company') + '</div>';
+    h += (F.questions || []).map((q, i) => `<div class="li"><button type="button" class="x" data-del="form.questions" data-i="${i}" aria-label="Remove">×</button><div class="f"><label>Your question</label><input class="in" data-k="form.questions.${i}.label" value="${esc(q.label)}"></div>
+      <div class="f"><div class="seg" data-seg="form.questions.${i}.type"><button type="button" data-v="text" class="${q.type !== 'choice' ? 'on' : ''}">Their own answer</button><button type="button" data-v="choice" class="${q.type === 'choice' ? 'on' : ''}">Pick one</button></div></div>
+      ${q.type === 'choice' ? `<div class="f"><label>Choices (one per line)</label><textarea class="in" data-opts="${i}" rows="3">${esc((q.options || []).join('\n'))}</textarea></div>` : ''}</div>`).join('');
+    if ((F.questions || []).length < 6) h += '<button type="button" class="add" data-addto="form.questions" data-kind="question">+ Add question</button>';
+    h += inp('form.button', 'Button text', 'Send my application');
+    h += `<div class="f"><label>Add each application as a lead on</label><select class="in" data-k="form.boardId" id="boardSel"><option value="">Don’t add to a board</option>${(boards || []).map((b) => `<option value="${esc(b.id)}"${F.boardId === b.id ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select><div class="hint">New leads come in with status New and source Website. Their answers go in the notes.</div></div>`;
+    if (!boards) loadBoards();
+    h += `<div class="f"><label>After they apply</label><div class="seg" data-seg="form.after"><button type="button" data-v="booking" class="${F.after === 'booking' ? 'on' : ''}">They book a call</button><button type="button" data-v="message" class="${F.after !== 'booking' ? 'on' : ''}">Show a message</button></div></div>`;
+    h += F.after === 'booking' ? inp('form.bookingUrl', 'Your booking link', 'https://calendly.com/you/strategy-call', 'Their name and email are filled in for them, so booking takes seconds.') : area('form.thanks', 'Your message', 'Thanks! We’ll be in touch within 24 hours.', 2);
+    return h;
+  }
+  async function loadBoards() {
+    try { const s = await db.collection('workspaces').doc(wsId).collection('boards').get(); boards = s.docs.map((d) => ({id: d.id, name: d.data().name || 'Board'})).sort((a, b) => a.name.localeCompare(b.name)); }
+    catch (e) { boards = []; }
+    const sel = $('boardSel'); if (sel) { const v = cur.page.form.boardId; sel.innerHTML = '<option value="">Don’t add to a board</option>' + boards.map((b) => `<option value="${esc(b.id)}"${v === b.id ? ' selected' : ''}>${esc(b.name)}</option>`).join(''); }
+  }
+  // form events
+  $('form').addEventListener('toggle', (e) => { const g = e.target.closest('details[data-g]'); if (g) openGroups[g.dataset.g] = g.open; }, true);
+  $('form').addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.dataset.opts != null) { cur.page.form.questions[+t.dataset.opts].options = t.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 8); changed(); return; }
+    const k = t.dataset.k; if (!k) return;
+    let v = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Math.max(0, Math.min(7200, parseInt(t.value, 10) || 0)) : t.value;
+    set(cur.page, k, v);
+    if (k === 'video.url') $('vHint').innerHTML = videoHint();
+    const th = t.closest('.img-row'); if (th) th.querySelector('.img-th').style.backgroundImage = t.value ? `url(${t.value})` : '';
+    changed();
+    if (t.type === 'checkbox' && k === 'cta.hideBelow') return;
+    if (k === 'cta.delay') { clearTimeout(window.__rb); window.__rb = setTimeout(rebuild, 700); }
+  });
+  $('form').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT' && e.target.dataset.k) { set(cur.page, e.target.dataset.k, e.target.value); changed(); } });
+  function rebuild() { const sc = $('form').scrollTop, a = document.activeElement, k = a && a.dataset ? a.dataset.k : null; buildForm(); $('form').scrollTop = sc; if (k) { const el = $('form').querySelector(`[data-k="${k}"]`); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'number') { const n = el.value.length; el.setSelectionRange(n, n); } } } }
+  $('form').addEventListener('click', (e) => {
+    const sw = e.target.closest('[data-sw]'); if (sw) { e.preventDefault(); const k = sw.dataset.sw; set(cur.page, k, !get(cur.page, k)); sw.classList.toggle('on', !!get(cur.page, k)); changed(); return; }
+    const sg = e.target.closest('[data-seg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.seg, sg.dataset.v); changed(); rebuild(); return; }
+    const del = e.target.closest('[data-del]'); if (del) { get(cur.page, del.dataset.del).splice(+del.dataset.i, 1); changed(); rebuild(); return; }
+    const add = e.target.closest('[data-addto]'); if (add) {
+      const list = get(cur.page, add.dataset.addto), kind = add.dataset.kind;
+      list.push(kind === 'str' ? '' : kind === 'faq' ? {q: '', a: ''} : kind === 'question' ? {label: '', type: 'text', options: []} : {name: '', role: '', quote: '', result: '', photo: ''});
+      changed(); rebuild(); return;
+    }
+    const up = e.target.closest('[data-up]'); if (up) upload(up.dataset.up);
+  });
+  function upload(k) {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/png,image/jpeg,image/webp,image/gif';
+    i.onchange = async () => {
+      const f = i.files[0]; if (!f) return;
+      if (f.size > 10 * 1024 * 1024) { toast('That image is bigger than 10 MB. Use a smaller one.', true); return; }
+      toast('Uploading…');
+      try {
+        const ref = storage.ref(`workspaces/${wsId}/callPageImages/vsl-${cur.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_').slice(-50)}`);
+        await ref.put(f, {contentType: f.type}); const url = await ref.getDownloadURL();
+        set(cur.page, k, url); changed(); rebuild(); if (tab === 'settings') buildSettings(); toast('Uploaded.');
+      } catch (e) { toast('Could not upload the image.', true); }
+    };
+    i.click();
+  }
+
+  // ---------- preview ----------
+  let pvT = null;
+  function renderPreview() { clearTimeout(pvT); pvT = setTimeout(() => { if (cur) VslPage.render(cur.page, $('pv'), {preview: true, phone, scroller: $('pvFrame')}); }, 250); }
+  document.querySelector('.pv-bar .seg').addEventListener('click', (e) => { const b = e.target.closest('[data-pv]'); if (!b) return; phone = b.dataset.pv === 'phone'; document.querySelectorAll('[data-pv]').forEach((x) => x.classList.toggle('on', x === b)); $('pvFrame').classList.toggle('phone', phone); renderPreview(); });
+
+  // ---------- live, link, saving ----------
+  function renderTop() {
+    const on = !!cur.live; $('liveSw').classList.toggle('on', on); $('liveSw').setAttribute('aria-checked', on); $('liveTxt').textContent = on ? 'Live' : 'Draft';
+    $('copyBtn').style.display = on ? '' : 'none'; $('openBtn').style.display = on ? '' : 'none'; $('openBtn').href = cur.slug ? linkFor(cur.slug) : '#';
+  }
+  $('liveSw').addEventListener('click', async () => {
+    if (!cur.live) {
+      if (!VslPage.parseVideo(cur.page.video.url)) { toast('Add your video link first (Edit → Video).', true); return; }
+      if (!cur.slug) { cur.slug = slugify(cur.name) || 'my-video'; if (cur.slug.length < 3) cur.slug += '-page'; }
+      if (!(await slugFree(cur.slug))) { toast('The link ' + cur.slug + ' is taken. Pick another one in Settings.', true); showTab('settings'); return; }
+    }
+    cur.live = !cur.live; renderTop(); await flushSave(true);
+    if (cur.live && cur._publishedSlug) toast('Your page is live! Copy the link to share it.');
+  });
+  $('copyBtn').addEventListener('click', () => { const u = linkFor(cur.slug); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Link copied.')).catch(() => prompt('Copy this link:', u)); });
+  async function slugFree(s) {
+    if (!SLUG_RE.test(s)) return false;
+    try { const d = await db.doc('publicVslPages/' + s).get(); return !d.exists || d.data().pageId === cur.id; }
+    catch (e) { return true; }   // can't check (e.g. another workspace's page): checked again when saving
+  }
+  function changed() { renderPreview(); $('saved').textContent = 'Editing…'; clearTimeout(saveTimer); saveTimer = setTimeout(() => flushSave(), 900); }
+  async function flushSave(force) {
+    clearTimeout(saveTimer); if (!cur || (saving && !force)) return;
+    saving = true; $('saved').textContent = 'Saving…';
+    const p = cur, now = FV.serverTimestamp();
+    const data = {name: p.name || 'Untitled', slug: p.slug || '', live: !!p.live, page: JSON.parse(JSON.stringify(p.page)), updatedAt: now};
+    try {
+      await db.doc('vslPages/' + p.id).update(data);
+      if (p.live) {
+        if (p._publishedSlug && p._publishedSlug !== p.slug) { try { await db.doc('publicVslPages/' + p._publishedSlug).delete(); } catch (e) {} }
+        await db.doc('publicVslPages/' + p.slug).set({workspaceId: wsId, pageId: p.id, createdBy: uid, page: Object.assign({name: p.name || ''}, data.page), updatedAt: now});
+        p._publishedSlug = p.slug;
+      } else if (p._publishedSlug) { await db.doc('publicVslPages/' + p._publishedSlug).delete(); p._publishedSlug = ''; }
+      const i = pages.findIndex((x) => x.id === p.id); if (i >= 0) pages[i] = {...pages[i], ...JSON.parse(JSON.stringify(data)), id: p.id};
+      if (cur === p) $('saved').textContent = 'Saved ✓';
+    } catch (e) {
+      console.error(e); $('saved').textContent = 'Not saved';
+      toast(e && e.code === 'permission-denied' ? (p.live ? 'That link is taken, or your plan doesn’t include VSL pages. Try another link in Settings.' : 'You don’t have access to save this page (VSL pages are part of Premium).') : 'Could not save. Check your connection.', true);
+      if (p.live && !p._publishedSlug) { p.live = false; renderTop(); }
+    }
+    saving = false;
+  }
+  addEventListener('beforeunload', () => { if (cur) flushSave(); });
+
+  // ---------- Settings tab ----------
+  const COLORS = ['#3730B3', '#0C0E13', '#1F6F5C', '#C2410C', '#B42332', '#1D4ED8', '#7C3AED', '#B7791F'];
+  function buildSettings() {
+    const P = cur.page, ab = P.ab || {};
+    let h = '';
+    h += `<div class="cardx"><h3>Link</h3><div class="sub">The address you share. Changing it turns the old link off.</div>
+      <div class="row"><span class="hint" style="flex:none;margin:0">${esc(PUBLIC.replace(/^https?:\/\//, ''))}?p=</span><input class="in" id="sSlug" value="${esc(cur.slug || slugify(cur.name))}" maxlength="40"></div><div class="hint" id="slugHint"></div></div>`;
+    h += `<div class="cardx"><h3>Look</h3><div class="sub">Your colour, light or dark, and your logo.</div>
+      <div class="lbl">Colour</div><div class="swatches" id="sCol">${COLORS.map((c) => `<button type="button" data-c="${c}" style="background:${c}" class="${P.style.accent === c ? 'on' : ''}" aria-label="${c}"></button>`).join('')}<input type="color" id="sColor" value="${esc(P.style.accent)}" title="Your own colour"></div>
+      <div class="f"><label>Background</label><div class="seg" data-sseg="style.theme"><button type="button" data-v="light" class="${P.style.theme !== 'dark' ? 'on' : ''}">Light</button><button type="button" data-v="dark" class="${P.style.theme === 'dark' ? 'on' : ''}">Dark</button></div></div>
+      ${sInp('style.brand', 'Your brand name (shown at the top when there’s no logo)', 'Cole Consulting')}${sImg('style.logo', 'Logo (optional)')}</div>`;
+    h += `<div class="cardx"><h3>A/B test the headline</h3><div class="sub">Half of your visitors see headline A, the other half headline B. Analytics shows which one gets more clicks and applications.</div>
+      <label class="chk"><input type="checkbox" data-sk="ab.on"${ab.on ? ' checked' : ''}><span>Test two headlines</span></label>
+      ${ab.on ? `<div class="f"><label>Headline A (from Edit)</label><div class="hint" style="margin:0;color:var(--ink)">${esc(P.hero.headline)}</div></div><div class="f"><label>Headline B</label><textarea class="in" data-sk="hero.headlineB" rows="3" placeholder="Try another angle on the same promise">${esc(P.hero.headlineB || '')}</textarea></div>
+      ${ab.winner ? `<div class="note" style="margin-top:12px">Everyone now sees headline ${ab.winner.toUpperCase()}. <button type="button" class="link" id="abReset">Start testing again</button></div>` : ''}` : ''}</div>`;
+    h += `<div class="cardx"><h3>Search and sharing</h3><div class="sub">The title and image people see in the browser tab and when the link is shared.</div>
+      ${sInp('seo.title', 'Page title', P.hero.headline)}<div class="f"><label>Description</label><textarea class="in" data-sk="seo.description" rows="2" placeholder="${esc(P.hero.sub)}">${esc(P.seo.description || '')}</textarea></div>${sImg('seo.image', 'Share image (1200 × 630)')}</div>`;
+    h += `<div class="cardx"><h3>Tracking pixels</h3><div class="sub">Measure your ads. PalaTrack sends a page view, a button click and a lead to each one you fill in.</div>
+      ${sInp('pixels.meta', 'Meta (Facebook) Pixel ID', '123456789012345')}${sInp('pixels.ga4', 'Google Analytics 4 measurement ID', 'G-XXXXXXXXXX')}${sInp('pixels.linkedin', 'LinkedIn Insight Tag partner ID', '1234567')}</div>`;
+    h += `<div class="cardx"><h3>Delete this page</h3><div class="sub">The page, its link and its stats are removed for good.</div><button type="button" class="btn danger" id="delBtn">Delete page</button></div>`;
+    $('settings').innerHTML = h; checkSlugUI();
+  }
+  const sInp = (k, label, ph) => `<div class="f"><label>${label}</label><input class="in" data-sk="${k}" value="${esc(get(cur.page, k) || '')}" placeholder="${esc(ph || '')}"></div>`;
+  const sImg = (k, label) => { const v = get(cur.page, k) || ''; return `<div class="f"><label>${label}</label><div class="img-row"><span class="img-th" style="${v ? `background-image:url(${esc(v)})` : ''}"></span><input class="in" data-sk="${k}" value="${esc(v)}" placeholder="Paste an image link, or upload"><button type="button" class="btn sm" data-sup="${k}">Upload</button></div></div>`; };
+  let slugT = null;
+  async function checkSlugUI() {
+    const el = $('sSlug'), hint = $('slugHint'); if (!el) return; const v = el.value.trim();
+    if (!SLUG_RE.test(v)) { hint.className = 'hint bad'; hint.textContent = 'Use 3–40 lowercase letters, numbers or dashes.'; return; }
+    hint.className = 'hint'; hint.textContent = 'Checking…';
+    const ok = await slugFree(v);
+    if ($('sSlug') !== el || el.value.trim() !== v) return;
+    if (!ok) { hint.className = 'hint bad'; hint.textContent = 'That link is taken. Try another one.'; return; }
+    hint.className = 'hint ok'; hint.textContent = '✓ ' + linkFor(v).replace(/^https?:\/\//, '');
+    if (v !== cur.slug) { cur.slug = v; renderTop(); changed(); }
+  }
+  $('settings').addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.id === 'sSlug') { t.value = t.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); clearTimeout(slugT); slugT = setTimeout(checkSlugUI, 450); return; }
+    if (t.id === 'sColor') { cur.page.style.accent = t.value; document.querySelectorAll('#sCol [data-c]').forEach((b) => b.classList.remove('on')); changed(); return; }
+    const k = t.dataset.sk; if (!k) return;
+    set(cur.page, k, t.type === 'checkbox' ? t.checked : t.value);
+    const th = t.closest('.img-row'); if (th) th.querySelector('.img-th').style.backgroundImage = t.value ? `url(${t.value})` : '';
+    changed(); if (k === 'ab.on') buildSettings();
+  });
+  $('settings').addEventListener('click', async (e) => {
+    const c = e.target.closest('[data-c]'); if (c) { cur.page.style.accent = c.dataset.c; document.querySelectorAll('#sCol [data-c]').forEach((b) => b.classList.toggle('on', b === c)); $('sColor').value = c.dataset.c; changed(); return; }
+    const sg = e.target.closest('[data-sseg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.sseg, sg.dataset.v); sg.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === sg)); changed(); return; }
+    const up = e.target.closest('[data-sup]'); if (up) { upload(up.dataset.sup); return; }
+    if (e.target.closest('#abReset')) { cur.page.ab.winner = ''; changed(); buildSettings(); return; }
+    if (e.target.closest('#delBtn')) {
+      if (!confirm('Delete this page? Its link stops working and its stats are removed. This can’t be undone.')) return;
+      const p = cur;
+      try {
+        if (p._publishedSlug) await db.doc('publicVslPages/' + p._publishedSlug).delete().catch(() => {});
+        await db.doc('vslPages/' + p.id).delete();
+        pages = pages.filter((x) => x.id !== p.id); cur = null; history.replaceState(null, '', location.pathname); renderList(); toast('Page deleted.');
+      } catch (err) { toast('Could not delete the page.', true); }
+    }
+  });
+
+  // ---------- Analytics tab ----------
+  let range = 30;
+  const dayAgo = (n) => new Date(Date.now() - (n - 1) * 864e5).toISOString().slice(0, 10);
+  async function loadDays(id) {
+    const s = await db.collection('vslStats').doc(id).collection('days').where('workspaceId', '==', wsId).get();
+    return s.docs.map((d) => d.data());
+  }
+  function sum(days) {
+    const t = {views: 0, visitors: 0, plays: 0, cta: 0, leads: 0, w: {}, src: {}, dev: {}, tz: {}, a: {}, b: {}};
+    days.forEach((d) => {
+      ['views', 'visitors', 'plays', 'cta', 'leads'].forEach((k) => { t[k] += n0(d[k]); t.a[k] = (t.a[k] || 0) + n0(d['a_' + k]); t.b[k] = (t.b[k] || 0) + n0(d['b_' + k]); });
+      ['w', 'src', 'dev', 'tz'].forEach((g) => Object.entries(d[g] || {}).forEach(([k, v]) => { t[g][k] = (t[g][k] || 0) + n0(v); }));
+    });
+    return t;
+  }
+  const SRC = {direct: 'Direct / link', linkedin: 'LinkedIn', google: 'Google', facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', x: 'X (Twitter)', email: 'Email'};
+  const bars = (obj, label, total) => {
+    const e = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 6); if (!e.length) return '<div class="hint">No data yet.</div>';
+    const T = total || e.reduce((a, x) => a + x[1], 0) || 1;
+    return e.map(([k, v]) => `<div class="hb-row"><span title="${esc(label(k))}">${esc(label(k))}</span><span class="tr"><i style="width:${Math.max(2, v / T * 100)}%"></i></span><b>${pct(v, T)}%</b></div>`).join('');
+  };
+  async function renderStats() {
+    const box = $('stats'), p = cur; if (!p) return;
+    box.innerHTML = '<div style="padding:60px;text-align:center"><div class="spin" style="margin:0 auto"></div></div>';
+    let days = [], subs = [];
+    try { days = await loadDays(p.id); } catch (e) { console.error(e); }
+    try { const s = await db.collection('vslSubmissions').where('workspaceId', '==', wsId).where('pageId', '==', p.id).get(); subs = s.docs.map((d) => ({id: d.id, ...d.data()})).sort((a, b) => ms(b.createdAt) - ms(a.createdAt)); } catch (e) { console.error(e); }
+    if (cur !== p || tab !== 'stats') return;
+    const from = dayAgo(range), inR = days.filter((d) => d.day >= from), T = sum(inR);
+    // the days, for the chart
+    const series = []; for (let i = range - 1; i >= 0; i--) { const k = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); const d = inR.find((x) => x.day === k) || {}; series.push({k, v: n0(d.visitors), c: n0(d.cta)}); }
+    const maxV = Math.max(1, ...series.map((s) => s.v));
+    // retention: of the people who pressed play, how many reached each 5%
+    const base = Math.max(n0(T.w.b0), T.plays, 1), ret = []; for (let i = 0; i < 20; i++) ret.push(Math.min(100, n0(T.w['b' + i]) / base * 100));
+    const avgWatch = T.plays ? Math.round(ret.reduce((a, x) => a + x, 0) / 20) : 0;
+    const vid = VslPage.parseVideo(p.page.video.url), trackable = vid && VslPage.TRACKABLE[vid.kind];
+    const W = 1000, H = 200, pts = ret.map((y, i) => [i / 19 * W, H - y / 100 * H]);
+    const path = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+    let drop = -1, dropV = 0; for (let i = 1; i < 20; i++) { const dv = ret[i - 1] - ret[i]; if (dv > dropV) { dropV = dv; drop = i; } }
+    let h = `<div class="an-top"><h2>Analytics</h2><span class="liveb" id="liveB"><i></i><span id="liveN">0</span> watching right now</span><span style="flex:1"></span>
+      <div class="seg" id="rangeSeg">${[7, 30, 90].map((n) => `<button type="button" data-r="${n}" class="${range === n ? 'on' : ''}">${n} days</button>`).join('')}</div></div>`;
+    if (!p.live && !days.length) h += `<div class="note" style="margin-bottom:14px">Your page isn’t live yet. Turn on <b>Live</b> at the top and share the link: visitors show up here within seconds.</div>`;
+    h += `<div class="kpis">
+      <div class="kpi"><small>Visitors</small><b>${fmt(T.visitors)}</b><span>${fmt(T.views)} page views</span></div>
+      <div class="kpi"><small>Pressed play</small><b>${pct(T.plays, T.views)}%</b><span>${fmt(T.plays)} plays</span></div>
+      <div class="kpi"><small>Watched on average</small><b>${trackable ? avgWatch + '%' : '–'}</b><span>of the video</span></div>
+      <div class="kpi"><small>Clicked the button</small><b>${pct(T.cta, T.visitors)}%</b><span>${fmt(T.cta)} clicks</span></div>
+      <div class="kpi"><small>Applications</small><b>${fmt(T.leads)}</b><span>${pct(T.leads, T.visitors)}% of visitors</span></div>
+      <div class="kpi"><small>Finished the video</small><b>${trackable ? Math.round(ret[19]) + '%' : '–'}</b><span>of people who pressed play</span></div></div>`;
+    h += `<div class="cardx"><div class="row" style="align-items:flex-start"><div><h3>Visitors per day</h3><div class="sub">Unique visitors, and how many clicked the button.</div></div><div class="legend" style="flex:none"><span><i style="background:var(--ind)"></i>Visitors</span><span><i style="background:#8C87E6"></i>Clicks</span></div></div>
+      <div class="chart">${series.map((s) => `<div class="c" title="${s.k}: ${s.v} visitors, ${s.c} clicks"><i style="height:${s.v / maxV * 100}%"></i><em style="height:${s.c / maxV * 100}%"></em></div>`).join('')}</div>
+      <div class="chart-x"><span>${series[0].k.slice(5)}</span><span>${series[Math.floor(series.length / 2)].k.slice(5)}</span><span>Today</span></div></div>`;
+    h += `<div class="cardx"><h3>Audience retention</h3><div class="sub">Of the people who pressed play, how many were still watching at each point of the video.${drop > 0 && T.plays >= 10 ? ` The biggest drop is around <b>${drop * 5}%</b> of the video: look at what you say there.` : ''}</div>
+      ${trackable ? `<svg viewBox="0 0 ${W} ${H + 24}" style="width:100%;height:auto;display:block" preserveAspectRatio="none"><defs><linearGradient id="rg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3730B3" stop-opacity=".22"/><stop offset="1" stop-color="#3730B3" stop-opacity="0"/></linearGradient></defs>
+        ${[0, 25, 50, 75, 100].map((y) => `<line x1="0" x2="${W}" y1="${H - y / 100 * H}" y2="${H - y / 100 * H}" stroke="currentColor" stroke-opacity=".08"/>`).join('')}
+        ${T.plays ? `<path d="${path} L${W} ${H} L0 ${H}Z" fill="url(#rg)"/><path d="${path}" fill="none" stroke="#3730B3" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ''}
+        <text x="0" y="${H + 18}" font-size="12" fill="currentColor" opacity=".5">Start</text><text x="${W / 2}" y="${H + 18}" font-size="12" fill="currentColor" opacity=".5" text-anchor="middle">Middle</text><text x="${W}" y="${H + 18}" font-size="12" fill="currentColor" opacity=".5" text-anchor="end">End</text></svg>
+        ${T.plays ? '' : '<div class="hint">Shows up once people press play.</div>'}` : `<div class="hint">${vid ? 'PalaTrack can’t measure watch time for this kind of video. Use a YouTube, Vimeo or .mp4 link to see this.' : 'Add your video to see this.'}</div>`}</div>`;
+    h += `<div class="three"><div class="cardx"><h3>Where they come from</h3><div class="sub">From the link they clicked, or utm_source.</div>${bars(T.src, (k) => SRC[k] || k.replace(/_/g, '.'))}</div>
+      <div class="cardx"><h3>Devices</h3><div class="sub">What they watched on.</div>${bars(T.dev, (k) => ({mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer'})[k] || k)}</div>
+      <div class="cardx"><h3>Locations</h3><div class="sub">From their time zone.</div>${bars(T.tz, (k) => k.replace(/_/g, ' '))}</div></div>`;
+    const AB = p.page.ab || {};
+    if (AB.on && p.page.hero.headlineB) {
+      const r = (x) => ({v: n0(x.visitors), c: n0(x.cta), l: n0(x.leads), cr: pct(n0(x.cta), n0(x.visitors)), lr: pct(n0(x.leads), n0(x.visitors))});
+      const A = r(T.a), B = r(T.b), enough = A.v >= 100 && B.v >= 100, best = enough ? ((B.l || B.c) > (A.l || A.c) ? (B.lr > A.lr || (!A.l && !B.l && B.cr > A.cr) ? 'b' : 'a') : 'a') : '';
+      h += `<div class="cardx"><h3>A/B test: headlines</h3><div class="sub">${enough ? 'Enough visitors to compare.' : 'Wait until each headline has at least 100 visitors before you pick a winner.'}</div>
+        <table class="abt"><tr><th></th><th>Headline</th><th>Visitors</th><th>Clicked</th><th>Applied</th><th></th></tr>
+        ${[['a', p.page.hero.headline, A], ['b', p.page.hero.headlineB, B]].map(([k, t, x]) => `<tr><td><b>${k.toUpperCase()}</b></td><td class="h">${esc(t)}${best === k ? '<span class="win">Doing better</span>' : ''}${AB.winner === k ? '<span class="win">Everyone sees this</span>' : ''}</td><td>${fmt(x.v)}</td><td>${x.cr}%</td><td>${x.lr}%</td><td>${AB.winner ? '' : `<button type="button" class="btn sm" data-win="${k}">Use for everyone</button>`}</td></tr>`).join('')}</table></div>`;
+    }
+    if (p.page.cta.action === 'form' || subs.length) {
+      h += `<div class="cardx subs"><h3>Applications</h3><div class="sub">${subs.length ? 'The newest first.' + (p.page.form.boardId ? ' Each one is also a lead on your board.' : '') : 'No applications yet.'}</div>${subs.slice(0, 30).map((s) => {
+        const ini = String(s.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(), at = s.createdAt && s.createdAt.toDate ? s.createdAt.toDate() : null;
+        return `<div class="s"><span class="av">${esc(ini)}</span><div style="flex:1;min-width:0"><b>${esc(s.name)}</b> <small>· ${esc(s.email)}${s.phone ? ' · ' + esc(s.phone) : ''}${s.company ? ' · ' + esc(s.company) : ''}</small>
+          <div><small>${at ? at.toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}) : ''} · from ${esc(SRC[s.source] || s.source || 'direct')}${AB.on ? ' · headline ' + esc(String(s.variant || 'a').toUpperCase()) : ''}</small></div>
+          ${(s.answers || []).length ? `<details><summary>Their answers</summary>${s.answers.map((a) => `<p><b>${esc(a.q)}</b>\n${esc(a.a || '–')}</p>`).join('')}</details>` : ''}</div></div>`;
+      }).join('')}</div>`;
+    }
+    box.innerHTML = h;
+    startLive(p.id);
+  }
+  $('stats').addEventListener('click', (e) => {
+    const r = e.target.closest('[data-r]'); if (r) { range = +r.dataset.r; renderStats(); return; }
+    const w = e.target.closest('[data-win]'); if (w) { if (!confirm('Show headline ' + w.dataset.win.toUpperCase() + ' to everyone from now on?')) return; cur.page.ab.winner = w.dataset.win; changed(); flushSave().then(renderStats); }
+  });
+  function startLive(id) {
+    stopLive(); let s = {};
+    const paint = () => { const n = Object.values(s).filter((t) => Date.now() - t < 75000).length, el = $('liveN'); if (el) el.textContent = n; };
+    liveUnsub = db.doc('vslLive/' + id).onSnapshot((d) => { s = (d.exists && d.data().s) || {}; paint(); }, () => {});
+    liveTimer = setInterval(paint, 10000);
+  }
+  function stopLive() { if (liveUnsub) { liveUnsub(); liveUnsub = null; } clearInterval(liveTimer); }
+</script>
+</body>
+</html>

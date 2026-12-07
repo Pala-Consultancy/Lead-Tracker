@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Watch</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico?v=2026-12-06" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;padding:0;background:#FAF9F7;}
+  .w-state{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-family:Inter,sans-serif;color:#5C6170;text-align:center;padding:24px;}
+  .w-state b{color:#0C0E13;font-size:18px;}
+  .w-spin{width:28px;height:28px;border-radius:50%;border:3px solid #E8E6E1;border-top-color:#3730B3;animation:wspin .8s linear infinite;}
+  @keyframes wspin{to{transform:rotate(360deg)}}
+  .w-made{display:block;text-align:center;padding:0 0 26px;font:500 12px Inter,sans-serif;color:#8A8E99;text-decoration:none;}
+  .w-made:hover{color:#3730B3;}
+</style>
+</head>
+<body>
+<div id="vRoot"><div class="w-state"><div class="w-spin"></div></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="vslpage.js"></script>
+<script>
+  // a published VSL page: palatrack.com/watch?p=<link name>
+  (function(){
+    var FN = 'https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/';
+    var root = document.getElementById('vRoot');
+    function state(title, text){ root.className = ''; root.innerHTML = '<div class="w-state"><b>' + title + '</b><span>' + text + '</span></div>'; }
+    var qs = new URLSearchParams(location.search);
+    var slug = (qs.get('p') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+    if(!slug){ state('Page not found', 'This link is incomplete. Please check the link you received.'); return; }
+    var store = {get: function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set: function(k, v){ try { localStorage.setItem(k, v); } catch(e){} }};
+
+    // ----- who is watching (anonymous): a random id kept in this browser, where they came from, their device -----
+    var vid = store.get('vslVid'); if(!vid){ vid = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('vslVid', vid); }
+    var today = new Date().toISOString().slice(0, 10), seenKey = 'vslSeen:' + slug, firstToday = store.get(seenKey) !== today;
+    function source(){
+      var u = (qs.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 30);
+      var host = ''; try { host = document.referrer ? new URL(document.referrer).hostname.replace(/^www\.|^m\.|^l\./, '') : ''; } catch(e){}
+      var s = u || host;
+      if(!s) return 'direct';
+      if(/linkedin|lnkd/.test(s)) return 'linkedin';
+      if(/google/.test(s)) return 'google';
+      if(/facebook|fb\.|^fb$/.test(s)) return 'facebook';
+      if(/instagram/.test(s)) return 'instagram';
+      if(/youtube|youtu\.be/.test(s)) return 'youtube';
+      if(/twitter|^x\.com|t\.co/.test(s)) return 'x';
+      if(/mail|newsletter/.test(s)) return 'email';
+      if(host && host === location.hostname) return 'direct';
+      return s.replace(/\./g, '_').slice(0, 30);
+    }
+    var ua = navigator.userAgent || '', dev = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) ? 'tablet' : /Mobi|iPhone|Android/i.test(ua) ? 'mobile' : 'desktop';
+    var tz = ''; try { tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').split('/').pop().replace(/[^A-Za-z_-]/g, '').slice(0, 30); } catch(e){}
+    var src = source();
+    // private details don't stay in the address bar; the link name and the tracking tags do
+    try { var keep = new URLSearchParams(); qs.forEach(function(v, k){ if(k === 'p' || /^utm_/.test(k)) keep.set(k, v); }); if(keep.toString() !== qs.toString()) history.replaceState(null, '', location.pathname + '?' + keep.toString() + location.hash); } catch(e){}
+
+    var variant = 'a';
+    function send(type, extra){
+      var body = JSON.stringify(Object.assign({p: slug, t: type, v: variant, vid: vid}, extra || {}));
+      try { if(navigator.sendBeacon && navigator.sendBeacon(FN + 'vslTrack', new Blob([body], {type: 'text/plain'}))) return; } catch(e){}
+      try { fetch(FN + 'vslTrack', {method: 'POST', body: body, keepalive: true, headers: {'Content-Type': 'text/plain'}}).catch(function(){}); } catch(e){}
+    }
+    // ----- tracking pixels the page owner added -----
+    function pixels(px, page){
+      px = px || {};
+      var meta = String(px.meta || '').replace(/\D/g, '').slice(0, 20), ga = String(px.ga4 || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20), li = String(px.linkedin || '').replace(/\D/g, '').slice(0, 12);
+      var api = {cta: function(){}, lead: function(){}};
+      if(meta){
+        !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+        fbq('init', meta); fbq('track', 'PageView'); fbq('track', 'ViewContent');
+      }
+      if(/^G-[A-Z0-9]{4,}$/.test(ga)){
+        var g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + ga; document.head.appendChild(g);
+        window.dataLayer = window.dataLayer || []; window.gtag = function(){ dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', ga);
+      }
+      if(li){
+        window._linkedin_partner_id = li; window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || []; window._linkedin_data_partner_ids.push(li);
+        var l = document.createElement('script'); l.async = true; l.src = 'https://snap.licdn.com/li.lms-analytics/insight.min.js'; document.head.appendChild(l);
+      }
+      api.cta = function(){ if(window.fbq) fbq('trackCustom', 'CTAClick'); if(window.gtag) gtag('event', 'cta_click'); };
+      api.lead = function(){ if(window.fbq) fbq('track', 'Lead'); if(window.gtag) gtag('event', 'generate_lead'); if(window.lintrk) try { lintrk('track'); } catch(e){} };
+      return api;
+    }
+    function meta(name, content, prop){ if(!content) return; var m = document.createElement('meta'); m.setAttribute(prop ? 'property' : 'name', name); m.content = content; document.head.appendChild(m); }
+
+    try {
+      firebase.initializeApp({apiKey: "AIzaSyD4f-ko4mhSIcc0RHC0pq370tccpTSzIGM", authDomain: "lead-tracker-c5c3a.firebaseapp.com", projectId: "lead-tracker-c5c3a",
+        storageBucket: "lead-tracker-c5c3a.firebasestorage.app", messagingSenderId: "720572896285", appId: "1:720572896285:web:db5d8f4fc9cccb3ab3a2f4"});
+    } catch(e){ /* already started */ }
+    firebase.firestore().doc('publicVslPages/' + slug).get().then(function(d){
+      if(!d.exists || !d.data().page){ state('Page not found', 'This page doesn’t exist or isn’t published anymore.'); return; }
+      var page = d.data().page, P = VslPage.merge(page);
+      // A/B test: each visitor keeps seeing the same headline; once you pick a winner, everyone sees that one
+      if(P.ab && P.ab.on && P.hero.headlineB){
+        var w = P.ab.winner === 'a' || P.ab.winner === 'b' ? P.ab.winner : '';
+        variant = w || store.get('vslAB:' + slug) || (Math.random() < 0.5 ? 'a' : 'b');
+        if(!w) store.set('vslAB:' + slug, variant);
+      }
+      var px = pixels(page.pixels, P);
+      var r = VslPage.render(page, root, {variant: variant, slug: slug,
+        onEvent: function(type, data){
+          if(type === 'cta') px.cta();
+          if(type === 'play') send('play');
+          else if(type === 'progress') send('progress', {b: (data.buckets || []).slice(0, 20)});
+          else if(type === 'cta') send('cta');
+        },
+        onSubmit: function(answers){
+          return fetch(FN + 'vslLead', {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(Object.assign({p: slug, v: variant, vid: vid, src: src}, answers))})
+            .then(function(res){ if(!res.ok) throw new Error('send'); px.lead(); return res.json().catch(function(){ return {}; }); });
+        }});
+      variant = r && r.variant || variant;
+      document.body.style.background = getComputedStyle(root).backgroundColor;
+      var S = P.seo || {}, t = S.title || (variant === 'b' ? P.hero.headlineB : P.hero.headline) || 'Watch';
+      document.title = String(t).replace(/\s+/g, ' ').trim();
+      meta('description', S.description || P.hero.sub); meta('og:title', document.title, true); meta('og:description', S.description || P.hero.sub, true); meta('og:image', S.image, true);
+      var made = document.createElement('a'); made.className = 'w-made'; made.href = 'https://www.palatrack.com/'; made.target = '_blank'; made.rel = 'noopener'; made.textContent = 'Made with PalaTrack';
+      root.appendChild(made);
+      // the visit, then "still here" every 30 seconds (for "watching right now")
+      send('view', {first: firstToday, src: src, dev: dev, tz: tz}); store.set(seenKey, today);
+      setInterval(function(){ if(document.visibilityState === 'visible') send('live'); }, 30000);
+    }).catch(function(e){ if(e && e.code === 'permission-denied') state('This page is currently unavailable', 'Please contact the person who sent you this link.'); else state('Something went wrong', 'Please check your connection and refresh the page.'); });
+  })();
+</script>
+</body>
+</html>
