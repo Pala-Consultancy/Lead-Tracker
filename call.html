@@ -26,6 +26,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="callpage.js"></script>
+<script src="callstats.js"></script>
 <script>
   // a published call page: palatrack.com/call?p=<link name>
   (function(){
@@ -44,6 +45,30 @@
       var keep = new URLSearchParams(); ['p', 'invitee_first_name', 'invitee_full_name', 'event_start_time', 'event_end_time', 'event_type_name', 'assigned_to', 'invitee_uuid'].forEach(function(k){ if(qs.get(k)) keep.set(k, qs.get(k)); });
       if (keep.toString() !== qs.toString()) history.replaceState(null, '', location.pathname + '?' + keep.toString() + location.hash);
     } catch(e){ /* fine */ }
+    // ----- stats: the same as the VSL pages (visitors, how far they watch, clicks), and who it was when Calendly sent their name -----
+    function track(page){
+      try {
+        var FN = 'https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/vslTrack';
+        var st = {get: function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set: function(k, v){ try { localStorage.setItem(k, v); } catch(e){} }};
+        var vid = st.get('vslVid'); if(!vid){ vid = Math.random().toString(36).slice(2) + Date.now().toString(36); st.set('vslVid', vid); }
+        var who = booking ? {n: (booking.full || booking.first || '').slice(0, 120), bs: booking.start} : null;
+        if(who && who.n) st.set('cpWho:' + slug, JSON.stringify(who)); else { try { who = JSON.parse(st.get('cpWho:' + slug) || 'null'); } catch(e){ who = null; } }
+        var today = new Date().toISOString().slice(0, 10), first = st.get('vslSeen:c:' + slug) !== today; st.set('vslSeen:c:' + slug, today);
+        var ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\.|^m\.|^l\./, '') : ''; } catch(e){}
+        var utm = (new URLSearchParams(location.search).get('utm_source') || '').toLowerCase().replace(/[^a-z0-9._-]/g, '');
+        var src = booking ? 'calendly' : (utm || (/calendly/.test(ref) ? 'calendly' : /mail|outlook|gmail/.test(ref) ? 'email' : /linkedin|lnkd/.test(ref) ? 'linkedin' : ref ? ref.replace(/\./g, '_').slice(0, 30) : 'direct'));
+        var ua = navigator.userAgent || '', dev = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) ? 'tablet' : /Mobi|iPhone|Android/i.test(ua) ? 'mobile' : 'desktop';
+        var tz = ''; try { tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').split('/').pop().replace(/[^A-Za-z_-]/g, '').slice(0, 30); } catch(e){}
+        var send = function(type, extra){
+          var body = JSON.stringify(Object.assign({k: 'call', p: slug, t: type, v: 'a', vid: vid}, who && who.n ? {n: who.n, bs: who.bs || ''} : {}, extra || {}));
+          try { if(navigator.sendBeacon && navigator.sendBeacon(FN, new Blob([body], {type: 'text/plain'}))) return; } catch(e){}
+          try { fetch(FN, {method: 'POST', body: body, keepalive: true, headers: {'Content-Type': 'text/plain'}}).catch(function(){}); } catch(e){}
+        };
+        send('view', {first: first, src: src, dev: dev, tz: tz});
+        setInterval(function(){ if(document.visibilityState === 'visible') send('live'); }, 30000);
+        if(window.CallStats) CallStats.start(root, send);
+      } catch(e){ /* stats never break the page */ }
+    }
     if(!slug){ state('Page not found', 'This link is incomplete. Please check the link you received.'); return; }
     try {
       firebase.initializeApp({apiKey: "AIzaSyD4f-ko4mhSIcc0RHC0pq370tccpTSzIGM", authDomain: "lead-tracker-c5c3a.firebaseapp.com", projectId: "lead-tracker-c5c3a",
@@ -55,6 +80,7 @@
       CallPage.render(page, root, {booking: booking});
       document.body.style.background = getComputedStyle(root).backgroundColor;
       var h1 = root.querySelector('h1'); var t = h1 ? h1.textContent : 'Your Call Is Confirmed'; document.title = t.replace(/\s+/g, ' ').trim();
+      track(page);
       var made = document.createElement('a'); made.className = 'cp-made'; made.href = 'https://www.palatrack.com/'; made.target = '_blank'; made.rel = 'noopener'; made.textContent = 'Made with PalaTrack';
       root.after(made);
     }).catch(function(e){ if(e && e.code === 'permission-denied') state('This page is currently unavailable', 'Please contact the person who sent you this link.'); else state('Something went wrong', 'Please check your connection and refresh the page.'); });

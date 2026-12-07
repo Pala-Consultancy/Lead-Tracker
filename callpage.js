@@ -153,7 +153,7 @@
 
   // the main video: the player without its control bar (viewers click the video to pause and play)
   var CLEAN = {wistia: '&playbar=false&smallPlayButton=false&volumeControl=false&settingsControl=false&playbackRateControl=false&qualityControl=false&controlsVisibleOnLoad=false',
-               youtube: '&controls=0&disablekb=1', vimeo: '&controls=0'};
+               youtube: '&controls=0&disablekb=1&enablejsapi=1', vimeo: '&controls=0'};
   function videoHTML(raw, label) {
     var v = parseVideo(raw); if (v && CLEAN[v.kind]) v.embed += CLEAN[v.kind];
     if (!v) return '<div class="cp-frame cp-empty"><div>' + (raw ? '⚠️ This video link isn’t supported.<small>Use a YouTube, Vimeo, Loom, Wistia or Google Drive link.</small>' : '🎬 Add a video link<small>YouTube, Vimeo, Loom, Wistia or Google Drive</small>') + '</div></div>';

@@ -277,6 +277,7 @@
         <input class="name" id="fName" aria-label="Page name" placeholder="Page name">
         <span class="saved" id="saved"></span>
         <span class="pill" id="statusPill">Draft</span>
+        <button class="btn sm" id="statsBtn">Analytics</button>
         <button class="btn sm" id="copyBtn">🔗 Copy link</button>
         <a class="btn sm" id="openBtn" target="_blank" rel="noopener">Open ↗</a>
         <button class="btn sm" id="pvBtn" style="display:none">👁 Preview</button>
@@ -315,6 +316,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
 <script src="callpage.js"></script>
+<script src="pagestats.js"></script>
 <script>
   firebase.initializeApp({apiKey: "AIzaSyD4f-ko4mhSIcc0RHC0pq370tccpTSzIGM", authDomain: "lead-tracker-c5c3a.firebaseapp.com", projectId: "lead-tracker-c5c3a",
     storageBucket: "lead-tracker-c5c3a.firebasestorage.app", messagingSenderId: "720572896285", appId: "1:720572896285:web:db5d8f4fc9cccb3ab3a2f4"});
@@ -356,7 +358,7 @@
         {id: uidGen(), type: 'results', title: 'Check all these results out below', images: []}
       ]};
   }
-  const pageData = (p) => ({theme: p.theme, hero: p.hero, blocks: p.blocks});
+  const pageData = (p) => ({theme: p.theme, hero: p.hero, blocks: p.blocks, alerts: p.alerts || {}, name: p.name || ''});
 
   // ---------- the list ----------
   function renderLock() {
@@ -378,10 +380,11 @@
     box.innerHTML = pages.map((p) => `<div class="card"><div class="thumb" data-open="${p.id}"><div class="cpv-thumb" data-pv="${p.id}"></div></div>
       <div class="meta"><b>${esc(p.name || 'Untitled')}</b>${p.live ? '<span class="pill live">Live</span>' : '<span class="pill">Draft</span>'}
       <small>${p.slug ? esc(linkFor(p.slug).replace(/^https?:\/\//, '')) : 'No link yet'}</small>
-      <div class="row"><button class="btn sm" data-open="${p.id}">✏️ Edit</button>${p.live ? `<button class="btn sm" data-copy="${esc(p.slug)}">🔗 Copy link</button><a class="btn sm" href="${esc(linkFor(p.slug))}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div></div></div>`).join('');
+      <div class="row"><button class="btn sm" data-open="${p.id}">✏️ Edit</button><button class="btn sm" data-stats="${p.id}">Analytics</button>${p.live ? `<button class="btn sm" data-copy="${esc(p.slug)}">🔗 Copy link</button><a class="btn sm" href="${esc(linkFor(p.slug))}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div></div></div>`).join('');
     pages.forEach((p) => { const el = box.querySelector(`[data-pv="${p.id}"]`); if (el) CallPage.render(pageData(p), el); });
   }
   $('cards').addEventListener('click', (e) => {
+    const st = e.target.closest('[data-stats]'); if (st) { openPage(st.dataset.stats); openStats(); return; }
     const o = e.target.closest('[data-open]'); if (o) { openPage(o.dataset.open); return; }
     const c = e.target.closest('[data-copy]'); if (c) copyLink(c.dataset.copy);
   });
@@ -548,6 +551,13 @@
   }
   function closeEditor() { if (editEl) { readEdit(); editEl = null; $('rtBar').classList.add('hidden'); } flushSave(); cur = null; $('edView').classList.remove('open'); $('listView').classList.remove('hidden'); history.replaceState(null, '', location.pathname); renderList(); }
   $('backBtn').addEventListener('click', closeEditor);
+  // ---------- analytics: the same as the VSL pages (visitors, how far they watch, who it was) ----------
+  function openStats() {
+    if (!cur) return;
+    if (!cur.alerts) cur.alerts = {};
+    PageStats.open({db, wsId, pageId: cur.id, name: cur.name, live: !!cur.live, alerts: cur.alerts, onAlerts: (a) => { if (!cur) return; cur.alerts = a; changedSoft(); }});
+  }
+  $('statsBtn').addEventListener('click', openStats);
   $('delBtn').addEventListener('click', () => {
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<div class="box"><h3>Delete this pre-call page?</h3><p>“${esc(cur.name || 'Untitled')}” will be removed${cur.live ? ', and its public link stops working' : ''}. This can’t be undone.</p><div class="row"><button class="btn" data-x>Cancel</button><button class="btn primary" style="background:var(--fail)" data-del>Delete</button></div></div>`;
@@ -840,7 +850,7 @@
     clearTimeout(saveTimer); if (!cur || (saving && !force)) return;
     saving = true; $('saved').textContent = 'Saving…';
     const p = cur, now = firebase.firestore.FieldValue.serverTimestamp();
-    const data = {name: p.name || 'Untitled', slug: p.slug || '', live: !!p.live, theme: p.theme, hero: p.hero, blocks: p.blocks, updatedAt: now};
+    const data = {name: p.name || 'Untitled', slug: p.slug || '', live: !!p.live, theme: p.theme, hero: p.hero, blocks: p.blocks, alerts: p.alerts || {}, updatedAt: now};
     try {
       await db.doc('callPages/' + p.id).update(data);
       // the public copy: what visitors of the link see

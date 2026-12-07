@@ -1,0 +1,151 @@
+/* PalaTrack · pagestats.js
+   The analytics of a pre-call page (call-pages.html): the same numbers as the VSL pages.
+   PageStats.open(ctx)  ctx = {db, wsId, pageId, name, live, alerts, onAlerts(alerts), onClose()}
+   Data: vslStats/{pageId}/days, vslViewers/{pageId}/v, vslLive/{pageId} (written by the vslTrack function). */
+(function () {
+  'use strict';
+  var esc = function (s) { return (s == null ? '' : String(s)).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
+  var n0 = function (x) { return Number(x) || 0; };
+  var pct = function (a, b) { return b ? Math.round(a / b * 1000) / 10 : 0; };
+  var fmt = function (n) { return Number(n || 0).toLocaleString('en-US'); };
+  var ms = function (t) { return t && t.toMillis ? t.toMillis() : 0; };
+  var dayAgo = function (n) { return new Date(Date.now() - (n - 1) * 864e5).toISOString().slice(0, 10); };
+  var SRC = {direct: 'Direct / link', calendly: 'Booking (Calendly)', linkedin: 'LinkedIn', google: 'Google', facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', x: 'X (Twitter)', email: 'Email'};
+  var CSS = [
+    '.pst-ov{position:fixed;inset:0;z-index:250;background:var(--paper,#FAF9F7);display:flex;flex-direction:column;animation:pstIn .25s ease both;font-family:Inter,sans-serif;color:var(--ink,#0C0E13);}',
+    '@keyframes pstIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
+    '.pst-top{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--border,#E8E6E1);background:var(--panel,#fff);}',
+    '.pst-top h2{margin:0;font:700 19px "Inter Tight",sans-serif;letter-spacing:-.02em;} .pst-top .sp{flex:1;}',
+    '.pst-body{flex:1;overflow-y:auto;} .pst{max-width:1120px;margin:0 auto;padding:24px 28px 90px;}',
+    '.pst .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--border,#E8E6E1);background:var(--panel,#fff);font:600 13px Inter,sans-serif;color:inherit;cursor:pointer;}',
+    '.pst-ov .xbtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--border,#E8E6E1);background:var(--panel,#fff);font:600 13px Inter,sans-serif;color:inherit;cursor:pointer;}',
+    '.pst .seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--panel-alt,#F3F2EF);gap:2px;} .pst .seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font:600 12.5px Inter,sans-serif;color:var(--slate,#646978);cursor:pointer;}',
+    '.pst .seg button.on{background:var(--panel,#fff);color:var(--ink,#0C0E13);box-shadow:0 1px 3px rgba(0,0,0,.08);}',
+    '.pst .liveb{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#E8F5EF;color:#0E7A55;font:600 12.5px Inter,sans-serif;}',
+    '.pst .liveb i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pstP 1.6s ease-in-out infinite;} @keyframes pstP{50%{opacity:.35}}',
+    '.pst .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:16px;}',
+    '.pst .kpi{padding:16px;border-radius:14px;background:var(--panel,#fff);border:1px solid var(--border,#E8E6E1);} .pst .kpi small{display:block;font:600 12px Inter,sans-serif;color:var(--slate,#646978);}',
+    '.pst .kpi b{display:block;font:700 26px/1.2 "Inter Tight",sans-serif;letter-spacing:-.03em;margin-top:6px;} .pst .kpi span{font-size:11.5px;color:var(--slate-light,#8A8E99);}',
+    '.pst .cardx{padding:18px 20px;border-radius:16px;background:var(--panel,#fff);border:1px solid var(--border,#E8E6E1);margin-top:14px;}',
+    '.pst .cardx h3{margin:0 0 4px;font:600 14.5px Inter,sans-serif;} .pst .sub{font-size:12.5px;color:var(--slate,#646978);margin-bottom:14px;line-height:1.5;}',
+    '.pst .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;} .pst .row{display:flex;gap:12px;align-items:center;}',
+    '.pst .chart{display:flex;align-items:flex-end;gap:4px;height:160px;} .pst .chart .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;}',
+    '.pst .chart .c i{display:block;border-radius:5px 5px 2px 2px;background:#3730B3;min-height:2px;} .pst .chart .c em{display:block;border-radius:3px;background:#8C87E6;margin-top:2px;}',
+    '.pst .chart-x{display:flex;justify-content:space-between;font-size:11px;color:var(--slate-light,#8A8E99);margin-top:8px;}',
+    '.pst .legend{display:flex;gap:14px;font-size:12px;color:var(--slate,#646978);} .pst .legend span{display:inline-flex;align-items:center;gap:6px;} .pst .legend i{width:10px;height:10px;border-radius:3px;display:inline-block;}',
+    '.pst .hb-row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;} .pst .hb-row span{width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.pst .hb-row .tr{flex:1;height:8px;border-radius:4px;background:var(--panel-alt,#F3F2EF);overflow:hidden;} .pst .hb-row .tr i{display:block;height:100%;background:#3730B3;border-radius:4px;} .pst .hb-row b{width:52px;text-align:right;}',
+    '.pst .vw{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border-soft,#EFEDE8);font-size:13.5px;} .pst .vw:last-child{border-bottom:0;}',
+    '.pst .av{width:32px;height:32px;border-radius:50%;background:#EEEDFB;color:#3730B3;display:flex;align-items:center;justify-content:center;font:700 11.5px Inter,sans-serif;flex:none;} .pst .av.anon{background:var(--panel-alt,#F3F2EF);color:#8A8E99;}',
+    '.pst .vw-m{flex:1;min-width:0;} .pst .vw-m small{color:var(--slate,#646978);}',
+    '.pst .tg{display:inline-flex;margin-left:6px;padding:2px 8px;border-radius:999px;background:#EEEDFB;color:#3730B3;font:600 11px Inter,sans-serif;}',
+    '.pst .vw-h{flex:none;width:250px;text-align:right;} .pst .vw-h small{font-size:11.5px;color:var(--slate,#646978);}',
+    '.pst .heat{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;margin-bottom:4px;} .pst .heat i{height:14px;border-radius:3px;background:var(--panel-alt,#F3F2EF);}',
+    '.pst .note{padding:12px 14px;border-radius:12px;background:#EEEDFB;color:#231D86;font-size:13px;line-height:1.5;margin-top:14px;}',
+    '.pst .chk{display:flex;align-items:flex-start;gap:10px;margin-top:10px;font-size:13.5px;cursor:pointer;} .pst .chk input{margin-top:2px;accent-color:#3730B3;width:16px;height:16px;}',
+    '.pst .chk small{display:block;color:var(--slate,#646978);font-size:12px;}',
+    'html[data-theme="dark"] .pst .heat i{background:#232850;} html[data-theme="dark"] .pst .av{background:rgba(140,135,240,.16);color:#B9B5F5;}',
+    '@media (max-width:1100px){.pst .kpis{grid-template-columns:repeat(3,1fr);} .pst .three{grid-template-columns:1fr;} .pst .vw-h{width:150px;}}'
+  ].join('\n');
+  function css() { if (document.getElementById('pstCss')) return; var s = document.createElement('style'); s.id = 'pstCss'; s.textContent = CSS; document.head.appendChild(s); }
+  function sum(days) {
+    var t = {views: 0, visitors: 0, plays: 0, cta: 0, w: {}, src: {}, dev: {}, tz: {}, minis: {}, mlab: {}};
+    days.forEach(function (d) {
+      ['views', 'visitors', 'plays', 'cta'].forEach(function (k) { t[k] += n0(d[k]); });
+      ['w', 'src', 'dev', 'tz', 'minis'].forEach(function (g) { Object.keys(d[g] || {}).forEach(function (k) { t[g][k] = (t[g][k] || 0) + n0(d[g][k]); }); });
+      Object.assign(t.mlab, d.mlab || {});
+    });
+    return t;
+  }
+  function bars(obj, label) {
+    var e = Object.keys(obj).map(function (k) { return [k, obj[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 6);
+    if (!e.length) return '<div class="sub" style="margin:0">No data yet.</div>';
+    var T = e.reduce(function (a, x) { return a + x[1]; }, 0) || 1;
+    return e.map(function (x) { return '<div class="hb-row"><span title="' + esc(label(x[0])) + '">' + esc(label(x[0])) + '</span><span class="tr"><i style="width:' + Math.max(2, x[1] / T * 100) + '%"></i></span><b>' + pct(x[1], T) + '%</b></div>'; }).join('');
+  }
+  function reachedPct(r) { var m = -1; Object.keys(r || {}).forEach(function (k) { var n = parseInt(k.slice(1), 10); if (r[k] && n > m) m = n; }); return m < 0 ? 0 : Math.min(100, (m + 1) * 5); }
+  function ago(t) { var m = ms(t); if (!m) return ''; var s = (Date.now() - m) / 1000; return s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago'; }
+  function when(iso) { try { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); } catch (e) { return ''; } }
+  function viewerRow(x, mlab) {
+    var p0 = reachedPct(x.reached), heat = x.heat || {}, again = Object.keys(heat).some(function (k) { return heat[k] > 1; });
+    var cells = ''; for (var i = 0; i < 20; i++) { var n = n0(heat['b' + i]), r = x.reached && x.reached['b' + i], o = n ? Math.min(1, 0.35 + 0.3 * (n - 1)) : r ? 0.28 : 0; cells += '<i style="' + (o ? 'background:rgba(55,48,179,' + o.toFixed(2) + ')' : '') + '" title="' + (i * 5) + '–' + (i * 5 + 5) + '%' + (n > 1 ? ': watched ' + n + ' times' : '') + '"></i>'; }
+    var ini = x.name ? esc(x.name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase()) : '?';
+    var minis = Object.keys(x.minis || {}).map(function (k) { return mlab[k] || k; });
+    var meta = [SRC[x.src] || (x.src ? x.src.replace(/_/g, '.') : ''), {mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer'}[x.dev] || '', (x.tz || '').replace(/_/g, ' ')].filter(Boolean).join(' · ');
+    return '<div class="vw"><span class="av' + (x.name ? '' : ' anon') + '">' + ini + '</span><div class="vw-m"><div><b>' + (x.name ? esc(x.name) : 'Visitor') + '</b>' + (x.booking && when(x.booking) ? '<span class="tg">Call ' + esc(when(x.booking)) + '</span>' : '') +
+      (n0(x.cta) ? '<span class="tg">Clicked a button</span>' : '') + (again ? '<span class="tg">Watched parts again</span>' : '') + '</div><small>' + esc(meta) + (n0(x.visits) > 1 ? ' · ' + n0(x.visits) + ' visits' : '') + ' · ' + ago(x.lastAt) +
+      (minis.length ? ' · opened: ' + esc(minis.slice(0, 3).join(', ')) + (minis.length > 3 ? '…' : '') : '') + '</small></div><div class="vw-h"><div class="heat">' + cells + '</div><small>' + (x.played ? 'Watched ' + p0 + '% of the main video' : 'Didn’t press play') + '</small></div></div>';
+  }
+
+  var liveUnsub = null, liveTimer = null;
+  function open(ctx) {
+    css(); close();
+    var ov = document.createElement('div'); ov.className = 'pst-ov'; ov.id = 'pstOv';
+    ov.innerHTML = '<div class="pst-top"><button type="button" class="xbtn" data-x>← Back to the editor</button><h2>Analytics · ' + esc(ctx.name || 'Pre-call page') + '</h2><span class="sp"></span></div><div class="pst-body"><div class="pst" id="pstBox"></div></div>';
+    document.body.appendChild(ov);
+    var range = 30, vf = 'all', state = {};
+    ov.addEventListener('click', function (e) {
+      if (e.target.closest('[data-x]')) { close(); if (ctx.onClose) ctx.onClose(); return; }
+      var r = e.target.closest('[data-r]'); if (r) { range = +r.dataset.r; paint(); return; }
+      var v = e.target.closest('[data-vw]'); if (v) { vf = v.dataset.vw; paint(); return; }
+      var a = e.target.closest('[data-at]'); if (a) { ctx.alerts.at = +a.dataset.at; ctx.onAlerts(ctx.alerts); paint(); }
+    });
+    ov.addEventListener('change', function (e) { var k = e.target.dataset.al; if (!k) return; ctx.alerts[k] = e.target.checked; ctx.onAlerts(ctx.alerts); paint(); });
+    var box = ov.querySelector('#pstBox');
+    box.innerHTML = '<div style="padding:60px;text-align:center;color:#8A8E99">Loading…</div>';
+    var db = ctx.db;
+    Promise.all([
+      db.collection('vslStats').doc(ctx.pageId).collection('days').where('workspaceId', '==', ctx.wsId).get().then(function (s) { return s.docs.map(function (d) { return d.data(); }); }).catch(function (e) { console.error(e); return []; }),
+      db.collection('vslViewers').doc(ctx.pageId).collection('v').orderBy('lastAt', 'desc').limit(80).get().then(function (s) { return s.docs.map(function (d) { return d.data(); }); }).catch(function (e) { console.error(e); return []; })
+    ]).then(function (r) { state.days = r[0]; state.viewers = r[1]; paint(); live(); });
+
+    function paint() {
+      var days = state.days || [], viewers = state.viewers || [], A = ctx.alerts || {};
+      var inR = days.filter(function (d) { return d.day >= dayAgo(range); }), T = sum(inR), ALL = sum(days);
+      var series = []; for (var i = range - 1; i >= 0; i--) { var k = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); var d = inR.filter(function (x) { return x.day === k; })[0] || {}; series.push({k: k, v: n0(d.visitors), c: n0(d.cta)}); }
+      var maxV = Math.max.apply(null, [1].concat(series.map(function (s) { return s.v; })));
+      var base = Math.max(n0(T.w.b0), T.plays, 1), ret = []; for (var j = 0; j < 20; j++) ret.push(Math.min(100, n0(T.w['b' + j]) / base * 100));
+      var avg = T.plays ? Math.round(ret.reduce(function (a, x) { return a + x; }, 0) / 20) : 0;
+      var W = 1000, H = 190, path = ret.map(function (y, i) { return (i ? 'L' : 'M') + (i / 19 * W).toFixed(1) + ' ' + (H - y / 100 * H).toFixed(1); }).join(' ');
+      var drop = -1, dv = 0; for (var q = 1; q < 20; q++) { var x = ret[q - 1] - ret[q]; if (x > dv) { dv = x; drop = q; } }
+      var known = viewers.filter(function (x) { return x.name; });
+      var h = '<div class="row"><span class="liveb"><i></i><span id="pstLive">0</span> watching right now</span><span style="flex:1"></span><div class="seg">' + [7, 30, 90].map(function (n) { return '<button type="button" data-r="' + n + '" class="' + (range === n ? 'on' : '') + '">' + n + ' days</button>'; }).join('') + '</div></div>';
+      if (!ctx.live && !days.length) h += '<div class="note">This page isn’t live yet. Turn it on and put the link in your booking confirmation: visitors show up here within seconds.</div>';
+      h += '<div class="kpis"><div class="kpi"><small>Visitors</small><b>' + fmt(T.visitors) + '</b><span>' + fmt(T.views) + ' page views</span></div>' +
+        '<div class="kpi"><small>Pressed play</small><b>' + pct(T.plays, T.views) + '%</b><span>' + fmt(T.plays) + ' plays</span></div>' +
+        '<div class="kpi"><small>Watched on average</small><b>' + avg + '%</b><span>of the main video</span></div>' +
+        '<div class="kpi"><small>Finished the video</small><b>' + Math.round(ret[19]) + '%</b><span>of people who pressed play</span></div>' +
+        '<div class="kpi"><small>Clicked a button</small><b>' + pct(T.cta, T.visitors) + '%</b><span>' + fmt(T.cta) + ' clicks</span></div>' +
+        '<div class="kpi"><small>Smaller videos opened</small><b>' + fmt(Object.keys(T.minis).reduce(function (a, k) { return a + T.minis[k]; }, 0)) + '</b><span>questions and client stories</span></div></div>';
+      h += '<div class="cardx"><div class="row" style="align-items:flex-start"><div style="flex:1"><h3>Visitors per day</h3><div class="sub">Unique visitors, and how many clicked a button.</div></div><div class="legend"><span><i style="background:#3730B3"></i>Visitors</span><span><i style="background:#8C87E6"></i>Clicks</span></div></div>' +
+        '<div class="chart">' + series.map(function (s) { return '<div class="c" title="' + s.k + ': ' + s.v + ' visitors, ' + s.c + ' clicks"><i style="height:' + (s.v / maxV * 100) + '%"></i><em style="height:' + (s.c / maxV * 100) + '%"></em></div>'; }).join('') + '</div>' +
+        '<div class="chart-x"><span>' + series[0].k.slice(5) + '</span><span>' + series[Math.floor(series.length / 2)].k.slice(5) + '</span><span>Today</span></div></div>';
+      h += '<div class="cardx"><h3>Audience retention · main video</h3><div class="sub">Of the people who pressed play, how many were still watching at each point.' + (drop > 0 && T.plays >= 10 ? ' The biggest drop is around <b>' + drop * 5 + '%</b> of the video.' : '') + ' Works with YouTube, Vimeo and video files.</div>' +
+        '<svg viewBox="0 0 ' + W + ' ' + (H + 24) + '" style="width:100%;height:auto;display:block" preserveAspectRatio="none"><defs><linearGradient id="pstG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3730B3" stop-opacity=".22"/><stop offset="1" stop-color="#3730B3" stop-opacity="0"/></linearGradient></defs>' +
+        [0, 25, 50, 75, 100].map(function (y) { return '<line x1="0" x2="' + W + '" y1="' + (H - y / 100 * H) + '" y2="' + (H - y / 100 * H) + '" stroke="currentColor" stroke-opacity=".08"/>'; }).join('') +
+        (T.plays ? '<path d="' + path + ' L' + W + ' ' + H + ' L0 ' + H + 'Z" fill="url(#pstG)"/><path d="' + path + '" fill="none" stroke="#3730B3" stroke-width="3" vector-effect="non-scaling-stroke"/>' : '') +
+        '<text x="0" y="' + (H + 18) + '" font-size="12" fill="currentColor" opacity=".5">Start</text><text x="' + W + '" y="' + (H + 18) + '" font-size="12" fill="currentColor" opacity=".5" text-anchor="end">End</text></svg>' + (T.plays ? '' : '<div class="sub" style="margin:0">Shows up once people press play.</div>') + '</div>';
+      h += '<div class="three"><div class="cardx"><h3>Where they come from</h3><div class="sub">The booking confirmation, a reminder email, or a link.</div>' + bars(T.src, function (k) { return SRC[k] || k.replace(/_/g, '.'); }) + '</div>' +
+        '<div class="cardx"><h3>Devices</h3><div class="sub">What they watched on.</div>' + bars(T.dev, function (k) { return {mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer'}[k] || k; }) + '</div>' +
+        '<div class="cardx"><h3>Smaller videos</h3><div class="sub">Which question and client videos they opened.</div>' + bars(T.minis, function (k) { return ALL.mlab[k] || k; }) + '</div></div>';
+      h += '<div class="cardx"><div class="row" style="align-items:flex-start"><div style="flex:1"><h3>Who watched</h3><div class="sub">The latest ' + viewers.length + ' visitors. When someone comes from their booking, you see their name and the time of their call. Darker parts were watched more than once.</div></div>' +
+        '<div class="seg"><button type="button" data-vw="all" class="' + (vf === 'all' ? 'on' : '') + '">Everyone</button><button type="button" data-vw="known" class="' + (vf === 'known' ? 'on' : '') + '">With a name (' + known.length + ')</button></div></div>' +
+        ((vf === 'known' ? known : viewers).slice(0, 60).map(function (x) { return viewerRow(x, ALL.mlab); }).join('') || '<div class="sub" style="margin:0">Nobody yet.</div>') + '</div>';
+      h += '<div class="cardx"><h3>Alerts</h3><div class="sub">An email to you when someone who booked watches your main video. At most once a day per person.</div>' +
+        '<label class="chk"><input type="checkbox" data-al="watch"' + (A.watch !== false ? ' checked' : '') + '><span>Email me when someone who booked watches<small>Great to know before the call: did they watch, and which parts did they watch again?</small></span></label>' +
+        (A.watch !== false ? '<div style="margin-top:12px"><div class="sub" style="margin:0 0 6px;font-weight:600;color:inherit">Send it when they</div><div class="seg">' + [[0, 'Start the video'], [25, 'Watch 25%'], [50, 'Watch half'], [90, 'Watch it all']].map(function (o) { return '<button type="button" data-at="' + o[0] + '" class="' + ((A.at == null ? 25 : +A.at) === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>' : '') + '</div>';
+      box.innerHTML = h; paintLive();
+    }
+    var liveS = {};
+    function paintLive() { var el = document.getElementById('pstLive'); if (el) el.textContent = Object.keys(liveS).filter(function (k) { return Date.now() - liveS[k] < 75000; }).length; }
+    function live() {
+      liveUnsub = db.doc('vslLive/' + ctx.pageId).onSnapshot(function (d) { liveS = (d.exists && d.data().s) || {}; paintLive(); }, function () {});
+      liveTimer = setInterval(paintLive, 10000);
+    }
+  }
+  function close() {
+    if (liveUnsub) { liveUnsub(); liveUnsub = null; } clearInterval(liveTimer);
+    var o = document.getElementById('pstOv'); if (o) o.remove();
+  }
+  window.PageStats = {open: open, close: close};
+})();
