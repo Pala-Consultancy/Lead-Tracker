@@ -95,6 +95,10 @@
   .swatches button{width:30px;height:30px;border-radius:50%;border:0;box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--line);}
   .swatches button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink);}
   .swatches input[type=color]{width:34px;height:34px;border:0;background:none;padding:0;}
+  .lrow{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:var(--paper);font-size:13.5px;}
+  .lrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;} .lrow.off .nm{color:var(--slate2);text-decoration:line-through;}
+  .lrow .lb{width:26px;height:26px;border:0;border-radius:7px;background:none;color:var(--slate);font-size:14px;padding:0;} .lrow .lb:hover{background:var(--panel2);color:var(--ink);} .lrow .lb:disabled{opacity:.3;}
+  .lrow .lb.del:hover{color:var(--bad);} .lrow .sw{transform:scale(.85);} .lrow .lsize{width:auto;height:28px;padding:0 6px;font-size:12px;}
   /* preview */
   .pv-wrap{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel2);}
   .pv-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:12.5px;color:var(--slate);}
@@ -262,6 +266,7 @@
 
   // ---------- the form (Edit tab) ----------
   const IC = {
+    lay: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/></svg>',
     head: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h7"/></svg>',
     vid: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m22 8-6 4 6 4z"/></svg>',
     btn: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M9 12h6"/></svg>',
@@ -273,7 +278,7 @@
     foot: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h16M4 14h10"/></svg>'
   };
   const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
-  const openGroups = {head: true};
+  const openGroups = {layout: true};
   function grp(key, icon, title, inner, toggle) {
     const sw = toggle ? `<button type="button" class="sw${get(cur.page, toggle) ? ' on' : ''}" data-sw="${toggle}" aria-label="Show this section" title="Show this section on the page"></button>` : '';
     return `<details class="grp" data-g="${key}"${openGroups[key] ? ' open' : ''}><summary><span class="ic">${icon}</span>${title}${sw}${CHEV}</summary><div class="gb">${inner}</div></details>`;
@@ -291,6 +296,7 @@
   function buildForm() {
     const P = cur.page, A = P.cta.action;
     let h = '';
+    h += grp('layout', IC.lay, 'Layout and blocks', layoutEd());
     h += grp('head', IC.head, 'Headline', inp('hero.eyebrow', 'Small line above the headline', 'Free training') + area('hero.headline', 'Headline', 'The big promise of your video', 3) + area('hero.sub', 'Line under the headline', 'Watch the short video below…', 2) +
       `<div class="hint">Want to test two headlines? Turn on the A/B test in Settings.</div>`);
     h += grp('video', IC.vid, 'Video', `<div class="f"><label>Video link</label><input class="in" data-k="video.url" value="${esc(P.video.url)}" placeholder="https://youtu.be/…"><div id="vHint">${videoHint()}</div></div>` +
@@ -315,6 +321,25 @@
     if (A === 'form') h += grp('form', IC.form, 'Application form', formEd());
     h += grp('foot', IC.foot, 'Footer', area('footer.text', 'Small print', 'This site is not part of Facebook or Google. Results vary…', 3) + inp('footer.privacy', 'Link to your privacy policy', 'https://…'));
     $('form').innerHTML = h;
+  }
+  function segF(path, label, opts2) {
+    const v = get(cur.page, path);
+    return `<div class="f"><label>${label}</label><div class="seg" data-seg="${path}">${opts2.map(([k, l]) => `<button type="button" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+  }
+  function layoutEd() {
+    const P = cur.page, o = VslPage.orderOf(P);
+    let h = '<div class="hint" style="margin-top:2px">Click any text in the preview to change it. Hover a block in the preview to drag it, move it, give it a background or hide it.</div>';
+    h += segF('hero.layout', 'Headline and video', [['center', 'Centred'], ['left', 'Left'], ['split', 'Video next to headline']]);
+    h += segF('video.size', 'Video size', [['medium', 'Medium'], ['large', 'Large'], ['full', 'Full width']]);
+    h += segF('style.font', 'Heading font', [['tight', 'Modern'], ['grotesk', 'Bold'], ['serif', 'Classic'], ['playfair', 'Elegant']]);
+    h += '<div class="f"><label>Blocks, top to bottom</label>' + o.map((k, i) => {
+      const on = VslPage.shown(P, k), b = P.blocks[k];
+      const size = b && (b.type === 'image' || b.type === 'spacer') ? `<select class="in lsize" data-lsize="${k}">${[['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']].map(([v, l]) => `<option value="${v}"${(b.size || (b.type === 'image' ? 'large' : 'medium')) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>` : '';
+      const name = b && b.type === 'text' && b.title ? VslPage.labelOf(P, k) + ': ' + b.title : VslPage.labelOf(P, k);
+      return `<div class="lrow${on ? '' : ' off'}"><span class="nm" title="${esc(name)}">${esc(name)}</span>${size}<button type="button" class="lb" data-lmove="${k}" data-d="-1"${i ? '' : ' disabled'} title="Move up">↑</button><button type="button" class="lb" data-lmove="${k}" data-d="1"${i < o.length - 1 ? '' : ' disabled'} title="Move down">↓</button><button type="button" class="sw${on ? ' on' : ''}" data-lsw="${k}" title="${on ? 'Hide' : 'Show'}"></button>${b ? `<button type="button" class="lb del" data-ldel="${k}" title="Delete">×</button>` : ''}</div>`;
+    }).join('') + '</div>';
+    h += '<div class="f"><label>Add a block at the bottom</label><div class="row" style="flex-wrap:wrap;gap:6px">' + [['text', '+ Text'], ['image', '+ Image'], ['button', '+ Button'], ['spacer', '+ Space']].map(([t, l]) => `<button type="button" class="btn sm" data-ladd="${t}" style="flex:none">${l}</button>`).join('') + '</div><div class="hint">Or hover between two blocks in the preview and click “Add a block”.</div></div>';
+    return h;
   }
   function listEd(path, kind, noun) {
     const items = get(cur.page, path) || [];
@@ -360,7 +385,7 @@
     if (t.type === 'checkbox' && k === 'cta.hideBelow') return;
     if (k === 'cta.delay') { clearTimeout(window.__rb); window.__rb = setTimeout(rebuild, 700); }
   });
-  $('form').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT' && e.target.dataset.k) { set(cur.page, e.target.dataset.k, e.target.value); changed(); } });
+  $('form').addEventListener('change', (e) => { if (e.target.dataset.lsize) { cur.page.blocks[e.target.dataset.lsize].size = e.target.value; changed(); return; } if (e.target.tagName === 'SELECT' && e.target.dataset.k) { set(cur.page, e.target.dataset.k, e.target.value); changed(); } });
   function rebuild() { const sc = $('form').scrollTop, a = document.activeElement, k = a && a.dataset ? a.dataset.k : null; buildForm(); $('form').scrollTop = sc; if (k) { const el = $('form').querySelector(`[data-k="${k}"]`); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'number') { const n = el.value.length; el.setSelectionRange(n, n); } } } }
   $('form').addEventListener('click', (e) => {
     const sw = e.target.closest('[data-sw]'); if (sw) { e.preventDefault(); const k = sw.dataset.sw; set(cur.page, k, !get(cur.page, k)); sw.classList.toggle('on', !!get(cur.page, k)); changed(); return; }
@@ -371,7 +396,11 @@
       list.push(kind === 'str' ? '' : kind === 'faq' ? {q: '', a: ''} : kind === 'question' ? {label: '', type: 'text', options: []} : {name: '', role: '', quote: '', result: '', photo: ''});
       changed(); rebuild(); return;
     }
-    const up = e.target.closest('[data-up]'); if (up) upload(up.dataset.up);
+    const up = e.target.closest('[data-up]'); if (up) { upload(up.dataset.up); return; }
+    const lm = e.target.closest('[data-lmove]'); if (lm) { const k = lm.dataset.lmove, o = VslPage.orderOf(cur.page), i = o.indexOf(k), j = i + (+lm.dataset.d); if (j < 0 || j >= o.length) return; o.splice(i, 1); o.splice(j, 0, k); cur.page.order = o; structural(); return; }
+    const ls = e.target.closest('[data-lsw]'); if (ls) { setShown(ls.dataset.lsw, !VslPage.shown(cur.page, ls.dataset.lsw)); structural(); return; }
+    const ld = e.target.closest('[data-ldel]'); if (ld) { pvAction('del', ld.dataset.ldel); return; }
+    const la = e.target.closest('[data-ladd]'); if (la) { const o = VslPage.orderOf(cur.page); addBlock(la.dataset.ladd, o[o.length - 1]); return; }
   });
   function upload(k) {
     const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/png,image/jpeg,image/webp,image/gif';
@@ -390,7 +419,64 @@
 
   // ---------- preview ----------
   let pvT = null;
-  function renderPreview() { clearTimeout(pvT); pvT = setTimeout(() => { if (cur) VslPage.render(cur.page, $('pv'), {preview: true, phone, scroller: $('pvFrame')}); }, 250); }
+  const editingInPreview = () => { const a = document.activeElement; return !!(a && a.closest && a.closest('#pv [data-ed]')); };
+  function renderPreview() {
+    clearTimeout(pvT);
+    pvT = setTimeout(() => {
+      if (!cur) return;
+      if (editingInPreview()) return;                        // never redraw under someone's cursor
+      const sc = $('pvFrame').scrollTop;
+      VslPage.render(cur.page, $('pv'), {preview: true, editable: true, phone, scroller: $('pvFrame'), onEdit: pvEdit, onEditDone: () => setTimeout(() => { if (!editingInPreview()) renderPreview(); }, 300), onAction: pvAction});
+      $('pvFrame').scrollTop = sc;
+    }, 250);
+  }
+  // text typed straight into the preview
+  function pvEdit(path, value) {
+    set(cur.page, path, value);
+    const el = $('form').querySelector(`[data-k="${path}"]`); if (el && el !== document.activeElement) el.value = value;
+    changed(true);
+  }
+  // the block toolbar, pictures and lists in the preview
+  const GROUP = {hero: 'head', video: 'video', cta: 'btn', bullets: 'bul', proof: 'proof', host: 'host', faq: 'faq'};
+  function pvAction(act, key, extra) {
+    const P = cur.page;
+    if (act === 'pick') { upload(key); return; }
+    if (act === 'addItem') { const list = get(P, key); list.push(key === 'bullets.items' ? '' : key === 'faq.items' ? {q: '', a: ''} : {name: '', role: '', quote: '', result: '', photo: ''}); return structural(); }
+    if (act === 'delItem') { get(P, key).splice(extra, 1); return structural(); }
+    if (act === 'addBlock') { addBlock(extra, key); return; }
+    if (act === 'edit') { openPanel(P.blocks[key] ? 'layout' : key === 'form' ? (P.cta.action === 'form' ? 'form' : 'btn') : GROUP[key] || 'layout'); return; }
+    if (act === 'up' || act === 'down') { moveBy(key, act === 'up' ? -1 : 1); return; }
+    if (act === 'move') { const o = VslPage.orderOf(P).filter((k) => k !== key); let i = o.indexOf(extra.to); if (i < 0) return; if (extra.after) i++; o.splice(i, 0, key); P.order = o; return structural(); }
+    if (act === 'bg') { const lk = P.look[key] = P.look[key] || {}; lk.bg = {none: 'soft', soft: 'accent', accent: 'none'}[lk.bg || 'none']; toast({soft: 'Soft background', accent: 'Your colour as background', none: 'No background'}[lk.bg]); return structural(); }
+    if (act === 'align') { const lk = P.look[key] = P.look[key] || {}; lk.align = lk.align === 'left' ? 'center' : 'left'; return structural(); }
+    if (act === 'hide') { setShown(key, false); toast(VslPage.labelOf(P, key) + ' is hidden. Show it again under Layout.'); return structural(); }
+    if (act === 'del') { if (!confirm('Delete this block?')) return; delete P.blocks[key]; P.order = VslPage.orderOf(P).filter((k) => k !== key); delete P.look[key]; return structural(); }
+  }
+  function structural() { changed(); rebuild(); }
+  function setShown(key, on) {
+    const P = cur.page;
+    if (['bullets', 'proof', 'host', 'faq'].includes(key)) P[key].on = on;
+    else if (P.blocks[key]) P.blocks[key].hidden = !on;
+    else { P.hidden = P.hidden || {}; if (on) delete P.hidden[key]; else P.hidden[key] = true; }
+  }
+  function moveBy(key, dir) {
+    const P = cur.page, o = VslPage.orderOf(P), vis = o.filter((k) => VslPage.shown(P, k)), i = vis.indexOf(key), nb = vis[i + dir];
+    if (i < 0 || !nb) return;
+    const rest = o.filter((k) => k !== key); let j = rest.indexOf(nb); if (dir > 0) j++; rest.splice(j, 0, key); P.order = rest; structural();
+  }
+  const NEWBLOCK = {text: {type: 'text', title: '', body: ''}, image: {type: 'image', image: '', caption: '', size: 'large'}, button: {type: 'button', text: 'Book your free call', note: ''}, spacer: {type: 'spacer', size: 'medium'}};
+  function addBlock(type, after) {
+    const P = cur.page; if (Object.keys(P.blocks).length >= 20) { toast('You can add up to 20 blocks.', true); return; }
+    const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    P.blocks[id] = JSON.parse(JSON.stringify(NEWBLOCK[type]));
+    const o = VslPage.orderOf(P).filter((k) => k !== id); let i = after === '__top' ? 0 : o.indexOf(after) + 1; if (i <= 0 && after !== '__top') i = o.length; o.splice(i, 0, id); P.order = o;
+    structural();
+    if (type === 'image') setTimeout(() => upload('blocks.' + id + '.image'), 50);
+  }
+  function openPanel(g) {
+    showTab('edit'); openGroups[g] = true; rebuild();
+    const d = $('form').querySelector(`[data-g="${g}"]`); if (d) { d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); d.animate([{boxShadow: '0 0 0 3px #3730B3'}, {boxShadow: '0 0 0 0 transparent'}], {duration: 1200}); }
+  }
   document.querySelector('.pv-bar .seg').addEventListener('click', (e) => { const b = e.target.closest('[data-pv]'); if (!b) return; phone = b.dataset.pv === 'phone'; document.querySelectorAll('[data-pv]').forEach((x) => x.classList.toggle('on', x === b)); $('pvFrame').classList.toggle('phone', phone); renderPreview(); });
 
   // ---------- live, link, saving ----------
@@ -413,7 +499,7 @@
     try { const d = await db.doc('publicVslPages/' + s).get(); return !d.exists || d.data().pageId === cur.id; }
     catch (e) { return true; }   // can't check (e.g. another workspace's page): checked again when saving
   }
-  function changed() { renderPreview(); $('saved').textContent = 'Editing…'; clearTimeout(saveTimer); saveTimer = setTimeout(() => flushSave(), 900); }
+  function changed(skipPreview) { if (!skipPreview) renderPreview(); $('saved').textContent = 'Editing…'; clearTimeout(saveTimer); saveTimer = setTimeout(() => flushSave(), 900); }
   async function flushSave(force) {
     clearTimeout(saveTimer); if (!cur || (saving && !force)) return;
     saving = true; $('saved').textContent = 'Saving…';
