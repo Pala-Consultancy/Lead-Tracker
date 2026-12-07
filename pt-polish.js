@@ -12,6 +12,13 @@
   if (window.__ptPolish) return; window.__ptPolish = true;
   try { if (/[?&]polish=off\b/.test(location.search)) return; } catch (e) {}
   var html = document.documentElement; html.classList.add('pt-polish');
+  // the page stays out of sight until the new look is on (no flash of emojis or the old design); at most 1.2 seconds
+  var hold = document.createElement('style'); hold.id = 'ptHoldCss';
+  hold.textContent = 'html.pt-hold{background:var(--paper,#FAF9F7) !important;}html.pt-hold:not([data-theme="dark"]){background:#FAF9F7 !important;}html.pt-hold body{opacity:0 !important;}html.pt-shown body{transition:opacity .16s ease;}';
+  if (!document.body || document.readyState === 'loading') { html.classList.add('pt-hold'); (document.head || html).appendChild(hold); }
+  var held = true;
+  function show() { if (!held) return; held = false; html.classList.add('pt-shown'); html.classList.remove('pt-hold'); setTimeout(function () { html.classList.remove('pt-shown'); }, 400); }
+  setTimeout(show, 1200);
 
   // ---------- the styles ----------
   var ACC = '#3730B3', ACC_D = '#2A2494';   // the brand indigo (the same as the website)
@@ -304,13 +311,15 @@
   var SEL_EL = 'button,a,[role="button"],input[type="submit"],input[type="button"],label,section,article,[class*="card" i],[class*="panel" i],[class*="box" i],[class*="tile" i],[class*="icon" i],[class*="badge" i]';
   var SEL_LBL = 'div,span,p,small,h4,h5,h6,label,b,strong,em,i,li,dt';
   var idle = window.requestIdleCallback || function (f) { return setTimeout(function () { f({timeRemaining: function () { return 8; }}); }, 30); };
-  function run(root) {
+  function onScreen(e) { try { var r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight ? 1 : 0; } catch (x) { return 0; } }
+  function run(root, now) {
     if (!root || !root.querySelectorAll) return;
     try { iconize(root); } catch (e) {}
     var work = [].slice.call(root.querySelectorAll(SEL_EL)).map(function (e) { return [polishEl, e]; })
       .concat([].slice.call(root.querySelectorAll(SEL_LBL)).filter(function (e) { return e.childElementCount <= 2 && e.textContent.length <= 60; }).map(function (e) { return [polishLabel, e]; }));
     if (work.length < 250) { work.forEach(function (w) { try { w[0](w[1]); } catch (e) {} }); return; }
-    var i = 0; (function step(dl) { var t = Date.now();
+    // the first time: what's on screen first, all at once (up to 1,200 things); a very long page finishes the rest in the background
+    var i = 0; if (now) { work.sort(function (a, b) { return onScreen(b[1]) - onScreen(a[1]); }); for (; i < Math.min(work.length, 1200); i++) { try { work[i][0](work[i][1]); } catch (e) {} } if (i >= work.length) return; } (function step(dl) { var t = Date.now();
       while (i < work.length && (dl && dl.timeRemaining ? dl.timeRemaining() > 2 : Date.now() - t < 8)) { try { work[i][0](work[i][1]); } catch (e) {} i++; }
       if (i < work.length) idle(step, {timeout: 400}); })();
   }
@@ -329,12 +338,16 @@
   var pending = new Set(), timer = 0;
   function flush() { timer = 0; var roots = Array.from(pending); pending.clear(); roots.forEach(function (r) { if (r.isConnected) run(r); }); calm(); }
   function start() {
-    run(document.body);
+    try { run(document.body, true); } catch (e) {}
+    requestAnimationFrame(show);
     new MutationObserver(function (ms) {
       // emojis become icons right away, before the screen is drawn, so they never flash for a moment
       ms.forEach(function (m) { m.addedNodes.forEach(function (n) { try { if (n.nodeType === 1 && n.id !== 'ptPolishCss') iconize(n); else if (n.nodeType === 3 && n.parentElement) iconize(n.parentElement); } catch (e) {} }); });
       ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1 && n.id !== 'ptPolishCss') pending.add(n); else if (n.nodeType === 3 && n.parentElement) pending.add(n.parentElement); }); });
-      if (pending.size && !timer) timer = setTimeout(flush, 120);
+      // new things on the page get the new look before they're drawn (a big batch waits a moment, so the page stays fast)
+      var small = 0; pending.forEach(function (r) { small += r.getElementsByTagName ? r.getElementsByTagName('*').length + 1 : 1; });
+      if (pending.size && small < 300) { clearTimeout(timer); timer = 0; var rs = Array.from(pending); pending.clear(); rs.forEach(function (r) { if (r.isConnected) run(r); }); }
+      else if (pending.size && !timer) timer = setTimeout(flush, 120);
     }).observe(document.body, {childList: true, subtree: true});
     // things that were hidden at first (tabs, dialogs) are checked when they show
     calm(); setTimeout(function () { run(document.body); calm(); }, 1500); setTimeout(calm, 5000);
