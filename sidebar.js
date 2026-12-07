@@ -138,7 +138,11 @@
     '.pts-host .pts-label{flex:1;min-width:0;}' +
     '.pts-host .seq-sidebar-label{font:700 10.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--slate-light,#8CA0B3);padding:14px 10px 4px;}' +
     '.pts-host .pts-grp-h{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;cursor:pointer;text-align:left;border-radius:8px;margin-top:2px;transition:color .15s;}' +
-    '.pts-host .pts-grp-h:hover{color:var(--ink,#1B2430) !important;}' +
+    // calm grey headings everywhere (also during the Christmas theme), the same size on every page
+    '.pts-host .seq-sidebar-label.pts-grp-h{font:600 11px/1.2 Inter,sans-serif !important;letter-spacing:.08em !important;text-transform:uppercase !important;color:#9A9FA8 !important;padding:16px 10px 5px !important;}' +
+    'html[data-theme="dark"] .pts-host .seq-sidebar-label.pts-grp-h{color:#767CA6 !important;}' +
+    '.pts-host .seq-sidebar-label.pts-grp-h:hover{color:var(--ink,#1B2430) !important;}' +
+    'html[data-theme="dark"] .pts-host .seq-sidebar-label.pts-grp-h:hover{color:#ECEEFF !important;}' +
     '.pts-host .pts-grp-h:focus-visible{outline:2px solid #3730B3;outline-offset:-2px;}' +
     '.pts-host .pts-grp-chev{flex:none;opacity:.7;transform:rotate(-90deg);transition:transform .2s ease;}' +
     '.pts-host .pts-grp-h.open .pts-grp-chev{transform:none;}' +
