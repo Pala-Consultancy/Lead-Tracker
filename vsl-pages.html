@@ -135,6 +135,18 @@
   .subs .s{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
   .subs .s:last-child{border-bottom:0;} .subs .s .av{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--ind);display:flex;align-items:center;justify-content:center;font:700 12px Inter,sans-serif;flex:none;}
   .subs .s small{color:var(--slate);} .subs details{margin-top:4px;font-size:12.5px;color:var(--slate);} .subs details p{margin:6px 0 0;white-space:pre-wrap;}
+  .fun{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:6px;}
+  .fun .fs{padding:12px;border-radius:12px;background:var(--paper);border:1px solid var(--line);} .fun .fl{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--slate);} .fun .fl b{font:700 20px 'Inter Tight',sans-serif;color:var(--ink);}
+  .fun .ft{height:6px;border-radius:3px;background:var(--panel2);margin:10px 0 6px;overflow:hidden;} .fun .ft i{display:block;height:100%;background:var(--ind);border-radius:3px;} .fun small{font-size:11px;color:var(--slate2);}
+  .pl{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px;} .pl:last-child{border-bottom:0;} .pl small{color:var(--slate);}
+  .pl .av,.vw .av{width:32px;height:32px;border-radius:50%;background:var(--tint);color:var(--ind);display:flex;align-items:center;justify-content:center;font:700 11.5px Inter,sans-serif;flex:none;}
+  .pll{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:4px 12px;background:var(--paper);}
+  .vw{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px;} .vw:last-child{border-bottom:0;}
+  .vw .av.anon{background:var(--panel2);color:var(--slate2);} .vw-m{flex:1;min-width:0;} .vw-m small{color:var(--slate);}
+  .tg{display:inline-flex;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--ind);font:600 11px Inter,sans-serif;} .tg.ok{background:var(--okt);color:var(--ok);}
+  .vw-h{flex:none;width:250px;text-align:right;} .vw-h small{font-size:11.5px;color:var(--slate);}
+  .heat{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;margin-bottom:4px;} .heat i{height:14px;border-radius:3px;background:var(--panel2);}
+  @media (max-width:1100px){.fun{grid-template-columns:repeat(4,1fr);}}
   .note{padding:12px 14px;border-radius:12px;background:var(--tint);color:var(--ind2);font-size:13px;line-height:1.5;}
   html[data-theme="dark"] .note{color:var(--ind2);}
   .set{max-width:760px;margin:0 auto;padding:26px 28px 90px;}
@@ -542,6 +554,11 @@
       ${sInp('seo.title', 'Page title', P.hero.headline)}<div class="f"><label>Description</label><textarea class="in" data-sk="seo.description" rows="2" placeholder="${esc(P.hero.sub)}">${esc(P.seo.description || '')}</textarea></div>${sImg('seo.image', 'Share image (1200 × 630)')}</div>`;
     h += `<div class="cardx"><h3>Tracking pixels</h3><div class="sub">Measure your ads. PalaTrack sends a page view, a button click and a lead to each one you fill in.</div>
       ${sInp('pixels.meta', 'Meta (Facebook) Pixel ID', '123456789012345')}${sInp('pixels.ga4', 'Google Analytics 4 measurement ID', 'G-XXXXXXXXXX')}${sInp('pixels.linkedin', 'LinkedIn Insight Tag partner ID', '1234567')}</div>`;
+    const AL = P.alerts || {};
+    h += `<div class="cardx"><h3>Alerts</h3><div class="sub">Emails to ${esc(auth.currentUser && auth.currentUser.email || 'you')}, the person who made this page.</div>
+      <label class="chk"><input type="checkbox" data-sk="alerts.apply"${AL.apply !== false ? ' checked' : ''}><span>Email me when someone applies<small>With their answers and how much of the video they watched.</small></span></label>
+      <label class="chk"><input type="checkbox" data-sk="alerts.watch"${AL.watch !== false ? ' checked' : ''}><span>Email me when someone I know watches<small>People you sent a personal link to (Analytics → Personal links), and people who applied before. At most once a day per person.</small></span></label>
+      ${AL.watch !== false ? `<div class="f"><label>Send it when they</label><div class="seg" data-sseg="alerts.at">${[[0, 'Start the video'], [25, 'Watch 25%'], [50, 'Watch half'], [90, 'Watch it all']].map(([v, l]) => `<button type="button" data-v="${v}" class="${(AL.at == null ? 25 : +AL.at) === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}</div>`;
     h += `<div class="cardx"><h3>Delete this page</h3><div class="sub">The page, its link and its stats are removed for good.</div><button type="button" class="btn danger" id="delBtn">Delete page</button></div>`;
     $('settings').innerHTML = h; checkSlugUI();
   }
@@ -565,11 +582,11 @@
     const k = t.dataset.sk; if (!k) return;
     set(cur.page, k, t.type === 'checkbox' ? t.checked : t.value);
     const th = t.closest('.img-row'); if (th) th.querySelector('.img-th').style.backgroundImage = t.value ? `url(${t.value})` : '';
-    changed(); if (k === 'ab.on') buildSettings();
+    changed(); if (k === 'ab.on' || k === 'alerts.watch') buildSettings();
   });
   $('settings').addEventListener('click', async (e) => {
     const c = e.target.closest('[data-c]'); if (c) { cur.page.style.accent = c.dataset.c; document.querySelectorAll('#sCol [data-c]').forEach((b) => b.classList.toggle('on', b === c)); $('sColor').value = c.dataset.c; changed(); return; }
-    const sg = e.target.closest('[data-sseg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.sseg, sg.dataset.v); sg.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === sg)); changed(); return; }
+    const sg = e.target.closest('[data-sseg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.sseg, sg.parentElement.dataset.sseg === 'alerts.at' ? +sg.dataset.v : sg.dataset.v); sg.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === sg)); changed(); return; }
     const up = e.target.closest('[data-sup]'); if (up) { upload(up.dataset.sup); return; }
     if (e.target.closest('#abReset')) { cur.page.ab.winner = ''; changed(); buildSettings(); return; }
     if (e.target.closest('#delBtn')) {
@@ -609,6 +626,10 @@
     box.innerHTML = '<div style="padding:60px;text-align:center"><div class="spin" style="margin:0 auto"></div></div>';
     let days = [], subs = [];
     try { days = await loadDays(p.id); } catch (e) { console.error(e); }
+    let viewers = [], invites = [], pLeads = [];
+    try { const s = await db.collection('vslViewers').doc(p.id).collection('v').orderBy('lastAt', 'desc').limit(80).get(); viewers = s.docs.map((d) => d.data()); } catch (e) { console.error(e); }
+    try { const s = await db.collection('vslInvites').where('workspaceId', '==', wsId).where('pageId', '==', p.id).get(); invites = s.docs.map((d) => ({id: d.id, ...d.data()})).filter((x) => x.from !== 'applied').sort((a, b) => ms(b.createdAt) - ms(a.createdAt)); } catch (e) { console.error(e); }
+    try { if (!boards) await loadBoards(); const rs = await Promise.all((boards || []).map((b) => db.collection('workspaces').doc(wsId).collection('boards').doc(b.id).collection('leads').where('vslPageId', '==', p.id).get().catch(() => null))); rs.forEach((r) => r && r.docs.forEach((d) => { const x = d.data(); if (!x.deleted) pLeads.push(x); })); } catch (e) { console.error(e); }
     try { const s = await db.collection('vslSubmissions').where('workspaceId', '==', wsId).where('pageId', '==', p.id).get(); subs = s.docs.map((d) => ({id: d.id, ...d.data()})).sort((a, b) => ms(b.createdAt) - ms(a.createdAt)); } catch (e) { console.error(e); }
     if (cur !== p || tab !== 'stats') return;
     const from = dayAgo(range), inR = days.filter((d) => d.day >= from), T = sum(inR);
@@ -652,6 +673,21 @@
         <table class="abt"><tr><th></th><th>Headline</th><th>Visitors</th><th>Clicked</th><th>Applied</th><th></th></tr>
         ${[['a', p.page.hero.headline, A], ['b', p.page.hero.headlineB, B]].map(([k, t, x]) => `<tr><td><b>${k.toUpperCase()}</b></td><td class="h">${esc(t)}${best === k ? '<span class="win">Doing better</span>' : ''}${AB.winner === k ? '<span class="win">Everyone sees this</span>' : ''}</td><td>${fmt(x.v)}</td><td>${x.cr}%</td><td>${x.lr}%</td><td>${AB.winner ? '' : `<button type="button" class="btn sm" data-win="${k}">Use for everyone</button>`}</td></tr>`).join('')}</table></div>`;
     }
+    // ----- from visitor to revenue (all time) -----
+    const ALL = sum(days), booked = pLeads.filter((l) => /call booked|won/i.test(l.status || '') || l.callBookedAt).length, won = pLeads.filter((l) => /^won$/i.test(l.status || '')), revenue = won.reduce((a, l) => a + n0(l.revenue), 0);
+    const steps = [['Visitors', ALL.visitors], ['Pressed play', ALL.plays], ['Watched half', n0(ALL.w.b10)], ['Clicked the button', ALL.cta], ['Leads', Math.max(ALL.leads, pLeads.length)], ['Calls booked', booked], ['Clients won', won.length]];
+    const top = Math.max(1, steps[0][1]);
+    h += `<div class="cardx"><div class="row" style="align-items:flex-start"><div><h3>From visitor to client</h3><div class="sub">All time. Leads, calls and clients come from your boards: people who applied here, and people you sent a personal link to.</div></div>
+      <div style="flex:none;text-align:right"><div class="sub" style="margin:0">Revenue from this page</div><b style="font:700 26px 'Inter Tight',sans-serif;color:var(--ind)">${fmt(revenue)}</b></div></div>
+      <div class="fun">${steps.map(([l, n], i) => `<div class="fs"><div class="fl"><span>${l}</span><b>${fmt(n)}</b></div><div class="ft"><i style="width:${Math.max(1.5, n / top * 100)}%"></i></div>${i ? `<small>${pct(n, steps[i - 1][1])}% of the step before</small>` : '<small>&nbsp;</small>'}</div>`).join('')}</div></div>`;
+    // ----- personal links -----
+    h += `<div class="cardx" id="plCard"><div class="row" style="align-items:flex-start"><div><h3>Personal links</h3><div class="sub">Send a lead their own link. When they watch, you see their name below, their lead on your board shows how far they got, and you get an email.</div></div><button type="button" class="btn sm primary" id="plNew" style="flex:none">+ Make a personal link</button></div>
+      <div id="plForm" class="hidden" style="margin-bottom:12px"></div>
+      ${invites.length ? invites.map((x) => { const vw = viewers.find((y) => y.token === x.id); return `<div class="pl"><span class="av">${esc(String(x.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(x.name || 'Lead')}</b> <small>${vw ? `watched ${reachedPct(vw.reached)}% · ${ago(vw.lastAt)}` : 'hasn’t opened it yet'}</small></div><button type="button" class="btn sm" data-plcopy="${esc(x.id)}">Copy link</button></div>`; }).join('') : '<div class="hint">No personal links yet.</div>'}</div>`;
+    // ----- who watched -----
+    const known = viewers.filter((x) => x.name);
+    h += `<div class="cardx"><div class="row" style="align-items:flex-start"><div><h3>Who watched</h3><div class="sub">The latest ${viewers.length} visitors. Darker parts were watched more than once.</div></div><div class="seg" id="vwSeg" style="flex:none"><button type="button" data-vw="all" class="${vwFilter === 'all' ? 'on' : ''}">Everyone</button><button type="button" data-vw="known" class="${vwFilter === 'known' ? 'on' : ''}">People I know (${known.length})</button></div></div>
+      <div class="vws">${(vwFilter === 'known' ? known : viewers).slice(0, 60).map(viewerRow).join('') || '<div class="hint">Nobody yet.</div>'}</div></div>`;
     if (p.page.cta.action === 'form' || subs.length) {
       h += `<div class="cardx subs"><h3>Applications</h3><div class="sub">${subs.length ? 'The newest first.' + (p.page.form.boardId ? ' Each one is also a lead on your board.' : '') : 'No applications yet.'}</div>${subs.slice(0, 30).map((s) => {
         const ini = String(s.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(), at = s.createdAt && s.createdAt.toDate ? s.createdAt.toDate() : null;
@@ -666,6 +702,49 @@
   $('stats').addEventListener('click', (e) => {
     const r = e.target.closest('[data-r]'); if (r) { range = +r.dataset.r; renderStats(); return; }
     const w = e.target.closest('[data-win]'); if (w) { if (!confirm('Show headline ' + w.dataset.win.toUpperCase() + ' to everyone from now on?')) return; cur.page.ab.winner = w.dataset.win; changed(); flushSave().then(renderStats); }
+  });
+  let vwFilter = 'all';
+  function reachedPct(r) { let m = -1; Object.keys(r || {}).forEach((k) => { const n = parseInt(k.slice(1), 10); if (r[k] && n > m) m = n; }); return m < 0 ? 0 : Math.min(100, (m + 1) * 5); }
+  function ago(t) { const m = ms(t); if (!m) return ''; const s = (Date.now() - m) / 1000; return s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago'; }
+  function viewerRow(x) {
+    const p0 = reachedPct(x.reached), heat = x.heat || {}, again = Object.values(heat).some((n) => n > 1);
+    const cells = Array.from({length: 20}, (_, i) => { const n = n0(heat['b' + i]), r = x.reached && x.reached['b' + i]; const o = n ? Math.min(1, 0.35 + 0.3 * (n - 1)) : r ? 0.28 : 0; return `<i style="${o ? `background:rgba(55,48,179,${o.toFixed(2)})` : ''}" title="${i * 5}–${i * 5 + 5}%${n > 1 ? ': watched ' + n + ' times' : ''}"></i>`; }).join('');
+    const who = x.name ? esc(x.name) : 'Visitor', ini = x.name ? esc(x.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()) : '?';
+    const meta = [SRC[x.src] || (x.src ? x.src.replace(/_/g, '.') : ''), {mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer'}[x.dev] || '', (x.tz || '').replace(/_/g, ' ')].filter(Boolean).join(' · ');
+    return `<div class="vw"><span class="av${x.name ? '' : ' anon'}">${ini}</span><div class="vw-m"><div><b>${who}</b>${x.applied ? '<span class="tg ok">Applied</span>' : ''}${n0(x.cta) ? '<span class="tg">Clicked the button</span>' : ''}${again ? '<span class="tg">Watched parts again</span>' : ''}</div>
+      <small>${esc(meta)}${n0(x.visits) > 1 ? ' · ' + n0(x.visits) + ' visits' : ''} · ${ago(x.lastAt)}</small></div><div class="vw-h"><div class="heat">${cells}</div><small>${x.played ? 'Watched ' + p0 + '%' : 'Didn’t press play'}</small></div></div>`;
+  }
+  // personal links: pick a lead, get their link
+  async function plOpen() {
+    const f = $('plForm'); f.classList.remove('hidden');
+    if (!cur.live) { f.innerHTML = '<div class="note">Turn on <b>Live</b> first: personal links open your live page.</div>'; return; }
+    if (!boards) await loadBoards();
+    f.innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap"><select class="in" id="plBoard" style="max-width:220px">${(boards || []).map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select><input class="in" id="plSearch" placeholder="Search a lead by name" style="flex:1;min-width:180px"></div><div id="plLeads" class="pll"></div>`;
+    plLoad();
+  }
+  let plCache = {};
+  async function plLoad() {
+    const b = $('plBoard') && $('plBoard').value; if (!b) { $('plLeads').innerHTML = '<div class="hint">Make a board with leads first.</div>'; return; }
+    if (!plCache[b]) { $('plLeads').innerHTML = '<div class="hint">Loading…</div>'; try { const s = await db.collection('workspaces').doc(wsId).collection('boards').doc(b).collection('leads').get(); plCache[b] = s.docs.map((d) => ({id: d.id, ...d.data()})).filter((x) => !x.deleted); } catch (e) { plCache[b] = []; } }
+    const q = ($('plSearch').value || '').toLowerCase(), list = plCache[b].filter((x) => !q || String(x.name || '').toLowerCase().includes(q) || String(x.company || '').toLowerCase().includes(q)).slice(0, 8);
+    $('plLeads').innerHTML = list.map((x) => `<div class="pl"><div style="flex:1;min-width:0"><b>${esc(x.name || 'Lead')}</b> <small>${esc(x.company || x.email || '')}</small></div><button type="button" class="btn sm" data-plmake="${esc(b)}|${esc(x.id)}">Make link</button></div>`).join('') || '<div class="hint">No leads found.</div>';
+  }
+  async function plMake(boardId, leadId) {
+    const x = (plCache[boardId] || []).find((l) => l.id === leadId); if (!x) return;
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(12))).map((n) => n.toString(16).padStart(2, '0')).join('');
+    try {
+      await db.doc('vslInvites/' + token).set({workspaceId: wsId, pageId: cur.id, boardId, leadId, leadPath: `workspaces/${wsId}/boards/${boardId}/leads/${leadId}`, name: x.name || '', email: x.email || '', from: 'link', createdBy: uid, createdAt: FV.serverTimestamp()});
+      copyText(linkFor(cur.slug) + '&w=' + token, `Link for ${x.name || 'this lead'} copied. Send it in your DM.`); renderStats();
+    } catch (e) { console.error(e); toast('Couldn’t make the link.', true); }
+  }
+  function copyText(u, msg) { (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast(msg || 'Link copied.')).catch(() => prompt('Copy this link:', u)); }
+  $('stats').addEventListener('input', (e) => { if (e.target.id === 'plSearch') plLoad(); });
+  $('stats').addEventListener('change', (e) => { if (e.target.id === 'plBoard') plLoad(); });
+  $('stats').addEventListener('click', (e) => {
+    if (e.target.closest('#plNew')) { plOpen(); return; }
+    const mk = e.target.closest('[data-plmake]'); if (mk) { const [b, l] = mk.dataset.plmake.split('|'); plMake(b, l); return; }
+    const cp = e.target.closest('[data-plcopy]'); if (cp) { copyText(linkFor(cur.slug) + '&w=' + cp.dataset.plcopy); return; }
+    const vw = e.target.closest('[data-vw]'); if (vw) { vwFilter = vw.dataset.vw; renderStats(); }
   });
   function startLive(id) {
     stopLive(); let s = {};

@@ -549,7 +549,7 @@
     var ov = document.createElement('button'); ov.type = 'button'; ov.className = 'v-ov'; ov.setAttribute('aria-label', 'Play the video');
     var ctrl = document.createElement('div'); ctrl.className = 'v-ctrl'; ctrl.innerHTML = '<button type="button" data-fs aria-label="Full screen">' + ICON.full + '</button>';
     box.appendChild(bar); box.appendChild(ov); box.appendChild(ctrl);
-    var player = null, started = false, mutedIntro = false, ended = false, maxB = -1, sentB = {}, pending = [];
+    var player = null, started = false, mutedIntro = false, ended = false, maxB = -1, sentB = {}, pending = [], seen = [], lastB = -1;
     var KEY = 'vslT:' + (opts.slug || 'preview');
     function showPoster() { ov.innerHTML = (poster ? '<span class="v-poster" style="background-image:url(' + esc(poster) + ')"></span>' : '<span class="v-poster"></span>') + '<span class="v-big">' + ICON.play + '</span>'; }
     function showUnmute() { ov.innerHTML = '<span class="v-unmute">' + ICON.sound + '<b>Your video is playing</b><small>Click to turn on the sound</small></span>'; }
@@ -602,9 +602,10 @@
       var b = Math.min(19, Math.floor(p * 20));
       if (!player.paused() && b > maxB) { for (var i = maxB + 1; i <= b; i++) if (!sentB[i]) { sentB[i] = 1; pending.push(i); } maxB = b; }
       if (p > 0.985 && !sentB[19]) { sentB[19] = 1; pending.push(19); }
+      if (!player.paused() && b !== lastB) { seen.push(b); lastB = b; }              // every part they watch, also when they go back and watch it again
     }, 400);
-    every(function () { if (pending.length) { ev('progress', {buckets: pending.slice()}); pending.length = 0; } }, 5000);
-    var flush = function () { if (pending.length) { ev('progress', {buckets: pending.slice()}); pending.length = 0; } };
+    var flush = function () { if (pending.length || seen.length) { ev('progress', {buckets: pending.slice(), seen: seen.slice()}); pending.length = 0; seen.length = 0; } };
+    every(flush, 5000);
     on(window, 'pagehide', flush); on(document, 'visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
     // no skipping: video files can't be moved forward
     if (P.video.noSkip && player.el) {
