@@ -403,6 +403,11 @@
   .hb.on .hb-ic{background:#ECFDF3;color:#15803D;}
   .hb-tx{flex:1;min-width:220px;} .hb-tx b{display:block;font-size:13.5px;} .hb-tx small{display:block;font-size:12.5px;color:var(--slate);margin-top:2px;line-height:1.45;}
   .hb-form{display:flex;gap:8px;flex:1 1 340px;} .hb-form .in{flex:1;min-width:0;font-size:13px;}
+  /* Offer Doc access for this client */
+  .hb.od .hb-ic{background:#EEEDFB;color:#3730B3;} .hb.od.on .hb-ic{background:#3730B3;color:#fff;}
+  .od-sw{position:relative;flex:none;width:42px;height:24px;border-radius:99px;background:#CBD5E1;border:0;cursor:pointer;transition:background .15s;padding:0;}
+  .od-sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s;}
+  .od-sw.on{background:#3730B3;} .od-sw.on::after{transform:translateX(18px);} .od-sw:disabled{opacity:.5;cursor:default;}
   .hb-err{flex-basis:100%;font-size:12.5px;color:var(--fail);margin:-4px 0 0 54px;}
   html[data-theme="dark"] .hb-ic{background:rgba(99,102,241,.16);color:#A5B4FC;} html[data-theme="dark"] .hb.on .hb-ic{background:rgba(34,197,94,.14);color:#86EFAC;}
   .share .in{flex:1;min-width:240px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;}
@@ -1014,6 +1019,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
       <span style="margin-left:auto"></span><button class="link" id="dtNewLink">Make a new link</button></div>
     <div class="hint">Everyone with the link (and the PIN) can open it and complete steps. Making a new link turns the old one off straight away.</div>
     <div class="hb" id="dtHome"></div>
+    <div class="hb od" id="dtOffer"></div>
   </div>
   <div class="detail-grid">
     <div class="sec"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0">What your client does</h3><span class="chip" id="dtChip"></span><span class="live-badge" title="Updates the moment your client does something"><i></i>Live</span></div>
@@ -1055,6 +1061,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
 <script>
   const firebaseConfig = {
     apiKey: "AIzaSyD4f-ko4mhSIcc0RHC0pq370tccpTSzIGM",
@@ -2252,6 +2259,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     $('dtSub').textContent = p.title + (p.clientContact ? ' · ' + p.clientContact : '') + (p.lead && p.lead.name && p.lead.name !== p.clientContact ? ' · lead: ' + p.lead.name : '') + (p.lead ? ' · linked to a lead' : '');
     const link = `${PORTAL}?t=${p.shareToken}`;
     paintHome(p);
+    paintOffer(p);
     $('dtLink').value = link; $('dtPreview').href = link + (link.includes('?') ? '&' : '?') + 'me=1'; $('dtWelcome').href = link + (link.includes('?') ? '&' : '?') + 'welcome=preview';
     $('dtPin').textContent = p.hasPin ? (shownPin ? '🔒 PIN: ' + shownPin : '🔒 Protected with a PIN') : '🔓 No PIN';
     $('dtPinChange').textContent = p.hasPin ? 'Change PIN' : 'Set a PIN';
@@ -2529,7 +2537,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     const box = $('dtHome'); if (!box) return;
     if (!homeBtns.has(p.id)) {
       homeBtns.set(p.id, undefined);
-      db.collection('clientHomeButtons').doc(p.id).get().then((d) => { homeBtns.set(p.id, d.exists ? d.data() : null); if (current && current.id === p.id) paintHome(current); })
+      db.collection('clientHomeButtons').doc(p.id).get().then((d) => { homeBtns.set(p.id, d.exists ? d.data() : null); if (current && current.id === p.id) { paintHome(current); paintOffer(current); } })
         .catch((err) => { console.error(err); homeBtns.set(p.id, null); if (current && current.id === p.id) paintHome(current); });
     }
     const b = homeBtns.get(p.id), first = esc(String(p.clientContact || p.clientName || 'your client').split(/\s+/)[0]);
@@ -2567,6 +2575,63 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     if (!(await ask('The “My onboarding” button disappears from their PalaTrack. Their link keeps working.', {title: 'Remove the button?', ok: 'Remove', danger: true}))) return;
     try { await db.collection('clientHomeButtons').doc(p.id).delete(); homeBtns.set(p.id, null); homeSig = ''; paintHome(p); showToast('Button removed.'); }
     catch (err) { console.error(err); showToast('Couldn’t remove it.', true); }
+  });
+  // ----- Offer Doc: switch it on for this client -----
+  // Offer Doc is only for your clients. Switching it on here lets this client use it, and shows Offer Doc in
+  // their PalaTrack side panel. It goes by the email of their PalaTrack account (the server checks it too).
+  let odList = null, odBusy = false, odErr = '', odSig = '', odEditing = false;
+  const OD_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11l1.1 2.3 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z"/></svg>';
+  const odCall = (data) => firebase.functions().httpsCallable('offerDocAI', {timeout: 60000})(data).then((r) => r.data);
+  function odLoad() {
+    if (odList !== null) return;
+    odList = undefined;
+    odCall({mode: 'access'}).then((r) => { odList = new Map((r.accounts || []).map((a) => [String(a.email || '').toLowerCase(), a])); })
+      .catch((err) => { console.error(err); odList = new Map(); odErr = 'Couldn’t check Offer Doc access right now.'; })
+      .finally(() => { odSig = ''; if (current) paintOffer(current); });
+  }
+  const odEmailOf = (p) => { const b = homeBtns.get(p.id); return String((p.offerDocEmail || (b && b.email) || p.clientEmail || '')).trim().toLowerCase(); };
+  function paintOffer(p) {
+    const box = $('dtOffer'); if (!box) return;
+    odLoad();
+    const first = esc(String(p.clientContact || p.clientName || 'your client').split(/\s+/)[0]), email = odEmailOf(p);
+    const acc = odList instanceof Map && email ? odList.get(email) : null, on = !!(acc && acc.client);
+    const sig = [p.id, email, odList === undefined ? 'load' : on ? 'on' : 'off', odBusy, odErr, odEditing].join('|'); if (sig === odSig && box.firstChild) return; odSig = sig;
+    box.classList.toggle('on', on);
+    const head = `<span class="hb-ic">${OD_IC}</span>`;
+    if (odList === undefined) { box.innerHTML = `${head}<div class="hb-tx"><b>Offer Doc for ${first}</b><small>Checking…</small></div>`; return; }
+    if (!email || odEditing) {
+      box.innerHTML = `${head}<div class="hb-tx"><b>Offer Doc for ${first}</b><small>Offer Doc is only for your clients. Give ${first} access with the email of their PalaTrack account. Offer Doc then shows in their side panel.</small></div>
+        <form class="hb-form" id="odForm"><input class="in" id="odWho" type="email" placeholder="Their PalaTrack email" value="${esc(email)}" autocomplete="off" spellcheck="false"><button class="btn primary sm" type="submit"${odBusy ? ' disabled' : ''}>${odBusy ? 'Saving…' : 'Give access'}</button>${odEditing ? '<button class="btn sm" type="button" id="odCancel">Cancel</button>' : ''}</form>${odErr ? `<div class="hb-err">${esc(odErr)}</div>` : ''}`;
+      return;
+    }
+    box.innerHTML = `${head}<div class="hb-tx"><b>${on ? `${first} can use Offer Doc` : `Offer Doc for ${first}`}</b><small>${on ? `Offer Doc shows in ${first}’s side panel, for <b style="display:inline;font-size:inherit">${esc(email)}</b>.` : `Switch it on to let ${first} make their offer document. Only clients you switch on see Offer Doc.`} <button type="button" class="link" id="odChange" style="font-size:12.5px">Change email</button></small></div>
+      <button type="button" class="od-sw${on ? ' on' : ''}" id="odSw" role="switch" aria-checked="${on}" aria-label="Offer Doc for ${first}"${odBusy ? ' disabled' : ''}></button>${odErr ? `<div class="hb-err">${esc(odErr)}</div>` : ''}`;
+  }
+  async function odSet(p, email, client) {
+    odBusy = true; odErr = ''; odSig = ''; paintOffer(p);
+    try {
+      await odCall({mode: 'accessSet', email, client});
+      if (!(odList instanceof Map)) odList = new Map();
+      odList.set(email, Object.assign({}, odList.get(email) || {email}, {client}));
+      if (p.offerDocEmail !== email) { p.offerDocEmail = email; db.collection('clientProcesses').doc(p.id).update({offerDocEmail: email}).catch(() => {}); }
+      odEditing = false;
+      showToast(client ? `${firstOf(p)} can use Offer Doc now. It shows in their side panel.` : `Offer Doc is off for ${firstOf(p)}.`);
+    } catch (err) { console.error(err); odErr = (err && err.message) || 'Couldn’t save. Try again.'; }
+    odBusy = false; odSig = ''; paintOffer(p);
+  }
+  $('dtOffer').addEventListener('submit', (e) => {
+    e.preventDefault(); const p = current; if (!p || odBusy) return;
+    const email = $('odWho').value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { odErr = 'Type the email they sign in to PalaTrack with.'; odSig = ''; paintOffer(p); return; }
+    const old = odEmailOf(p);
+    if (odEditing && old && old !== email && odList instanceof Map && odList.get(old) && odList.get(old).client) odCall({mode: 'accessSet', email: old, client: false}).then(() => { odList.get(old).client = false; }).catch(() => {});
+    odSet(p, email, true);
+  });
+  $('dtOffer').addEventListener('click', (e) => {
+    const p = current; if (!p || odBusy) return;
+    if (e.target.closest('#odSw')) { const email = odEmailOf(p), acc = odList instanceof Map ? odList.get(email) : null; odSet(p, email, !(acc && acc.client)); }
+    else if (e.target.closest('#odChange')) { odEditing = true; odErr = ''; odSig = ''; paintOffer(p); const i = $('odWho'); if (i) { i.focus(); i.select(); } }
+    else if (e.target.closest('#odCancel')) { odEditing = false; odErr = ''; odSig = ''; paintOffer(p); }
   });
   async function newLink(pinChange) {
     const p = current, token = randToken(), now = firebase.firestore.FieldValue.serverTimestamp();

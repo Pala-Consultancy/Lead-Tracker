@@ -28,6 +28,8 @@
   // Client processes is only for PalaTrack's owner: everyone else doesn't see it (the page and the database check it too)
   var OWNER_EMAILS = ['gabriele.oizaz@pala-consultancy.com'];
   var OWNER_SEEN = false; try { OWNER_SEEN = localStorage.getItem('ptOwner') === '1'; } catch (e) {}
+  // Offer Doc: only for you and the clients you switched on (in Client processes). Remembered from the last visit.
+  var OFFER_SEEN = false; try { OFFER_SEEN = localStorage.getItem('ptOfferDoc') === '1'; } catch (e) {}
   var SETS = /^nav(Settings|Billing|Help)$/.test(active);   // on a settings, billing or help page: the menu starts open
   var SVGO = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
   var SET_IC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
@@ -67,7 +69,7 @@
       '<div class="seq-sidebar-label">Clients</div>' +
       link('navClients', 'client-processes.html', 'Client processes').replace('<a ', '<a data-owner-only="1"' + (OWNER_SEEN ? '' : ' style="display:none"') + ' ') +
       link('navCallPages', 'call-pages.html', 'Pre Call Conversion System') +
-      link('navOfferDoc', 'offer-doc.html', 'Offer Doc') +
+      link('navOfferDoc', 'offer-doc.html', 'Offer Doc').replace('<a ', '<a data-offerdoc-only="1"' + (OWNER_SEEN || OFFER_SEEN ? '' : ' style="display:none"') + ' ') +
       '<div class="seq-sidebar-label">Workspace</div>' +
       link('navChat', 'chat.html', 'Team chat') +
       link('navLibrary', 'library.html', 'Library') +
@@ -193,6 +195,15 @@
     var mine = OWNER_EMAILS.indexOf(String(u.email || '').toLowerCase()) >= 0;
     try { localStorage.setItem('ptOwner', mine ? '1' : '0'); } catch (e) {}
     [].forEach.call(document.querySelectorAll('[data-owner-only]'), function (a) { a.style.display = mine ? '' : 'none'; });
+    function offer(on) {
+      try { localStorage.setItem('ptOfferDoc', on ? '1' : '0'); } catch (e) {}
+      [].forEach.call(document.querySelectorAll('[data-offerdoc-only]'), function (a) { a.style.display = on ? '' : 'none'; });
+    }
+    if (mine) offer(true);
+    else if (fb.firestore) fb.firestore().doc('offerDocAccess/' + u.uid).get()
+      .then(function (d) { offer(!!(d.exists && d.data().client === true)); })
+      .catch(function () { offer(false); });
+    else offer(OFFER_SEEN);
   })(0);
 
   // ----- Your name, photo and role (the same on every page) -----
