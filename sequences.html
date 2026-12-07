@@ -715,7 +715,7 @@ html[data-theme="dark"] .toast{background:#3A3F75}
       <h1 class="page-title">Email sequences</h1>
       <p class="page-sub" id="seqPageSub">Every follow-up sequence running for your leads. Click one to see how it's going.</p>
       <label class="seq-board-pick">Board
-        <select id="seqBoardSelect" aria-label="Show sequences for"><option value="">All boards</option></select>
+        <select id="seqBoardSelect" aria-label="Show sequences for"><option value="">All lead boards</option></select>
       </label>
     </div>
     <div style="display:flex;gap:10px;">
@@ -928,7 +928,7 @@ html[data-theme="dark"] .toast{background:#3A3F75}
   let leadNames = {}; // leadId -> {name, email}
   let activeFilter = 'all';
   let boardLeads = []; // for the picker
-  let allBoards = [];   // name per board, and for "All boards"
+  let allBoards = [];   // name per board, and for "All lead boards"
   function boardName(id){ const b = allBoards.find(x=> x.id === id); return b ? (b.name || 'Board') : 'Board'; }
 
   function deriveActiveStatus(followUps){
@@ -1184,7 +1184,7 @@ html[data-theme="dark"] .toast{background:#3A3F75}
       <div class="picker-item" data-board="${esc(b.id)}" role="button" tabindex="0">
         <div class="picker-item-avatar">${esc(initials(b.name))}</div>
         <div><div class="picker-item-name">${esc(b.name || 'Board')}</div></div>
-      </div>`).join('') : `<div class="picker-empty">You don't have any boards yet. Create one on the Boards page first.</div>`;
+      </div>`).join('') : `<div class="picker-empty">You don't have any boards yet. Create one on the Lead boards page first.</div>`;
     list.querySelectorAll('[data-board]').forEach(item=>{
       const go = ()=>{ document.getElementById('boardPickOverlay').classList.remove('open'); onPick(item.dataset.board); };
       item.addEventListener('click', go);
@@ -1282,7 +1282,7 @@ html[data-theme="dark"] .toast{background:#3A3F75}
       db.collection(`workspaces/${workspaceId}/boards`).get().then(snap=>{
         allBoards = snap.docs.map(d=>({id:d.id, ...d.data()})).filter(b=> b.deleted !== true).sort((a, b)=> (a.name || '').localeCompare(b.name || ''));
         const sel = document.getElementById('seqBoardSelect');
-        sel.innerHTML = `<option value="">All boards</option>` + allBoards.map(b=>`<option value="${esc(b.id)}" ${b.id === boardId ? 'selected' : ''}>${esc(b.name || 'Board')}</option>`).join('');
+        sel.innerHTML = `<option value="">All lead boards</option>` + allBoards.map(b=>`<option value="${esc(b.id)}" ${b.id === boardId ? 'selected' : ''}>${esc(b.name || 'Board')}</option>`).join('');
         if(boardId) document.getElementById('seqPageSub').textContent = `Every follow-up sequence running for a lead on ${boardName(boardId)}. Click one to see how it's going.`;
         if(!boardId && sequencesLoaded) renderList();
       }).catch(()=>{});

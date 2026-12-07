@@ -65,7 +65,7 @@
     '<div hidden><span id="settingsAvatar"></span><span id="settingsUserName"></span><span id="settingsUserEmail"></span><span id="settingsUserRole"></span></div>' +
     '<nav class="seq-sidebar-nav" aria-label="Main">' +
       link('navHome', 'home.html', 'Home') +
-      link('navDashboard', 'boards.html', 'Boards') +
+      link('navDashboard', 'boards.html', 'Lead boards') +
       link('navTasks', 'tasks.html', 'Time management') +
       link('navCalendar', 'calendar.html', 'Calendar') +
       group('email', 'Email', ['navSequences', 'navCampaigns', 'navScheduled'],
@@ -955,7 +955,7 @@
     {sel: ['#seqSidebarUser'], title: 'This is you', text: 'Your photo, name and role, the way your team sees you everywhere in PalaTrack. You can change them anytime in <b>Settings</b>.'},
     {label: '', title: 'Your daily work', items: [
       {sel: '#navHome', name: 'Home', text: 'Your start screen every day: today’s tasks, the leads that need a follow-up, and what your team has been doing.'},
-      {sel: '#navDashboard', name: 'Boards', text: 'Your sales pipeline. Every lead is a card you move from first contact to closed deal, with notes, files and tasks. Your team sees every change live.'},
+      {sel: '#navDashboard', name: 'Lead boards', text: 'Your sales pipeline. Every lead is a card you move from first contact to closed deal, with notes, files and tasks. Your team sees every change live.'},
       {sel: '#navTasks', name: 'Time management', text: 'Your to-do list and time tracking: calls, follow-ups and reminders, linked to a lead if you like. Only you see your own tasks; teammates can give you one.'},
       {sel: '#navCalendar', name: 'Calendar', text: 'Your tasks and meetings by day, week or month, so you can plan ahead. Connect Google Calendar to see everything in one place.'}]},
     {label: 'Email', title: 'Email', items: [
@@ -979,7 +979,7 @@
       {sel: '#ptSoundBtn', name: 'Sound', text: 'Turns the little sounds on or off, like the ones you’re hearing now.'}]},
     {title: 'Settings', items: [
       {sel: '#helpMenuToggle', name: 'Settings', text: 'Your account (profile, photo, password, notifications), billing and plans, the help center, feedback, and this tour again whenever you want it.'}]},
-    {center: true, emoji: '🎉', title: 'You’re all set!', text: 'That’s everything. A good first step: open <b>Boards</b> and add your first lead.', next: 'Let’s go', last: true}
+    {center: true, emoji: '🎉', title: 'You’re all set!', text: 'That’s everything. A good first step: open <b>Lead boards</b> and add your first lead.', next: 'Let’s go', last: true}
   ];
   var CSS = [
     '#ptTour{position:fixed;inset:0;z-index:9000;font-family:Inter,system-ui,sans-serif;}',

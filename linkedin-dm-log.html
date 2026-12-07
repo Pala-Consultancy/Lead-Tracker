@@ -1101,7 +1101,7 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
       out.innerHTML = `<div class="ps-sum"><span>✅ <b>${msgs.length}</b> message${msgs.length === 1 ? '' : 's'} · ${esc(days[0])}${days.length > 1 ? ' – ' + esc(days[days.length - 1]) : ''}${into && have.size && msgs.some((m)=> have.has(msgKey(m))) ? ` · <b>${msgs.filter((m)=> have.has(msgKey(m))).length}</b> already logged` : ''}${fixes.size ? ` · <b>${fixes.size}</b> date${fixes.size === 1 ? '' : 's'} to fix` : ''}</span>
           ${parsed.names.length > 1 ? `<label>You are <select id="psMe">${parsed.names.map((n)=> `<option ${norm(n) === norm(meName) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}</div>
         ${parsed.noDay ? `<div class="ps-note">📅 No day found in what you copied, so it’s set to ${esc(dayLabel(new Date(msgs[0].at)).toLowerCase())}. For exact dates, start your selection at a day label on LinkedIn, like “Today” or “Monday”.</div>` : ''}
-        ${!into ? `<div class="ps-who">${avatar(theirName || '?', photo, 'sm')}<div style="flex:1;min-width:0">${theirName && !typedName ? `<b>${esc(theirName)}</b>` : `<input class="in ps-name" id="psName" maxlength="80" placeholder="Their name (only your messages were found)" value="${esc(typedName)}">`}${prof && norm(prof.name) === norm(theirName) ? `<small class="ps-hl">${prof.degree ? '· ' + esc(prof.degree) + ' · ' : ''}${esc(prof.headline || '')}</small>` : ''}<small>${lead ? `📋 Linked to the lead in ${esc(lead.boardName)}` : theirName ? 'Not in your boards: added as a new conversation' : 'Type the prospect’s name to import this conversation.'}</small></div>
+        ${!into ? `<div class="ps-who">${avatar(theirName || '?', photo, 'sm')}<div style="flex:1;min-width:0">${theirName && !typedName ? `<b>${esc(theirName)}</b>` : `<input class="in ps-name" id="psName" maxlength="80" placeholder="Their name (only your messages were found)" value="${esc(typedName)}">`}${prof && norm(prof.name) === norm(theirName) ? `<small class="ps-hl">${prof.degree ? '· ' + esc(prof.degree) + ' · ' : ''}${esc(prof.headline || '')}</small>` : ''}<small>${lead ? `📋 Linked to the lead in ${esc(lead.boardName)}` : theirName ? 'Not in your lead boards: added as a new conversation' : 'Type the prospect’s name to import this conversation.'}</small></div>
           <label class="btn sm">${photo ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" class="hidden" id="psPhoto"></label></div>` : ''}
         <div class="ps-prev">${msgs.slice(-40).map((m)=> `<div class="ps-m ${m.from}${have.has(msgKey(m)) ? ' old' : ''}">${m.from === 'me' ? meAv('xs') : avatar(nm, ph, 'xs')}<div><b>${esc(m.from === 'me' ? (myName || 'You') : nm)}</b><time>${esc(dayLabel(new Date(m.at)))} · ${esc(clock(new Date(m.at)))}</time>
           ${m.quote ? `<span class="qt"><b>${esc(m.quote.name)}</b>${esc(m.quote.text)}</span>` : ''}${m.text ? `<p>${esc(m.text)}</p>` : ''}${m.voice ? voiceCard(m.voice) : ''}${m.files ? m.files.map(fileCard).join('') : ''}${m.post ? postCard(m.post, into ? into.prospect : {name: theirName, photo}) : ''}</div></div>`).join('')}${msgs.length > 40 ? `<div class="ps-more">…and ${msgs.length - 40} earlier messages</div>` : ''}</div>`;
@@ -1148,7 +1148,7 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
         close();
       } catch(err){ console.error(err); toast('Couldn’t import. Check your connection.', true); }
     });
-    // "From your boards" tab → paste: the paste box opens from the new-conversation dialog too
+    // "From your lead boards" tab → paste: the paste box opens from the new-conversation dialog too
   }
 
   // ---------- a new conversation (or editing the prospect) ----------
@@ -1193,7 +1193,7 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
     const drawLeads = (L, s)=>{ const ll = ov.querySelector('#leadList'); if(!ll) return; s = s.toLowerCase();
       const f = L.filter((x)=> !s || (x.name + ' ' + x.headline).toLowerCase().includes(s)).slice(0, 200);
       ll.innerHTML = f.length ? f.map((x)=> `<button type="button" class="lead${P.lead && P.lead.leadId === x.leadId ? ' on' : ''}" data-lead="${esc(x.boardId + '|' + x.leadId)}">${avatar(x.name, '', 'xs')}<span><b>${esc(x.name)}</b><small>${esc(x.headline || ' ')}</small></span><span class="bd">${esc(x.boardName)}</span></button>`).join('')
-        : `<div class="dm-empty">${L.length ? 'No leads match.' : 'No leads in your boards yet. Use “Type a name” instead.'}</div>`; };
+        : `<div class="dm-empty">${L.length ? 'No leads match.' : 'No leads in your lead boards yet. Use “Type a name” instead.'}</div>`; };
     const readFields = ()=>{ const n = ov.querySelector('#pName'); if(!n) return; P.name = n.value.trim(); P.headline = ov.querySelector('#pHead').value.trim(); let u = ov.querySelector('#pUrl').value.trim();
       if(u && !/^https?:\/\//i.test(u)) u = 'https://' + u; P.linkedinUrl = /^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(u) ? u : (u ? '' : ''); if(u && !P.linkedinUrl) toast('That doesn’t look like a LinkedIn link, so it’s left out.', true); };
     paint(); document.body.appendChild(ov);
