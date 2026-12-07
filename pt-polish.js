@@ -51,9 +51,9 @@
     'html.pt-polish .login-card::before,html.pt-polish .login-card::after{display:none !important;}',
     // notification counts: one small, calm indigo pill (no red bubble, no glow, no pulsing)
     'html.pt-polish .pt-li-badge,html.pt-polish .tk-bell-badge,html.pt-polish .notif-badge,html.pt-polish .nw-badge,html.pt-polish .attention-count-badge,html.pt-polish .home-quick-badge{background:#3730B3 !important;background-image:none !important;color:#fff !important;min-width:18px !important;height:18px !important;line-height:18px !important;padding:0 5px !important;border-radius:999px !important;font:600 10.5px/18px Inter,sans-serif !important;letter-spacing:0 !important;box-shadow:0 0 0 2px var(--panel,#fff) !important;animation:none !important;text-shadow:none !important;}',
-    'html.pt-polish [data-li-badge] > .pt-li-badge,html.pt-polish [data-tasks-badge] > .pt-li-badge{top:50% !important;right:14px !important;transform:translateY(-50%) !important;min-width:22px !important;height:22px !important;line-height:22px !important;font-size:11.5px !important;padding:0 7px !important;box-shadow:none !important;}',
-    'html.pt-polish .home-quick-card:has(> .pt-li-badge){padding-right:46px !important;}',
-    'html.pt-polish .home-quick-card .pt-li-badge,html.pt-polish .home-quick-card .home-quick-badge{box-shadow:0 0 0 2px #fff !important;}',
+    'html.pt-polish [data-li-badge],html.pt-polish [data-tasks-badge]{overflow:visible !important;}',
+    'html.pt-polish [data-li-badge] > .pt-li-badge,html.pt-polish [data-tasks-badge] > .pt-li-badge{position:absolute !important;top:-9px !important;right:-9px !important;bottom:auto !important;left:auto !important;margin:0 !important;transform:none !important;min-width:22px !important;height:22px !important;line-height:22px !important;font-size:11.5px !important;padding:0 7px !important;z-index:3 !important;box-shadow:0 0 0 3px var(--paper,#FAF9F7) !important;}',
+    'html.pt-polish .home-quick-card .home-quick-badge{box-shadow:0 0 0 2px #fff !important;}',
     'html.pt-polish[data-theme="dark"] .pt-li-badge,html.pt-polish[data-theme="dark"] .tk-bell-badge,html.pt-polish[data-theme="dark"] .notif-badge{background:#6D67E8 !important;box-shadow:0 0 0 2px var(--panel,#14151C) !important;}',
     'html.pt-polish .chat-unread-dot{width:7px !important;height:7px !important;background:#3730B3 !important;box-shadow:none !important;}',
     // the "Welcome back" message: calm and refined (the logo instead of a waving hand, no confetti)
