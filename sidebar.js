@@ -66,9 +66,11 @@
       link('navLinkedinSeq', 'linkedin-dm-log.html' + q, 'LinkedIn DM log') +
       link('navLinkedinPost', 'linkedin-post-composer.html' + q, 'LinkedIn Post') +
       link('navContentWriter', 'content-writer.html', 'Content writer') +
-      '<div class="seq-sidebar-label">Clients</div>' +
-      link('navClients', 'client-processes.html', 'Client processes').replace('<a ', '<a data-owner-only="1"' + (OWNER_SEEN ? '' : ' style="display:none"') + ' ') +
+      '<div class="seq-sidebar-label">Landing pages</div>' +
       link('navCallPages', 'call-pages.html', 'Pre Call Conversion System') +
+      // Clients: only shows when there's something in it for you (Client processes is yours only; Offer Doc is for the clients you invite)
+      '<div class="seq-sidebar-label" id="ptsClientsLabel"' + (OWNER_SEEN || OFFER_SEEN ? '' : ' style="display:none"') + '>Clients</div>' +
+      link('navClients', 'client-processes.html', 'Client processes').replace('<a ', '<a data-owner-only="1"' + (OWNER_SEEN ? '' : ' style="display:none"') + ' ') +
       link('navOfferDoc', 'offer-doc.html', 'Offer Doc').replace('<a ', '<a data-offerdoc-only="1"' + (OWNER_SEEN || OFFER_SEEN ? '' : ' style="display:none"') + ' ') +
       '<div class="seq-sidebar-label">Workspace</div>' +
       link('navChat', 'chat.html', 'Team chat') +
@@ -198,6 +200,7 @@
     function offer(on) {
       try { localStorage.setItem('ptOfferDoc', on ? '1' : '0'); } catch (e) {}
       [].forEach.call(document.querySelectorAll('[data-offerdoc-only]'), function (a) { a.style.display = on ? '' : 'none'; });
+      var lb = document.getElementById('ptsClientsLabel'); if (lb) lb.style.display = (mine || on) ? '' : 'none';
     }
     if (mine) offer(true);
     else if (fb.firestore) fb.firestore().doc('offerDocAccess/' + u.uid).get()
@@ -929,6 +932,8 @@
     {label: 'LinkedIn', title: 'LinkedIn', items: [
       {sel: '#navLinkedinSeq', name: 'LinkedIn Sequences', text: 'Plan your LinkedIn outreach step by step: the connection request, then your messages. PalaTrack tells you when each step is due.'},
       {sel: '#navLinkedinPost', name: 'LinkedIn Post', text: 'Write your posts with hooks, AI help and a live preview, then schedule them or publish them straight to LinkedIn.'}]},
+    {label: 'Landing pages', title: 'Landing pages', items: [
+      {sel: '#navCallPages', name: 'Pre Call Conversion System', text: 'Pages your prospects see before the sales call: a confirmation page with a video and what to expect, so they show up ready to buy.'}]},
     {label: 'Clients', title: 'Clients', items: [
       {sel: '#navClients', name: 'Client processes', text: 'A personal onboarding page for every new client: a welcome video, documents, forms, uploads and a call to book. They tick off the steps, and you follow their progress live.'},
       {sel: '#navOfferDoc', name: 'Offer Doc', text: 'Upload your offer document template, answer the AI’s questions, and get your own offer document that sells for you after the sales call.'}]},
