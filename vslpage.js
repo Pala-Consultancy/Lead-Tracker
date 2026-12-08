@@ -209,11 +209,58 @@
     '.vsl .v-ghost{padding:18px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mut);font-size:13.5px;text-align:center;margin-top:16px;}',
     '.vsl .v-space span{display:none;} .vsl.v-ed .v-space{display:flex;align-items:center;justify-content:center;} .vsl.v-ed .v-space span{display:block;font:600 11px Inter,sans-serif;color:var(--mut);opacity:.6;letter-spacing:.08em;text-transform:uppercase;}'
   ].join('\n');
+  CSS += '\n' + [
+    // case study: the client strip, the results, the story, the big quote
+    '.vsl .c-client{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 34px;padding:18px 24px;border-radius:18px;background:var(--sheet);border:1px solid var(--line);max-width:860px;margin:0 auto;}',
+    '.vsl .c-logo{display:flex;align-items:center;justify-content:center;height:44px;min-width:44px;} .vsl .c-logo img{max-height:44px;max-width:150px;object-fit:contain;display:block;}',
+    '.vsl .c-fact{display:flex;flex-direction:column;gap:2px;min-width:0;} .vsl .c-fact small{font:600 11px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);} .vsl .c-fact b{font:600 15px Inter,sans-serif;color:var(--ink);}',
+    '.vsl .c-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;max-width:900px;margin:0 auto;}',
+    '.vsl .c-stat{position:relative;padding:26px 24px 22px;border-radius:18px;background:var(--sheet);border:1px solid var(--line);text-align:left;}',
+    '.vsl .c-stat .n{display:block;font:700 clamp(34px,4.4vw,48px)/1 var(--hf,"Inter Tight"),Inter,sans-serif;letter-spacing:-.045em;color:var(--acc);}',
+    '.vsl.dark .c-stat .n{color:color-mix(in srgb,var(--acc) 45%,#fff);}',
+    '.vsl .c-stat .l{display:block;margin-top:10px;font-size:15px;line-height:1.45;color:var(--mut);}',
+    '.vsl .c-story{max-width:860px;margin:0 auto;display:flex;flex-direction:column;}',
+    '.vsl .c-part{position:relative;display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px;padding:30px 0;border-top:1px solid var(--line);}',
+    '.vsl .c-part:first-child{border-top:0;padding-top:0;}',
+    '.vsl .c-part .k{display:flex;flex-direction:column;gap:6px;} .vsl .c-part .k i{font:600 13px Inter,sans-serif;font-style:normal;color:var(--acc);font-variant-numeric:tabular-nums;}',
+    '.vsl .c-part .k h3{margin:0;font:700 21px/1.2 var(--hf,"Inter Tight"),Inter,sans-serif;letter-spacing:-.025em;}',
+    '.vsl .c-part p{margin:0;font-size:17px;line-height:1.7;color:color-mix(in srgb,var(--ink) 82%,var(--bg));white-space:normal;}',
+    '.vsl .c-quote{max-width:820px;margin:0 auto;text-align:center;}',
+    '.vsl .c-quote blockquote{margin:0;font:600 clamp(22px,2.8vw,30px)/1.35 var(--hf,"Inter Tight"),Inter,sans-serif;letter-spacing:-.025em;color:var(--ink);}',
+    '.vsl .c-quote .mk{display:block;font:700 64px/0.6 Georgia,serif;color:var(--acc);margin-bottom:14px;opacity:.9;}',
+    '.vsl .c-quote figcaption{display:inline-flex;align-items:center;gap:12px;margin-top:26px;text-align:left;}',
+    '.vsl .c-quote figcaption img,.vsl .c-quote .ini{width:48px;height:48px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;background:var(--soft);font:600 15px Inter,sans-serif;color:var(--mut);}',
+    '.vsl .c-quote figcaption b{display:block;font-size:15.5px;} .vsl .c-quote figcaption small{display:block;color:var(--mut);font-size:14px;}',
+    '.vsl .c-read{position:fixed;left:0;top:0;height:3px;width:100%;background:var(--acc);transform-origin:0 50%;transform:scaleX(0);z-index:40;pointer-events:none;}',
+    '@media (max-width:640px){.vsl .c-part{grid-template-columns:1fr;gap:10px;padding:24px 0;} .vsl .c-client{justify-content:flex-start;gap:12px 22px;} .vsl .c-stat{padding:20px;}}',
+    '.vsl.v-phone .c-part{grid-template-columns:1fr;gap:10px;padding:24px 0;} .vsl.v-phone .c-client{justify-content:flex-start;gap:12px 22px;}',
+    '.vsl .c-stat:hover .v-delit,.vsl .c-part:hover .v-delit{opacity:1;pointer-events:auto;}',
+    '.vsl .c-quote figcaption b,.vsl .c-quote figcaption small,.vsl .c-fact b{display:block;}',
+    '.vsl .c-logo .v-photo-empty{width:96px;height:44px;border-radius:10px;}'
+  ].join('\n');
   function css() { if (document.getElementById('vslCss')) return; var s = document.createElement('style'); s.id = 'vslCss'; s.textContent = CSS; document.head.appendChild(s); }
 
   // ---------- defaults ----------
   var BUILT_ORDER = ['hero', 'video', 'cta', 'bullets', 'proof', 'host', 'faq', 'form'];
-  function defaults() {
+  // a case study: one client's story, told as a page (the same editor, tracking and alerts as a VSL page)
+  var CASE_ORDER = ['hero', 'client', 'stats', 'video', 'story', 'quote', 'cta', 'form'];
+  function caseDefaults() {
+    var d = vslDefaults();
+    d.kind = 'case';
+    d.hero = {layout: 'center', eyebrow: 'Case study', headline: '', headlineB: '', sub: ''};
+    d.client = {on: true, name: '', industry: '', size: '', location: '', logo: ''};
+    d.stats = {on: true, items: [{value: '', label: ''}, {value: '', label: ''}, {value: '', label: ''}]};
+    d.story = {on: true, items: [{title: 'The challenge', body: ''}, {title: 'What we did', body: ''}, {title: 'The result', body: ''}]};
+    d.quote = {on: true, text: '', name: '', role: '', photo: ''};
+    d.video = {url: '', poster: '', size: 'large', autoplay: false, noSkip: false, smartBar: false, resume: false};
+    d.cta = {text: 'Get results like these', note: 'Book a free call to see if we can do the same for you.', action: 'link', url: '', newTab: false, delay: 0, hideBelow: false, sticky: false};
+    d.form.title = 'Want results like these?'; d.form.sub = 'Answer a few short questions and pick a time to talk.';
+    d.order = CASE_ORDER.slice();
+    d.hidden = {form: true};   // the button already closes the page: the application form shows once you choose it under Button
+    return d;
+  }
+  function defaults(kind) { return kind === 'case' ? caseDefaults() : vslDefaults(); }
+  function vslDefaults() {
     return {
       style: {accent: '#3730B3', theme: 'light', logo: '', brand: '', font: 'tight'},
       hero: {layout: 'center', eyebrow: 'Free training', headline: 'How we help B2B founders sign 3–5 new clients a month from LinkedIn', headlineB: '', sub: 'Watch the short video below to see the exact system, step by step.'},
@@ -232,7 +279,7 @@
     };
   }
   function merge(page) {
-    var d = defaults(), p = page || {};
+    var p = page || {}, d = defaults(p.kind);
     Object.keys(d).forEach(function (k) { if (p[k] && typeof p[k] === 'object' && !Array.isArray(p[k]) && !Array.isArray(d[k])) d[k] = Object.assign(d[k], p[k]); });
     if (Array.isArray(p.order)) d.order = p.order.slice();
     return d;
@@ -288,17 +335,19 @@
   // ---------- render ----------
   // The page is a list of blocks in an order you choose. The fixed ones, and the ones you add (text, image, button, space).
   var BUILT = ['hero', 'video', 'cta', 'bullets', 'proof', 'host', 'faq', 'form'];
-  var LABEL = {hero: 'Headline', video: 'Video', cta: 'Button', bullets: 'What they’ll learn', proof: 'Client stories', host: 'About you', faq: 'Questions', form: 'Application form', text: 'Text', image: 'Image', button: 'Button', spacer: 'Space'};
-  var TOGGLED = {bullets: 1, proof: 1, host: 1, faq: 1};
+  var builtOf = function (P) { return P.kind === 'case' ? CASE_ORDER : BUILT; };
+  var LABEL = {client: 'The client', stats: 'Results', story: 'The story', quote: 'Client quote', hero: 'Headline', video: 'Video', cta: 'Button', bullets: 'What they’ll learn', proof: 'Client stories', host: 'About you', faq: 'Questions', form: 'Application form', text: 'Text', image: 'Image', button: 'Button', spacer: 'Space'};
+  var TOGGLED = {bullets: 1, proof: 1, host: 1, faq: 1, client: 1, stats: 1, story: 1, quote: 1};
   var FONTS = {tight: ['"Inter Tight"', ''], serif: ['"DM Serif Display"', 'DM+Serif+Display'], playfair: ['"Playfair Display"', 'Playfair+Display:wght@600;700'], grotesk: ['"Space Grotesk"', 'Space+Grotesk:wght@600;700']};
   function shown(P, k) { if (TOGGLED[k]) return P[k].on !== false; if (P.blocks[k]) return !P.blocks[k].hidden; return !P.hidden[k]; }
   function orderOf(P) {
-    var o = (Array.isArray(P.order) ? P.order : []).filter(function (k, i, a) { return a.indexOf(k) === i && (BUILT.indexOf(k) >= 0 || P.blocks[k]); });
-    BUILT.forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); });
+    var B = builtOf(P);
+    var o = (Array.isArray(P.order) ? P.order : []).filter(function (k, i, a) { return a.indexOf(k) === i && (B.indexOf(k) >= 0 || P.blocks[k]); });
+    B.forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); });
     Object.keys(P.blocks).forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); });
     return o;
   }
-  function labelOf(P, k) { return P.blocks[k] ? LABEL[P.blocks[k].type] || 'Block' : k === 'form' && P.cta.action !== 'form' ? 'Closing button' : LABEL[k] || k; }
+  function labelOf(P, k) { return P.blocks[k] ? LABEL[P.blocks[k].type] || 'Block' : k === 'form' && P.cta.action !== 'form' ? 'Closing button' : k === 'video' && P.kind === 'case' ? 'Client video' : LABEL[k] || k; }
   var TI = {   // the small toolbar icons in the editor's preview
     drag: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
     up: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
@@ -318,7 +367,7 @@
     var on = function (tgt, type, fn, o) { tgt.addEventListener(type, fn, o); offs.push(function () { tgt.removeEventListener(type, fn, o); }); };
     root.__vslKill = function () { timers.forEach(clearInterval); offs.forEach(function (f) { f(); }); timers = []; offs = []; document.querySelectorAll('.vsl-modal').forEach(function (m) { m.remove(); }); };
     var P = merge(page), acc = hex(P.style.accent, '#3730B3'), dark = P.style.theme === 'dark';
-    var ED = !!(opts.preview && opts.editable);
+    var ED = !!(opts.preview && opts.editable), CASE = P.kind === 'case';
     var variant = opts.variant === 'b' && P.ab.on && P.hero.headlineB ? 'b' : 'a';
     var hPath = variant === 'b' ? 'hero.headlineB' : 'hero.headline', headline = get(P, hPath);
     var ev = function (type, data) { if (!opts.preview && opts.onEvent) try { opts.onEvent(type, data || {}); } catch (e) {} };
@@ -352,18 +401,18 @@
 
     function playerHTML(cls) {
       var h = '<div class="v-player ' + (cls || '') + '" data-player>';
-      if (!v) h += '<div class="v-poster" style="background:linear-gradient(135deg,' + acc + ',#0C0E13)"></div><div class="v-ov" style="cursor:default"><span class="v-paused"><span class="v-big">' + ICON.play + '</span><span>' + (opts.preview ? 'Paste your video link under Video' : 'Video coming soon') + '</span></span></div>';
+      if (!v) h += '<div class="v-poster" style="background:linear-gradient(135deg,' + acc + ',#0C0E13)"></div><div class="v-ov" style="cursor:default"><span class="v-paused"><span class="v-big">' + ICON.play + '</span><span>' + (opts.preview ? (CASE ? 'Optional: paste a video of your client under Client video. Without one, this block doesn’t show.' : 'Paste your video link under Video') : 'Video coming soon') + '</span></span></div>';
       else if (v.kind === 'iframe') h += '<iframe class="v-media" src="' + esc(v.src) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>';
       return h + '</div>';
     }
     var split = P.hero.layout === 'split';
     var BLK = {
       hero: function () {
-        var txt = (P.hero.eyebrow || ED ? T('hero.eyebrow', 'span', 'v-eb', 'Small line above the headline') : '') + T(hPath, 'h1', '', 'Your headline', true) + T('hero.sub', 'p', 'v-sub', 'A line under the headline', true);
+        var txt = (P.hero.eyebrow || ED ? T('hero.eyebrow', 'span', 'v-eb', 'Small line above the headline') : '') + T(hPath, 'h1', '', CASE ? 'How [client] got [result] in [time]' : 'Your headline', true) + T('hero.sub', 'p', 'v-sub', CASE ? 'One line on who they are and what changed' : 'A line under the headline', true);
         if (split) return '<header class="v-wrap v-hero v-split"><div class="v-split-t">' + txt + '</div><div class="v-split-v">' + playerHTML() + '</div></header>';
         return '<header class="v-wrap v-hero' + (P.hero.layout === 'left' ? ' v-left' : '') + '">' + txt + '</header>';
       },
-      video: function () { return split ? (ED ? '<div class="v-wrap v-ghost">The video is next to the headline. Change this under Layout.</div>' : '') : '<div class="v-wrap"><div class="v-vw v-vw-' + (P.video.size || 'large') + '">' + playerHTML() + '</div></div>'; },
+      video: function () { if (CASE && !v && !ED) return ''; return split ? (ED ? '<div class="v-wrap v-ghost">The video is next to the headline. Change this under Layout.</div>' : '') : '<div class="v-wrap"><div class="v-vw v-vw-' + (P.video.size || 'large') + '">' + playerHTML() + '</div></div>'; },
       cta: function () {
         return '<div class="v-wrap v-cta" data-ctablock>' + btnHTML() + (P.cta.note || ED ? T('cta.note', 'div', 'v-note', 'A small line under the button') : '') +
           (opts.preview && delay > 0 ? '<div><span class="v-later">Visitors see this button at ' + fmtTime(delay) + ' in the video</span></div>' : '') + '</div>';
@@ -395,6 +444,38 @@
           if (ED) return '<div class="v-faq-ed">' + delItem('faq.items', o.i) + T(b + 'q', 'div', 'q', 'A question') + T(b + 'a', 'p', '', 'The answer', true) + '</div>';
           return '<details><summary>' + esc(o.x.q) + ICON.plus + '</summary><p>' + nl2br(o.x.a) + '</p></details>';
         }).join('') + '</div>' + addItem('faq.items', 'Add a question') + '</section>';
+      },
+      client: function () {
+        var C = P.client, facts = [['name', 'Client', 'Company name'], ['industry', 'Industry', 'Their industry'], ['size', 'Size', '25 employees'], ['location', 'Based in', 'City, country']];
+        var has = facts.some(function (f) { return String(C[f[0]] || '').trim(); }) || img(C.logo);
+        if (!has && !ED) return '';
+        var logo = img(C.logo) ? '<img src="' + esc(img(C.logo)) + '" alt="' + esc(C.name || '') + '">' : (ED ? '<span class="v-photo-empty" style="font-size:12px">Logo</span>' : '');
+        return '<div class="v-wrap"><div class="c-client">' + (logo ? '<span class="c-logo">' + pick('client.logo', 'v-pick-logo', logo) + '</span>' : '') +
+          facts.map(function (f) { return (C[f[0]] || ED) ? '<div class="c-fact"><small>' + f[1] + '</small>' + T('client.' + f[0], 'b', '', f[2]) + '</div>' : ''; }).join('') + '</div></div>';
+      },
+      stats: function () {
+        var items = (P.stats.items || []).map(function (x, i) { return {x: x || {}, i: i}; }).filter(function (o) { return ED || String(o.x.value || '').trim(); });
+        if (!items.length && !ED) return '';
+        var ph = ['+212%', '11', '€48k', '3 weeks'];
+        return '<section class="v-wrap v-sec">' + (P.stats.title || ED ? T('stats.title', 'h2', '', 'A title (optional), like “The results”') : '') + '<div class="c-stats">' + items.map(function (o) {
+          var b = 'stats.items.' + o.i + '.';
+          return '<div class="c-stat">' + delItem('stats.items', o.i) + T(b + 'value', 'span', 'n', ph[o.i % 4]) + T(b + 'label', 'span', 'l', 'What the number means') + '</div>';
+        }).join('') + '</div>' + ((P.stats.items || []).length < 6 ? addItem('stats.items', 'Add a result') : '') + '</section>';
+      },
+      story: function () {
+        var items = (P.story.items || []).map(function (x, i) { return {x: x || {}, i: i}; }).filter(function (o) { return ED || String(o.x.body || '').trim(); });
+        if (!items.length && !ED) return '';
+        var ph = ['Where were they before they worked with you? What wasn’t working, and what was it costing them?', 'What did you change, step by step? Keep it concrete.', 'What changed for them, in numbers and in their day-to-day?'];
+        return '<section class="v-wrap v-sec">' + (P.story.title || ED ? T('story.title', 'h2', '', 'A title (optional), like “Their story”') : '') + '<div class="c-story">' + items.map(function (o, n) {
+          var b = 'story.items.' + o.i + '.';
+          return '<div class="c-part">' + delItem('story.items', o.i) + '<div class="k"><i>' + String(n + 1).padStart(2, '0') + '</i>' + T(b + 'title', 'h3', '', 'Part title') + '</div>' + T(b + 'body', 'p', '', ph[o.i] || 'Tell this part of the story', true) + '</div>';
+        }).join('') + '</div>' + addItem('story.items', 'Add a part') + '</section>';
+      },
+      quote: function () {
+        var Qd = P.quote; if (!ED && !String(Qd.text || '').trim()) return '';
+        var av = img(Qd.photo) ? '<img src="' + esc(img(Qd.photo)) + '" alt="">' : '<span class="ini">' + ini(Qd.name) + '</span>';
+        return '<section class="v-wrap v-sec"><figure class="c-quote" style="margin:0 auto"><span class="mk" aria-hidden="true">“</span><blockquote>' + T('quote.text', 'span', '', 'What your client said about working with you, in their own words', true) + '</blockquote>' +
+          '<figcaption>' + pick('quote.photo', 'v-pick-av', av) + '<span>' + T('quote.name', 'b', '', 'Their name') + T('quote.role', 'small', '', 'Their role, company') + '</span></figcaption></figure></section>';
       },
       form: function () {
         if (P.cta.action !== 'form') return '<div class="v-wrap v-cta" data-ctablock2>' + btnHTML() + '</div>';
@@ -540,6 +621,30 @@
       on(opts.scroller || window, 'scroll', check, {passive: true}); every(check, 800);
     }
 
+    // ----- a case study: how far they read (the same 20 steps of 5% a video uses), with a thin reading line at the top -----
+    if (CASE && !opts.preview) {
+      var rMax = -1, rSent = {}, rPend = [], rSeen = [], rLast = -1, rOn = false, rQueued = false;
+      var line = document.createElement('div'); line.className = 'c-read'; root.appendChild(line);
+      var measure = function () {
+        rQueued = false;
+        var r = root.getBoundingClientRect(), vh = innerHeight, total = Math.max(1, r.height - vh);
+        var p = Math.max(0, Math.min(1, -r.top / total));
+        line.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+        if (!rOn) return;                                                        // the first screen only counts once they start reading
+        var b = Math.min(19, Math.floor(p * 20));
+        if (b > rMax) { for (var i = rMax + 1; i <= b; i++) if (!rSent[i]) { rSent[i] = 1; rPend.push(i); } rMax = b; }
+        if (p > 0.97 && !rSent[19]) { rSent[19] = 1; rPend.push(19); }
+        if (b !== rLast) { rSeen.push(b); rLast = b; }                           // every part they read, also when they scroll back to read it again
+      };
+      var onScroll = function () { rOn = true; if (!rQueued) { rQueued = true; requestAnimationFrame(measure); } };
+      on(window, 'scroll', onScroll, {passive: true}); on(window, 'resize', onScroll);
+      timers.push(setTimeout(function () { rOn = true; measure(); }, 4000));      // still on the page after 4 seconds: they're reading the top
+      measure();
+      var rFlush = function () { if (rPend.length || rSeen.length) { ev('progress', {buckets: rPend.slice(), seen: rSeen.slice()}); rPend.length = 0; rSeen.length = 0; } };
+      every(rFlush, 5000);
+      on(window, 'pagehide', rFlush); on(document, 'visibilitychange', function () { if (document.visibilityState === 'hidden') rFlush(); });
+    }
+
     // ----- the video -----
     var box = Q('[data-player]');
     if (!box) return {variant: variant};
@@ -603,6 +708,7 @@
       if (mutedIntro) return;                                                    // the silent intro isn't counted as watching
       if (P.video.resume !== false && t > 5) try { localStorage.setItem(KEY, String(Math.floor(t))); } catch (e) {}
       if (delay && t >= delay) doReveal();
+      if (CASE) return;
       var b = Math.min(19, Math.floor(p * 20));
       if (!player.paused() && b > maxB) { for (var i = maxB + 1; i <= b; i++) if (!sentB[i]) { sentB[i] = 1; pending.push(i); } maxB = b; }
       if (p > 0.985 && !sentB[19]) { sentB[19] = 1; pending.push(19); }

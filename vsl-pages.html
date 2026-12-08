@@ -206,7 +206,17 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => (s == null ? '' : String(s)).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   function toast(m, danger) { const el = document.createElement('div'); el.className = 'toast' + (danger ? ' danger' : ''); el.textContent = m; $('toastStack').appendChild(el); setTimeout(() => el.remove(), 3400); }
-  const PUBLIC = new URL(location.protocol === 'file:' ? 'watch.html' : 'watch', location.href).href;
+  // the same editor makes VSL pages and case studies (vsl-pages.html?type=case)
+  const CASE = new URLSearchParams(location.search).get('type') === 'case', KIND = CASE ? 'case' : 'vsl';
+  const NOUN = CASE ? 'case study' : 'VSL page', NOUNS = CASE ? 'case studies' : 'VSL pages';
+  const isMine = (p) => ((p.page && p.page.kind) === 'case') === CASE;
+  if (CASE) {
+    document.title = 'PALATRACK - Case studies';
+    document.querySelector('.ph h1').textContent = 'Case studies';
+    document.querySelector('.ph p').textContent = 'One client’s story as a page: where they started, what you did, and the results. Send it before or after a call, and see who reads it, how far they get and who clicks.';
+    $('newBtn').textContent = '+ New case study';
+  }
+  const PUBLIC = new URL(location.protocol === 'file:' ? (CASE ? 'story.html' : 'watch.html') : (CASE ? 'story' : 'watch'), location.href).href;
   const linkFor = (slug) => PUBLIC + '?p=' + encodeURIComponent(slug);
   const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
   const slugify = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
@@ -226,8 +236,8 @@
       wsId = dir.exists ? dir.data().workspaceId : null;
       if (!wsId) { location.href = 'home.html'; return; }
       const snap = await db.collection('vslPages').where('workspaceId', '==', wsId).get();
-      pages = snap.docs.map((d) => ({id: d.id, ...d.data()})).sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt));
-    } catch (e) { console.error(e); toast('Could not load your VSL pages.', true); }
+      pages = snap.docs.map((d) => ({id: d.id, ...d.data()})).filter(isMine).sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt));
+    } catch (e) { console.error(e); toast('Could not load your ' + NOUNS + '.', true); }
     $('pageLoader').style.display = 'none'; const r = $('appRoot'); r.style.display = 'flex'; r.classList.add('reveal');
     renderList();
     const h = location.hash.slice(1); if (h && pages.find((p) => p.id === h)) openPage(h);
@@ -238,12 +248,12 @@
   const statCache = {};
   function renderList() {
     $('listView').classList.remove('hidden'); $('edView').classList.remove('open');
-    if (!pages.length) { $('cards').innerHTML = '<div class="empty" style="grid-column:1/-1"><b>Make your first VSL page</b>A headline, your video and one button. It takes about 5 minutes.<div style="margin-top:16px"><button class="btn primary" onclick="document.getElementById(\'newBtn\').click()">+ New VSL page</button></div></div>'; return; }
+    if (!pages.length) { $('cards').innerHTML = CASE ? '<div class="empty" style="grid-column:1/-1"><b>Make your first case study</b>Pick one client with a clear result. Tell where they started, what you did and what changed. It takes about 15 minutes.<div style="margin-top:16px"><button class="btn primary" onclick="document.getElementById(\'newBtn\').click()">+ New case study</button></div></div>' : '<div class="empty" style="grid-column:1/-1"><b>Make your first VSL page</b>A headline, your video and one button. It takes about 5 minutes.<div style="margin-top:16px"><button class="btn primary" onclick="document.getElementById(\'newBtn\').click()">+ New VSL page</button></div></div>'; return; }
     $('cards').innerHTML = pages.map((p) => {
       const s = statCache[p.id];
       return `<div class="pc" data-open="${esc(p.id)}" tabindex="0" role="button"><div class="row" style="align-items:flex-start"><h3>${esc(p.name || 'Untitled')}</h3><span class="pill${p.live ? ' live' : ''}" style="flex:none">${p.live ? 'Live' : 'Draft'}</span></div>
         <div class="u">${p.slug ? esc(linkFor(p.slug).replace(/^https?:\/\//, '')) : 'No link yet'}</div>
-        <div class="st"><div><b>${s ? fmt(s.visitors) : '–'}</b><small>visitors · 30 days</small></div><div><b>${s ? pct(s.plays, s.views) + '%' : '–'}</b><small>pressed play</small></div><div><b>${s ? pct(s.cta, s.visitors) + '%' : '–'}</b><small>clicked the button</small></div></div></div>`;
+        <div class="st"><div><b>${s ? fmt(s.visitors) : '–'}</b><small>visitors · 30 days</small></div><div><b>${s ? (CASE ? pct(n0(s.w.b10), s.visitors) : pct(s.plays, s.views)) + '%' : '–'}</b><small>${CASE ? 'read half' : 'pressed play'}</small></div><div><b>${s ? pct(s.cta, s.visitors) + '%' : '–'}</b><small>clicked the button</small></div></div></div>`;
     }).join('');
     pages.forEach((p) => { if (!statCache[p.id]) loadDays(p.id).then((days) => { statCache[p.id] = sum(days.filter((d) => d.day >= dayAgo(30))); if (!cur) renderList(); }).catch(() => {}); });
   }
@@ -251,10 +261,10 @@
   $('cards').addEventListener('keydown', (e) => { const c = e.target.closest('[data-open]'); if (c && e.key === 'Enter') openPage(c.dataset.open); });
   $('newBtn').addEventListener('click', async () => {
     const id = db.collection('vslPages').doc().id, now = FV.serverTimestamp();
-    const page = VslPage.defaults();   // starts empty: nothing is filled in with your own name
-    const doc = {workspaceId: wsId, createdBy: uid, name: 'My VSL page', slug: '', live: false, page, createdAt: now, updatedAt: now};
+    const page = VslPage.defaults(KIND);   // starts empty: nothing is filled in with your own name
+    const doc = {workspaceId: wsId, createdBy: uid, name: CASE ? 'My case study' : 'My VSL page', slug: '', live: false, page, createdAt: now, updatedAt: now};
     try { await db.doc('vslPages/' + id).set(doc); pages.unshift({id, ...doc, updatedAt: null}); openPage(id); }
-    catch (e) { toast(e && e.code === 'permission-denied' ? 'VSL pages are part of Premium. Upgrade in Billing & plans to make one.' : 'Could not make the page. Try again.', true); }
+    catch (e) { toast(e && e.code === 'permission-denied' ? (CASE ? 'Case studies' : 'VSL pages') + ' are part of Premium. Upgrade in Billing & plans to make one.' : 'Could not make the page. Try again.', true); }
   });
 
   // ---------- open a page ----------
@@ -306,6 +316,7 @@
     return VslPage.TRACKABLE[v.kind] ? `<div class="hint ok">✓ ${name} video. Watch time, the retention curve and the delayed button all work.</div>` : `<div class="hint">✓ ${name} video. Note: PalaTrack can’t measure how far people watch ${name} videos, and the button can’t wait for a moment in the video. For full stats, use YouTube, Vimeo or an .mp4.</div>`;
   }
   function buildForm() {
+    if (CASE) return buildCaseForm();
     const P = cur.page, A = P.cta.action;
     let h = '';
     h += grp('layout', IC.lay, 'Layout and blocks', layoutEd());
@@ -336,6 +347,40 @@
     if (P.external && P.external.on) h = `<div class="note" style="margin-bottom:12px">You use your own page (${esc(P.external.url || 'no address yet')}). Visitors of your PalaTrack link go there, so this editor isn’t used. Change it in Settings → Your own page.</div>` + h;
     $('form').innerHTML = h;
   }
+  function btnGroup(P, A) {
+    return inp('cta.text', 'Button text', 'Get results like these') + inp('cta.note', 'Small line under the button', 'Book a free call to see if we can do the same for you.') +
+      `<div class="f"><label>What happens when they click</label><div class="seg" data-seg="cta.action">${[['link', 'Open a link'], ['calendar', 'Open my calendar'], ['form', 'Application form']].map(([k, l]) => `<button type="button" data-v="${k}" class="${A === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="hint">${A === 'link' ? 'Opens any page, like your booking page or your VSL.' : A === 'calendar' ? 'Opens your booking calendar (Calendly, Cal.com, TidyCal…) on top of the page, so they never leave.' : 'Scrolls to a short form. Each application becomes a lead on your board, then they pick a time to talk.'}</div></div>` +
+      (A !== 'form' ? inp('cta.url', A === 'calendar' ? 'Your booking link' : 'Link', A === 'calendar' ? 'https://calendly.com/you/strategy-call' : 'https://…') : '') +
+      (A === 'link' ? chk('cta.newTab', 'Open in a new tab') : '') +
+      chk('cta.sticky', 'Sticky button at the bottom', 'Once the button has scrolled away, a bar with the button stays at the bottom of the screen.') +
+      (P.cta.sticky ? inp('cta.stickyText', 'Text in the sticky bar', P.cta.note || P.cta.text, 'Empty: it uses the small line under the button.') : '');
+  }
+  function buildCaseForm() {
+    const P = cur.page, A = P.cta.action;
+    let h = '';
+    h += grp('layout', IC.lay, 'Layout and blocks', layoutEd());
+    h += grp('head', IC.head, 'Headline', inp('hero.eyebrow', 'Small line above the headline', 'Case study') + area('hero.headline', 'Headline', 'How [client] got [result] in [time]', 3) + area('hero.sub', 'Line under the headline', 'One line on who they are and what changed', 2) +
+      '<div class="hint">The best headlines name the result and the time it took. Want to test two? Turn on the A/B test in Settings.</div>');
+    h += grp('client', IC.user, 'The client', inp('client.name', 'Client name', 'Their company name') + inp('client.industry', 'Industry', 'B2B software') + `<div class="row">${inp('client.size', 'Size', '25 employees')}${inp('client.location', 'Based in', 'Antwerp, Belgium')}</div>` + imgF('client.logo', 'Their logo (optional)') +
+      '<div class="hint">Only show what your client agreed to share. Every field you leave empty is left out.</div>', 'client.on');
+    h += grp('stats', IC.star, 'Results', inp('stats.title', 'Title (optional)', 'The results') + caseList('stats.items', 'stat', 'Result') + '<div class="hint">Big, specific numbers work best: “+212% replies”, “11 calls a month”, “€48k in 90 days”.</div>', 'stats.on');
+    h += grp('story', IC.list, 'The story', inp('story.title', 'Title (optional)', 'Their story') + caseList('story.items', 'part', 'Part') + '<div class="hint">Most case studies have three parts: the challenge, what you did, and the result. Keep each part short and concrete.</div>', 'story.on');
+    h += grp('video', IC.vid, 'Client video (optional)', `<div class="f"><label>Video link</label><input class="in" data-k="video.url" value="${esc(P.video.url)}" placeholder="https://youtu.be/…"><div id="vHint">${P.video.url ? videoHint() : '<div class="hint">A short video of your client telling their story. Without one, this block doesn’t show.</div>'}</div></div>` + imgF('video.poster', 'Cover image (optional)'));
+    h += grp('quote', IC.q, 'Client quote', area('quote.text', 'What they said', 'Their words, as they said them', 4) + `<div class="row">${inp('quote.name', 'Their name', 'First and last name')}${inp('quote.role', 'Their role', 'Founder, …')}</div>` + imgF('quote.photo', 'Their photo (optional)'), 'quote.on');
+    h += grp('btn', IC.btn, 'Button', btnGroup(P, A));
+    if (A === 'form') h += grp('form', IC.form, 'Application form', formEd());
+    h += grp('foot', IC.foot, 'Footer', area('footer.text', 'Small print', 'Results vary per client…', 3) + inp('footer.privacy', 'Link to your privacy policy', 'https://…'));
+    $('form').innerHTML = h;
+  }
+  function caseList(path, kind, noun) {
+    const items = get(cur.page, path) || [];
+    const one = (it, i) => kind === 'stat'
+      ? `<div class="li"><button type="button" class="x" data-del="${path}" data-i="${i}" aria-label="Remove">×</button><div class="row"><div class="f" style="margin:0;max-width:130px"><label>Number</label><input class="in" data-k="${path}.${i}.value" value="${esc(it.value)}" placeholder="+212%"></div><div class="f" style="margin:0"><label>What it means</label><input class="in" data-k="${path}.${i}.label" value="${esc(it.label)}" placeholder="more replies on LinkedIn"></div></div></div>`
+      : `<div class="li"><button type="button" class="x" data-del="${path}" data-i="${i}" aria-label="Remove">×</button><div class="f"><label>Title</label><input class="in" data-k="${path}.${i}.title" value="${esc(it.title)}" placeholder="The challenge"></div><div class="f"><label>Text</label><textarea class="in" data-k="${path}.${i}.body" rows="5">${esc(it.body)}</textarea></div></div>`;
+    const max = kind === 'stat' ? 6 : 8;
+    return items.map(one).join('') + (items.length < max ? `<button type="button" class="add" data-addto="${path}" data-kind="${kind}">+ Add ${noun.toLowerCase()}</button>` : '');
+  }
   function segF(path, label, opts2) {
     const v = get(cur.page, path);
     return `<div class="f"><label>${label}</label><div class="seg" data-seg="${path}">${opts2.map(([k, l]) => `<button type="button" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
@@ -343,7 +388,7 @@
   function layoutEd() {
     const P = cur.page, o = VslPage.orderOf(P);
     let h = '<div class="hint" style="margin-top:2px">Click any text in the preview to change it. Hover a block in the preview to drag it, move it, give it a background or hide it.</div>';
-    h += segF('hero.layout', 'Headline and video', [['center', 'Centred'], ['left', 'Left'], ['split', 'Video next to headline']]);
+    h += segF('hero.layout', CASE ? 'Headline' : 'Headline and video', CASE ? [['center', 'Centred'], ['left', 'Left']] : [['center', 'Centred'], ['left', 'Left'], ['split', 'Video next to headline']]);
     h += segF('video.size', 'Video size', [['medium', 'Medium'], ['large', 'Large'], ['full', 'Full width']]);
     h += segF('style.font', 'Heading font', [['tight', 'Modern'], ['grotesk', 'Bold'], ['serif', 'Classic'], ['playfair', 'Elegant']]);
     h += '<div class="f"><label>Blocks, top to bottom</label>' + o.map((k, i) => {
@@ -404,11 +449,11 @@
   function rebuild() { const sc = $('form').scrollTop, a = document.activeElement, k = a && a.dataset ? a.dataset.k : null; buildForm(); $('form').scrollTop = sc; if (k) { const el = $('form').querySelector(`[data-k="${k}"]`); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'number') { const n = el.value.length; el.setSelectionRange(n, n); } } } }
   $('form').addEventListener('click', (e) => {
     const sw = e.target.closest('[data-sw]'); if (sw) { e.preventDefault(); const k = sw.dataset.sw; set(cur.page, k, !get(cur.page, k)); sw.classList.toggle('on', !!get(cur.page, k)); changed(); return; }
-    const sg = e.target.closest('[data-seg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.seg, sg.dataset.v); changed(); rebuild(); return; }
+    const sg = e.target.closest('[data-seg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.seg, sg.dataset.v); if (CASE && sg.parentElement.dataset.seg === 'cta.action' && sg.dataset.v === 'form') { cur.page.hidden = cur.page.hidden || {}; cur.page.hidden.form = false; } changed(); rebuild(); return; }
     const del = e.target.closest('[data-del]'); if (del) { get(cur.page, del.dataset.del).splice(+del.dataset.i, 1); changed(); rebuild(); return; }
     const add = e.target.closest('[data-addto]'); if (add) {
       const list = get(cur.page, add.dataset.addto), kind = add.dataset.kind;
-      list.push(kind === 'str' ? '' : kind === 'faq' ? {q: '', a: ''} : kind === 'question' ? {label: '', type: 'text', options: []} : {name: '', role: '', quote: '', result: '', photo: ''});
+      list.push(kind === 'str' ? '' : kind === 'faq' ? {q: '', a: ''} : kind === 'question' ? {label: '', type: 'text', options: []} : kind === 'stat' ? {value: '', label: ''} : kind === 'part' ? {title: '', body: ''} : {name: '', role: '', quote: '', result: '', photo: ''});
       changed(); rebuild(); return;
     }
     const up = e.target.closest('[data-up]'); if (up) { upload(up.dataset.up); return; }
@@ -452,11 +497,11 @@
     changed(true);
   }
   // the block toolbar, pictures and lists in the preview
-  const GROUP = {hero: 'head', video: 'video', cta: 'btn', bullets: 'bul', proof: 'proof', host: 'host', faq: 'faq'};
+  const GROUP = {hero: 'head', video: 'video', cta: 'btn', bullets: 'bul', proof: 'proof', host: 'host', faq: 'faq', client: 'client', stats: 'stats', story: 'story', quote: 'quote'};
   function pvAction(act, key, extra) {
     const P = cur.page;
     if (act === 'pick') { upload(key); return; }
-    if (act === 'addItem') { const list = get(P, key); list.push(key === 'bullets.items' ? '' : key === 'faq.items' ? {q: '', a: ''} : {name: '', role: '', quote: '', result: '', photo: ''}); return structural(); }
+    if (act === 'addItem') { const list = get(P, key); list.push(key === 'bullets.items' ? '' : key === 'faq.items' ? {q: '', a: ''} : key === 'stats.items' ? {value: '', label: ''} : key === 'story.items' ? {title: '', body: ''} : {name: '', role: '', quote: '', result: '', photo: ''}); return structural(); }
     if (act === 'delItem') { get(P, key).splice(extra, 1); return structural(); }
     if (act === 'addBlock') { addBlock(extra, key); return; }
     if (act === 'edit') { openPanel(P.blocks[key] ? 'layout' : key === 'form' ? (P.cta.action === 'form' ? 'form' : 'btn') : GROUP[key] || 'layout'); return; }
@@ -471,9 +516,9 @@
   function structural() { changed(); rebuild(); }
   function setShown(key, on) {
     const P = cur.page;
-    if (['bullets', 'proof', 'host', 'faq'].includes(key)) P[key].on = on;
+    if (['bullets', 'proof', 'host', 'faq', 'client', 'stats', 'story', 'quote'].includes(key)) P[key].on = on;
     else if (P.blocks[key]) P.blocks[key].hidden = !on;
-    else { P.hidden = P.hidden || {}; if (on) delete P.hidden[key]; else P.hidden[key] = true; }
+    else { P.hidden = P.hidden || {}; P.hidden[key] = !on; }   // false (not deleted): a block hidden by default stays shown
   }
   function moveBy(key, dir) {
     const P = cur.page, o = VslPage.orderOf(P), vis = o.filter((k) => VslPage.shown(P, k)), i = vis.indexOf(key), nb = vis[i + dir];
@@ -504,8 +549,9 @@
     if (!cur.live) {
       const ex = cur.page.external || {};
       if (ex.on && !/^https:\/\//i.test(ex.url || '')) { toast('Add the address of your own page first (Settings → Your own page).', true); showTab('settings'); return; }
-      if (!ex.on && !VslPage.parseVideo(cur.page.video.url)) { toast('Add your video link first (Edit → Video).', true); return; }
-      if (!cur.slug) { cur.slug = slugify(cur.name) || 'my-video'; if (cur.slug.length < 3) cur.slug += '-page'; }
+      if (CASE && !String(cur.page.hero.headline || '').trim()) { toast('Write your headline first (click it in the preview).', true); return; }
+      if (!CASE && !ex.on && !VslPage.parseVideo(cur.page.video.url)) { toast('Add your video link first (Edit → Video).', true); return; }
+      if (!cur.slug) { cur.slug = slugify(cur.name) || (CASE ? 'case-study' : 'my-video'); if (cur.slug.length < 3) cur.slug += '-page'; }
       if (!(await slugFree(cur.slug))) { toast('The link ' + cur.slug + ' is taken. Pick another one in Settings.', true); showTab('settings'); return; }
     }
     cur.live = !cur.live; renderTop(); await flushSave(true);
@@ -550,7 +596,7 @@
       <div class="row"><span class="hint" style="flex:none;margin:0">${esc(PUBLIC.replace(/^https?:\/\//, ''))}?p=</span><input class="in" id="sSlug" value="${esc(cur.slug || slugify(cur.name))}" maxlength="40"></div><div class="hint" id="slugHint"></div></div>`;
     const EX = P.external || {};
     const snippet = `<script src="https://www.palatrack.com/vsltrack.js" data-page="${cur.slug || slugify(cur.name)}" defer><\/script>`;
-    h += `<div class="cardx"><h3>Your own page</h3><div class="sub">Already have a VSL page on your own website? Keep it, and let PalaTrack track it: the same analytics, personal links and alerts.</div>
+    if (!CASE) h += `<div class="cardx"><h3>Your own page</h3><div class="sub">Already have a VSL page on your own website? Keep it, and let PalaTrack track it: the same analytics, personal links and alerts.</div>
       <label class="chk"><input type="checkbox" data-sk="external.on"${EX.on ? ' checked' : ''}><span>I use my own page<small>Your PalaTrack link then sends visitors to your page, and the editor here isn’t used.</small></span></label>
       ${EX.on ? `<div class="f"><label>The address of your page</label><input class="in" data-sk="external.url" value="${esc(EX.url || '')}" placeholder="https://www.yourwebsite.com/your-vsl-page"></div>
       <div class="f"><label>Put this line on your page, just before &lt;/body&gt;</label><div class="row"><input class="in" readonly value="${esc(snippet)}" style="font-family:monospace;font-size:12px"><button type="button" class="btn sm" id="snipCopy" style="flex:none">Copy</button></div>
@@ -569,9 +615,9 @@
       ${sInp('pixels.meta', 'Meta (Facebook) Pixel ID', '123456789012345')}${sInp('pixels.ga4', 'Google Analytics 4 measurement ID', 'G-XXXXXXXXXX')}${sInp('pixels.linkedin', 'LinkedIn Insight Tag partner ID', '1234567')}</div>`;
     const AL = P.alerts || {};
     h += `<div class="cardx"><h3>Alerts</h3><div class="sub">Emails to ${esc(auth.currentUser && auth.currentUser.email || 'you')}, the person who made this page.</div>
-      <label class="chk"><input type="checkbox" data-sk="alerts.apply"${AL.apply !== false ? ' checked' : ''}><span>Email me when someone applies<small>With their answers and how much of the video they watched.</small></span></label>
-      <label class="chk"><input type="checkbox" data-sk="alerts.watch"${AL.watch !== false ? ' checked' : ''}><span>Email me when someone I know watches<small>People you sent a personal link to (Analytics → Personal links), and people who applied before. At most once a day per person.</small></span></label>
-      ${AL.watch !== false ? `<div class="f"><label>Send it when they</label><div class="seg" data-sseg="alerts.at">${[[0, 'Start the video'], [25, 'Watch 25%'], [50, 'Watch half'], [90, 'Watch it all']].map(([v, l]) => `<button type="button" data-v="${v}" class="${(AL.at == null ? 25 : +AL.at) === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}</div>`;
+      <label class="chk"><input type="checkbox" data-sk="alerts.apply"${AL.apply !== false ? ' checked' : ''}><span>Email me when someone applies<small>With their answers and how much of the ${CASE ? 'case study they read' : 'video they watched'}.</small></span></label>
+      <label class="chk"><input type="checkbox" data-sk="alerts.watch"${AL.watch !== false ? ' checked' : ''}><span>Email me when someone I know ${CASE ? 'reads it' : 'watches'}<small>People you sent a personal link to (Analytics → Personal links), and people who applied before. At most once a day per person.</small></span></label>
+      ${AL.watch !== false ? `<div class="f"><label>Send it when they</label><div class="seg" data-sseg="alerts.at">${(CASE ? [[0, 'Open it'], [25, 'Read 25%'], [50, 'Read half'], [90, 'Read it all']] : [[0, 'Start the video'], [25, 'Watch 25%'], [50, 'Watch half'], [90, 'Watch it all']]).map(([v, l]) => `<button type="button" data-v="${v}" class="${(AL.at == null ? 25 : +AL.at) === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}</div>`;
     h += `<div class="cardx"><h3>Delete this page</h3><div class="sub">The page, its link and its stats are removed for good.</div><button type="button" class="btn danger" id="delBtn">Delete page</button></div>`;
     $('settings').innerHTML = h; checkSlugUI();
   }
@@ -651,16 +697,24 @@
     const series = []; for (let i = range - 1; i >= 0; i--) { const k = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); const d = inR.find((x) => x.day === k) || {}; series.push({k, v: n0(d.visitors), c: n0(d.cta)}); }
     const maxV = Math.max(1, ...series.map((s) => s.v));
     // retention: of the people who pressed play, how many reached each 5%
-    const base = Math.max(n0(T.w.b0), T.plays, 1), ret = []; for (let i = 0; i < 20; i++) ret.push(Math.min(100, n0(T.w['b' + i]) / base * 100));
-    const avgWatch = T.plays ? Math.round(ret.reduce((a, x) => a + x, 0) / 20) : 0;
-    const own = !!(p.page.external && p.page.external.on), vid = VslPage.parseVideo(p.page.video.url), trackable = own || (vid && VslPage.TRACKABLE[vid.kind]);
+    const base = Math.max(n0(T.w.b0), CASE ? 0 : T.plays, 1), ret = []; for (let i = 0; i < 20; i++) ret.push(Math.min(100, n0(T.w['b' + i]) / base * 100));
+    const starters = CASE ? n0(T.w.b0) : T.plays;
+    const avgWatch = starters ? Math.round(ret.reduce((a, x) => a + x, 0) / 20) : 0;
+    const own = !CASE && !!(p.page.external && p.page.external.on), vid = VslPage.parseVideo(p.page.video.url), trackable = CASE || own || (vid && VslPage.TRACKABLE[vid.kind]);
     const W = 1000, H = 200, pts = ret.map((y, i) => [i / 19 * W, H - y / 100 * H]);
     const path = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
     let drop = -1, dropV = 0; for (let i = 1; i < 20; i++) { const dv = ret[i - 1] - ret[i]; if (dv > dropV) { dropV = dv; drop = i; } }
-    let h = `<div class="an-top"><h2>Analytics</h2><span class="liveb" id="liveB"><i></i><span id="liveN">0</span> watching right now</span><span style="flex:1"></span>
+    let h = `<div class="an-top"><h2>Analytics</h2><span class="liveb" id="liveB"><i></i><span id="liveN">0</span> ${CASE ? 'reading' : 'watching'} right now</span><span style="flex:1"></span>
       <div class="seg" id="rangeSeg">${[7, 30, 90].map((n) => `<button type="button" data-r="${n}" class="${range === n ? 'on' : ''}">${n} days</button>`).join('')}</div></div>`;
     if (!p.live && !days.length) h += `<div class="note" style="margin-bottom:14px">Your page isn’t live yet. Turn on <b>Live</b> at the top and share the link: visitors show up here within seconds.</div>`;
-    h += `<div class="kpis">
+    if (CASE) h += `<div class="kpis">
+      <div class="kpi"><small>Visitors</small><b>${fmt(T.visitors)}</b><span>${fmt(T.views)} page views</span></div>
+      <div class="kpi"><small>Read on average</small><b>${starters ? avgWatch + '%' : '–'}</b><span>of the case study</span></div>
+      <div class="kpi"><small>Read to the end</small><b>${starters ? Math.round(ret[19]) + '%' : '–'}</b><span>of the people who started reading</span></div>
+      <div class="kpi"><small>Clicked the button</small><b>${pct(T.cta, T.visitors)}%</b><span>${fmt(T.cta)} clicks</span></div>
+      <div class="kpi"><small>Applications</small><b>${fmt(T.leads)}</b><span>${pct(T.leads, T.visitors)}% of visitors</span></div>
+      <div class="kpi"><small>Played the client video</small><b>${vid ? pct(T.plays, T.views) + '%' : '–'}</b><span>${vid ? fmt(T.plays) + ' plays' : 'no video on this page'}</span></div></div>`;
+    else h += `<div class="kpis">
       <div class="kpi"><small>Visitors</small><b>${fmt(T.visitors)}</b><span>${fmt(T.views)} page views</span></div>
       <div class="kpi"><small>Pressed play</small><b>${pct(T.plays, T.views)}%</b><span>${fmt(T.plays)} plays</span></div>
       <div class="kpi"><small>Watched on average</small><b>${trackable ? avgWatch + '%' : '–'}</b><span>of the video</span></div>
@@ -670,14 +724,15 @@
     h += `<div class="cardx"><div class="row" style="align-items:flex-start"><div><h3>Visitors per day</h3><div class="sub">Unique visitors, and how many clicked the button.</div></div><div class="legend" style="flex:none"><span><i style="background:var(--ind)"></i>Visitors</span><span><i style="background:#8C87E6"></i>Clicks</span></div></div>
       <div class="chart">${series.map((s) => `<div class="c" title="${s.k}: ${s.v} visitors, ${s.c} clicks"><i style="height:${s.v / maxV * 100}%"></i><em style="height:${s.c / maxV * 100}%"></em></div>`).join('')}</div>
       <div class="chart-x"><span>${series[0].k.slice(5)}</span><span>${series[Math.floor(series.length / 2)].k.slice(5)}</span><span>Today</span></div></div>`;
-    h += `<div class="cardx"><h3>Audience retention</h3><div class="sub">Of the people who pressed play, how many were still watching at each point of the video.${drop > 0 && T.plays >= 10 ? ` The biggest drop is around <b>${drop * 5}%</b> of the video: look at what you say there.` : ''}</div>
+    const rtHead = CASE ? `<h3>How far they read</h3><div class="sub">Of the people who started reading, how many got to each point of the page.${drop > 0 && starters >= 10 ? ` The biggest drop is around <b>${drop * 5}%</b> of the page: look at what’s there.` : ''}</div>` : `<h3>Audience retention</h3><div class="sub">Of the people who pressed play, how many were still watching at each point of the video.${drop > 0 && T.plays >= 10 ? ` The biggest drop is around <b>${drop * 5}%</b> of the video: look at what you say there.` : ''}</div>`;
+    h += `<div class="cardx">${rtHead}
       ${trackable ? `<svg viewBox="0 0 ${W} ${H + 24}" style="width:100%;height:auto;display:block" preserveAspectRatio="none"><defs><linearGradient id="rg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3730B3" stop-opacity=".22"/><stop offset="1" stop-color="#3730B3" stop-opacity="0"/></linearGradient></defs>
         ${[0, 25, 50, 75, 100].map((y) => `<line x1="0" x2="${W}" y1="${H - y / 100 * H}" y2="${H - y / 100 * H}" stroke="currentColor" stroke-opacity=".08"/>`).join('')}
-        ${T.plays ? `<path d="${path} L${W} ${H} L0 ${H}Z" fill="url(#rg)"/><path d="${path}" fill="none" stroke="#3730B3" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ''}
-        <text x="0" y="${H + 18}" font-size="12" fill="currentColor" opacity=".5">Start</text><text x="${W / 2}" y="${H + 18}" font-size="12" fill="currentColor" opacity=".5" text-anchor="middle">Middle</text><text x="${W}" y="${H + 18}" font-size="12" fill="currentColor" opacity=".5" text-anchor="end">End</text></svg>
-        ${T.plays ? '' : '<div class="hint">Shows up once people press play.</div>'}` : `<div class="hint">${vid ? 'PalaTrack can’t measure watch time for this kind of video. Use a YouTube, Vimeo or .mp4 link to see this.' : 'Add your video to see this.'}</div>`}</div>`;
+        ${starters ? `<path d="${path} L${W} ${H} L0 ${H}Z" fill="url(#rg)"/><path d="${path}" fill="none" stroke="#3730B3" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ''}
+        <text x="0" y="${H + 18}" font-size="12" fill="currentColor" opacity=".5">${CASE ? 'Top' : 'Start'}</text><text x="${W / 2}" y="${H + 18}" font-size="12" fill="currentColor" opacity=".5" text-anchor="middle">Middle</text><text x="${W}" y="${H + 18}" font-size="12" fill="currentColor" opacity=".5" text-anchor="end">${CASE ? 'Bottom' : 'End'}</text></svg>
+        ${starters ? '' : `<div class="hint">${CASE ? 'Shows up once people start reading.' : 'Shows up once people press play.'}</div>`}` : `<div class="hint">${vid ? 'PalaTrack can’t measure watch time for this kind of video. Use a YouTube, Vimeo or .mp4 link to see this.' : 'Add your video to see this.'}</div>`}</div>`;
     h += `<div class="three"><div class="cardx"><h3>Where they come from</h3><div class="sub">From the link they clicked, or utm_source.</div>${bars(T.src, (k) => SRC[k] || k.replace(/_/g, '.'))}</div>
-      <div class="cardx"><h3>Devices</h3><div class="sub">What they watched on.</div>${bars(T.dev, (k) => ({mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer'})[k] || k)}</div>
+      <div class="cardx"><h3>Devices</h3><div class="sub">What they ${CASE ? 'read' : 'watched'} on.</div>${bars(T.dev, (k) => ({mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer'})[k] || k)}</div>
       <div class="cardx"><h3>Locations</h3><div class="sub">From their time zone.</div>${bars(T.tz, (k) => k.replace(/_/g, ' '))}</div></div>`;
     const AB = p.page.ab || {};
     if (AB.on && p.page.hero.headlineB) {
@@ -689,18 +744,18 @@
     }
     // ----- from visitor to revenue (all time) -----
     const ALL = sum(days), booked = pLeads.filter((l) => /call booked|won/i.test(l.status || '') || l.callBookedAt).length, won = pLeads.filter((l) => /^won$/i.test(l.status || '')), revenue = won.reduce((a, l) => a + n0(l.revenue), 0);
-    const steps = [['Visitors', ALL.visitors], ['Pressed play', ALL.plays], ['Watched half', n0(ALL.w.b10)], ['Clicked the button', ALL.cta], [own ? 'Booked a call' : 'Leads', Math.max(ALL.leads, pLeads.length)], ['Calls booked', booked], ['Clients won', won.length]];
+    const steps = CASE ? [['Visitors', ALL.visitors], ['Started reading', n0(ALL.w.b0)], ['Read half', n0(ALL.w.b10)], ['Clicked the button', ALL.cta], ['Leads', Math.max(ALL.leads, pLeads.length)], ['Calls booked', booked], ['Clients won', won.length]] : [['Visitors', ALL.visitors], ['Pressed play', ALL.plays], ['Watched half', n0(ALL.w.b10)], ['Clicked the button', ALL.cta], [own ? 'Booked a call' : 'Leads', Math.max(ALL.leads, pLeads.length)], ['Calls booked', booked], ['Clients won', won.length]];
     const top = Math.max(1, steps[0][1]);
     h += `<div class="cardx"><div class="row" style="align-items:flex-start"><div><h3>From visitor to client</h3><div class="sub">All time. Leads, calls and clients come from your boards: people who applied here, and people you sent a personal link to.</div></div>
       <div style="flex:none;text-align:right"><div class="sub" style="margin:0">Revenue from this page</div><b style="font:700 26px 'Inter Tight',sans-serif;color:var(--ind)">${fmt(revenue)}</b></div></div>
       <div class="fun">${steps.map(([l, n], i) => `<div class="fs"><div class="fl"><span>${l}</span><b>${fmt(n)}</b></div><div class="ft"><i style="width:${Math.max(1.5, n / top * 100)}%"></i></div>${i ? `<small>${pct(n, steps[i - 1][1])}% of the step before</small>` : '<small>&nbsp;</small>'}</div>`).join('')}</div></div>`;
     // ----- personal links -----
-    h += `<div class="cardx" id="plCard"><div class="row" style="align-items:flex-start"><div><h3>Personal links</h3><div class="sub">Send a lead their own link. When they watch, you see their name below, their lead on your board shows how far they got, and you get an email.</div></div><button type="button" class="btn sm primary" id="plNew" style="flex:none">+ Make a personal link</button></div>
+    h += `<div class="cardx" id="plCard"><div class="row" style="align-items:flex-start"><div><h3>Personal links</h3><div class="sub">Send a lead their own link. When they ${CASE ? 'read it' : 'watch'}, you see their name below, their lead on your board shows how far they got, and you get an email.</div></div><button type="button" class="btn sm primary" id="plNew" style="flex:none">+ Make a personal link</button></div>
       <div id="plForm" class="hidden" style="margin-bottom:12px"></div>
-      ${invites.length ? invites.map((x) => { const vw = viewers.find((y) => y.token === x.id); return `<div class="pl"><span class="av">${esc(String(x.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(x.name || 'Lead')}</b> <small>${vw ? `watched ${reachedPct(vw.reached)}% · ${ago(vw.lastAt)}` : 'hasn’t opened it yet'}</small></div><button type="button" class="btn sm" data-plcopy="${esc(x.id)}">Copy link</button></div>`; }).join('') : '<div class="hint">No personal links yet.</div>'}</div>`;
+      ${invites.length ? invites.map((x) => { const vw = viewers.find((y) => y.token === x.id); return `<div class="pl"><span class="av">${esc(String(x.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(x.name || 'Lead')}</b> <small>${vw ? `${CASE ? 'read' : 'watched'} ${reachedPct(vw.reached)}% · ${ago(vw.lastAt)}` : 'hasn’t opened it yet'}</small></div><button type="button" class="btn sm" data-plcopy="${esc(x.id)}">Copy link</button></div>`; }).join('') : '<div class="hint">No personal links yet.</div>'}</div>`;
     // ----- who watched -----
     const known = viewers.filter((x) => x.name);
-    h += `<div class="cardx"><div class="row" style="align-items:flex-start"><div><h3>Who watched</h3><div class="sub">The latest ${viewers.length} visitors. Darker parts were watched more than once.</div></div><div class="seg" id="vwSeg" style="flex:none"><button type="button" data-vw="all" class="${vwFilter === 'all' ? 'on' : ''}">Everyone</button><button type="button" data-vw="known" class="${vwFilter === 'known' ? 'on' : ''}">People I know (${known.length})</button></div></div>
+    h += `<div class="cardx"><div class="row" style="align-items:flex-start"><div><h3>Who ${CASE ? 'read it' : 'watched'}</h3><div class="sub">The latest ${viewers.length} visitors. Darker parts were ${CASE ? 'read' : 'watched'} more than once.</div></div><div class="seg" id="vwSeg" style="flex:none"><button type="button" data-vw="all" class="${vwFilter === 'all' ? 'on' : ''}">Everyone</button><button type="button" data-vw="known" class="${vwFilter === 'known' ? 'on' : ''}">People I know (${known.length})</button></div></div>
       <div class="vws">${(vwFilter === 'known' ? known : viewers).slice(0, 60).map(viewerRow).join('') || '<div class="hint">Nobody yet.</div>'}</div></div>`;
     if (p.page.cta.action === 'form' || subs.length) {
       h += `<div class="cardx subs"><h3>Applications</h3><div class="sub">${subs.length ? 'The newest first.' + (p.page.form.boardId ? ' Each one is also a lead on your board.' : '') : 'No applications yet.'}</div>${subs.slice(0, 30).map((s) => {
@@ -722,11 +777,11 @@
   function ago(t) { const m = ms(t); if (!m) return ''; const s = (Date.now() - m) / 1000; return s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago'; }
   function viewerRow(x) {
     const p0 = reachedPct(x.reached), heat = x.heat || {}, again = Object.values(heat).some((n) => n > 1);
-    const cells = Array.from({length: 20}, (_, i) => { const n = n0(heat['b' + i]), r = x.reached && x.reached['b' + i]; const o = n ? Math.min(1, 0.35 + 0.3 * (n - 1)) : r ? 0.28 : 0; return `<i style="${o ? `background:rgba(55,48,179,${o.toFixed(2)})` : ''}" title="${i * 5}–${i * 5 + 5}%${n > 1 ? ': watched ' + n + ' times' : ''}"></i>`; }).join('');
+    const cells = Array.from({length: 20}, (_, i) => { const n = n0(heat['b' + i]), r = x.reached && x.reached['b' + i]; const o = n ? Math.min(1, 0.35 + 0.3 * (n - 1)) : r ? 0.28 : 0; return `<i style="${o ? `background:rgba(55,48,179,${o.toFixed(2)})` : ''}" title="${i * 5}–${i * 5 + 5}%${n > 1 ? (CASE ? ': read ' : ': watched ') + n + ' times' : ''}"></i>`; }).join('');
     const who = x.name ? esc(x.name) : 'Visitor', ini = x.name ? esc(x.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()) : '?';
     const meta = [SRC[x.src] || (x.src ? x.src.replace(/_/g, '.') : ''), {mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer'}[x.dev] || '', (x.tz || '').replace(/_/g, ' ')].filter(Boolean).join(' · ');
-    return `<div class="vw"><span class="av${x.name ? '' : ' anon'}">${ini}</span><div class="vw-m"><div><b>${who}</b>${x.applied ? '<span class="tg ok">Applied</span>' : ''}${x.booked ? '<span class="tg ok">Booked a call</span>' : ''}${n0(x.cta) ? '<span class="tg">Clicked the button</span>' : ''}${again ? '<span class="tg">Watched parts again</span>' : ''}</div>
-      <small>${esc(meta)}${n0(x.visits) > 1 ? ' · ' + n0(x.visits) + ' visits' : ''} · ${ago(x.lastAt)}</small></div><div class="vw-h"><div class="heat">${cells}</div><small>${x.played ? 'Watched ' + p0 + '%' : 'Didn’t press play'}</small></div></div>`;
+    return `<div class="vw"><span class="av${x.name ? '' : ' anon'}">${ini}</span><div class="vw-m"><div><b>${who}</b>${x.applied ? '<span class="tg ok">Applied</span>' : ''}${x.booked ? '<span class="tg ok">Booked a call</span>' : ''}${n0(x.cta) ? '<span class="tg">Clicked the button</span>' : ''}${again ? `<span class="tg">${CASE ? 'Read parts again' : 'Watched parts again'}</span>` : ''}</div>
+      <small>${esc(meta)}${n0(x.visits) > 1 ? ' · ' + n0(x.visits) + ' visits' : ''} · ${ago(x.lastAt)}</small></div><div class="vw-h"><div class="heat">${cells}</div><small>${CASE ? (p0 ? 'Read ' + p0 + '%' : 'Only opened it') : x.played ? 'Watched ' + p0 + '%' : 'Didn’t press play'}</small></div></div>`;
   }
   // personal links: pick a lead, get their link
   async function plOpen() {
