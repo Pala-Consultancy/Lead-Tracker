@@ -963,6 +963,45 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   const median = (a)=> { if(!a.length) return null; const s = a.slice().sort((x, y)=> x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const sorted = (c)=> (c.messages || []).slice().sort((a, b)=> String(a.at).localeCompare(String(b.at)));
   const startOf = (c)=> { const m = sorted(c)[0]; return m ? new Date(m.at) : new Date(c.created || Date.now()); };
+  const ymd = (d)=> { const x = new Date(d); return isNaN(x) ? '' : x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  // a lead from the DM log is dated by your first message with that person (so the board sorts it into the right month)
+  let datesFixing = false;
+  async function fixDmLeadDates(){
+    const KEY = 'ptDmLeadDates2:' + me;
+    try { if(datesFixing || localStorage.getItem(KEY)) return; } catch(e){ return; }
+    const linked = convs.filter((c)=> c.prospect && c.prospect.lead && c.prospect.lead.boardId && c.prospect.lead.leadId && (c.messages || []).length);
+    if(!linked.length) return;
+    datesFixing = true;
+    try {
+      const byBoard = {}; linked.forEach((c)=> (byBoard[c.prospect.lead.boardId] = byBoard[c.prospect.lead.boardId] || []).push(c));
+      for(const bId of Object.keys(byBoard)){
+        const col = db.collection('workspaces').doc(wsId).collection('boards').doc(bId).collection('leads');
+        const snap = await col.where('notes', '==', 'Added from your LinkedIn DM log.').get().catch(()=> null); if(!snap) continue;
+        const mine = new Map(snap.docs.map((d)=> [d.id, d.data()]));
+        const list = byBoard[bId].filter((c)=> mine.has(c.prospect.lead.leadId));
+        for(let i = 0; i < list.length; i += 400){
+          const batch = db.batch(); let n = 0;
+          list.slice(i, i + 400).forEach((c)=>{ const L = mine.get(c.prospect.lead.leadId), d = leadDatesOf(c), upd = {};
+            if(d.dateAdded && d.dateAdded !== L.dateAdded) upd.dateAdded = d.dateAdded;
+            if(d.contactedAt && !L.contactedAt) upd.contactedAt = d.contactedAt;
+            if(d.repliedAt && !L.repliedAt) upd.repliedAt = d.repliedAt;
+            if(d.callDate && !L.callDate) upd.callDate = d.callDate;
+            if(Object.keys(upd).length){ batch.update(col.doc(c.prospect.lead.leadId), upd); n++; } });
+          if(n) await batch.commit();
+        }
+      }
+      try { localStorage.setItem(KEY, '1'); } catch(e){ /* fine */ }
+    } catch(e){ console.warn('lead dates', e); }
+    datesFixing = false;
+  }
+  function leadDatesOf(c){
+    const ms = sorted(c), first = ms[0], firstMe = ms.find((m)=> m.from === 'me'), reply = firstMe ? ms.find((m)=> m.from === 'them' && String(m.at) > String(firstMe.at)) : ms.find((m)=> m.from === 'them');
+    const out = {dateAdded: ymd(first ? first.at : (c.created || Date.now()))};
+    if(firstMe) out.contactedAt = new Date(firstMe.at).toISOString();
+    if(reply) out.repliedAt = new Date(reply.at).toISOString();
+    if(c.booked && c.booked.at) out.callDate = ymd(c.booked.at);
+    return out;
+  }
   // new people: one per person (two conversations with the same person count once), dated by the first message with them
   const personKey = (c)=> { const p = c.prospect || {}; const u = String(p.linkedinUrl || '').toLowerCase().replace(/[?#].*$/, '').replace(/\/+$/, ''); return u || (p.name ? 'n:' + norm(p.name) : 'id:' + c.id); };
   function firstContacts(list){
@@ -1174,7 +1213,7 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
           const st = dmStage(c), hl = String(P.headline || ''), mm = /^(.*?)(?:\s+(?:at|@|bij|chez|bei)\s+|,\s+)(.+)$/i.exec(hl.split('|')[0].trim()), today = new Date().toISOString().slice(0, 10);
           const ref = bRef.collection('leads').doc();
           batch.set(ref, {name: P.name, email: '', phone: '', company: mm ? mm[2].trim().slice(0, 120) : '', jobTitle: (mm ? mm[1] : hl.split('|')[0]).trim().slice(0, 120), linkedinUrl: P.linkedinUrl || '',
-            source: 'LinkedIn', status: st.status, temperature: temp, dateAdded: today, callDate: null, notes: 'Added from your LinkedIn DM log.',
+            source: 'LinkedIn', status: st.status, temperature: temp, dateAdded: today, callDate: null, notes: 'Added from your LinkedIn DM log.', ...leadDatesOf(c),
             requestSent: true, requestAccepted: true, contacted: st.contacted, replied: st.replied, showedUp: false, noShow: !!c.noShow,
             revenue: c.closed && +c.closed.value > 0 ? +c.closed.value : null, buyingSignals: [], customOutreach: [], customBuyingSignals: [],
             createdByUid: me, createdAt: FV.serverTimestamp()});
@@ -1726,7 +1765,7 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
       convs = s.docs.map((d)=> Object.assign({id: d.id}, d.data(), {prospect: Object.assign({name: 'Prospect'}, d.data().prospect || {})}));
       if(openId && !convs.some((c)=> c.id === openId)) openId = null;
       const editing = document.querySelector('.msg textarea, #fuMenu, #stMenu'); renderList(); if(!editing) renderThread(true);
-      showApp(); writeCache();
+      showApp(); writeCache(); fixDmLeadDates();
     }, (e)=>{ console.error(e); toast('Couldn’t load your conversations.', true); showApp(); });
   }
   firebase.auth().onAuthStateChanged(async (u)=>{
