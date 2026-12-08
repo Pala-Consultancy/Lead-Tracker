@@ -588,6 +588,31 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   .co-foot{margin:16px 0 0;font-size:12px;color:#8A8E99;}
   @media (max-width:1000px){ .co-two,.co-rw-g{grid-template-columns:1fr;} .co-ib{grid-template-columns:1fr;} .co-ib q,.co-ib p{grid-column:auto;grid-row:auto;} .co-empty-g{grid-template-columns:1fr 1fr;} .co-hero{flex-direction:column;align-items:flex-start;} }
   @media (max-width:900px){ .dm-coach{margin:0 16px 30px;} }
+
+  /* AI coach: progress */
+  .co-prog{margin-top:14px;padding:24px 26px 20px;border:1px solid #E8E6E1;border-radius:16px;background:#fff;}
+  html[data-theme="dark"] .co-prog{background:var(--panel);border-color:var(--border);}
+  .co-prog-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;}
+  .co-prog-h b{display:block;font:600 16px Inter,sans-serif;letter-spacing:-.01em;}
+  .co-prog-h span{font-size:13px;color:var(--slate);font-variant-numeric:tabular-nums;}
+  .co-prog-h em{font:700 30px/1 'Inter Tight','Inter',sans-serif;font-style:normal;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#3730B3;}
+  html[data-theme="dark"] .co-prog-h em{color:#C9C6FF;}
+  .co-track{position:relative;height:8px;margin:16px 0 18px;border-radius:99px;background:#EFEEEA;overflow:hidden;}
+  html[data-theme="dark"] .co-track{background:var(--panel-alt);}
+  .co-track i{position:absolute;inset:0;transform-origin:left center;transform:scaleX(0);border-radius:99px;background:#3730B3;transition:transform .45s cubic-bezier(.2,.7,.2,1);overflow:hidden;}
+  .co-track i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-100%);animation:coSheen 1.8s ease-in-out infinite;}
+  @keyframes coSheen{to{transform:translateX(100%);}}
+  #coSteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none;}
+  #coSteps li{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.35;color:#A3A6B1;transition:color .3s;}
+  #coSteps li span{flex-shrink:0;width:14px;height:14px;margin-top:1px;border-radius:50%;border:1.5px solid #D5D3CD;transition:all .3s;}
+  #coSteps li.on{color:#0C0E13;font-weight:600;} html[data-theme="dark"] #coSteps li.on{color:var(--ink);}
+  #coSteps li.on span{border-color:#3730B3;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 8px #3730B3;}
+  #coSteps li.done{color:#646978;}
+  #coSteps li.done span{border-color:#3730B3;background:#3730B3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/9px no-repeat;}
+  .co-prog-f{margin:16px 0 0;padding-top:14px;border-top:1px solid #EEEDE9;font-size:12.5px;color:#8A8E99;}
+  html[data-theme="dark"] .co-prog-f{border-color:var(--border);}
+  @media (max-width:900px){ #coSteps{grid-template-columns:1fr;} }
+  @media (prefers-reduced-motion:reduce){ .co-track i::after{animation:none;} }
 </style>
 </head>
 <body>
@@ -1086,7 +1111,19 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
 
   // ---------- the AI coach: reads your conversations and tells you what works ----------
   // Prospects' names never leave the browser: they become "Prospect 1, 2…" and {name} in the text.
-  let coach = null, coachBusy = false, coachAsked = false;
+  let coach = null, coachBusy = false, coachAsked = false, coachStart = 0, coachN = 0, coachTick = 0;
+  // the progress bar: the AI doesn't report how far it is, so the bar follows the usual time (fast at first,
+  // slower near the end, never past 96% until the review is really there), with the step it's most likely on
+  const CO_STEPS = ['Hiding prospects’ names', 'Reading your conversations', 'Comparing your ice breakers', 'Finding what works and what doesn’t', 'Writing your review'];
+  const coPct = ()=> { const t = (Date.now() - coachStart) / 1000; return Math.min(96, 96 * (1 - Math.exp(-t / 32))); };
+  function coPaint(){
+    const f = $('coFill'); if(!f){ clearInterval(coachTick); coachTick = 0; return; }
+    const p = coachBusy ? coPct() : 100, step = p >= 100 ? CO_STEPS.length : Math.min(CO_STEPS.length - 1, Math.floor(p < 6 ? 0 : p < 30 ? 1 : p < 55 ? 2 : p < 78 ? 3 : 4));
+    f.style.transform = `scaleX(${p / 100})`; $('coPct').textContent = Math.floor(p) + '%';
+    const sec = Math.round((Date.now() - coachStart) / 1000); $('coTime').textContent = sec < 60 ? sec + ' s' : Math.floor(sec / 60) + ' min ' + String(sec % 60).padStart(2, '0') + ' s';
+    document.querySelectorAll('#coSteps li').forEach((li, i)=>{ li.className = i < step ? 'done' : i === step ? 'on' : ''; });
+    $('coNow').textContent = p >= 100 ? 'Done' : CO_STEPS[step] + '…';
+  }
   const coachKey = ()=> 'ptDmCoach:' + ((firebase.auth().currentUser || {}).uid || '');
   try { coach = JSON.parse(localStorage.getItem(coachKey()) || 'null'); } catch(e){ coach = null; }
   const reEsc = (x)=> x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -1119,11 +1156,14 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   async function runCoach(){
     if(coachBusy) return; const input = coachInput();
     if(input.conversations.length < 3){ toast('Log at least 3 conversations first, so the AI has something to learn from.', true); return; }
-    coachBusy = true; renderCoach(input.conversations.length);
+    coachBusy = true; coachStart = Date.now(); coachN = input.conversations.length; renderCoach();
+    let ok = false;
     try { const r = await firebase.functions().httpsCallable('dmCoach', {timeout: 300000})(input);
-      coach = r.data.review; try { localStorage.setItem(coachKey(), JSON.stringify(coach)); } catch(e){ /* fine */ } }
+      coach = r.data.review; ok = true; try { localStorage.setItem(coachKey(), JSON.stringify(coach)); } catch(e){ /* fine */ } }
     catch(e){ toast(e.message || 'The review couldn’t be written. Please try again.', true); }
-    finally { coachBusy = false; renderCoach(); }
+    coachBusy = false;
+    if(ok && $('coFill')){ coPaint(); await new Promise((r)=> setTimeout(r, 650)); }   // the bar fills up, then the review appears
+    clearInterval(coachTick); coachTick = 0; renderCoach();
   }
   function renderCoach(loadingN){
     const box = $('dmCoach'); if(!box) return;
@@ -1131,8 +1171,13 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
     const head = `<div class="co-hero"><div class="co-hero-t"><span class="co-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>AI coach</span>
         <h2>What your conversations are telling you</h2>
         <p>The AI reads ${!use ? 'your conversations' : use < n ? `your ${use} most recent conversations` : use === 1 ? 'your conversation' : `all ${use} of your conversations`}: what you wrote, what they answered and how each one ended. It shows what works, what to fix and which ice breakers get replies. Prospects’ names are hidden before anything is sent.</p></div>
-        <button type="button" class="btn primary co-run" id="coRun" ${coachBusy ? 'disabled' : ''}>${coach ? 'Analyse again' : 'Analyse my conversations'}</button></div>`;
-    if(loadingN || coachBusy){ box.innerHTML = head + `<div class="co-load"><i></i><div><b>Reading ${loadingN || use} conversations…</b><span>This takes about a minute. You can keep working in Conversations meanwhile.</span></div></div>`; bindCoach(); return; }
+        <button type="button" class="btn primary co-run" id="coRun" ${coachBusy ? 'disabled' : ''}>${coachBusy ? 'Analysing…' : coach ? 'Analyse again' : 'Analyse my conversations'}</button></div>`;
+    if(coachBusy){ box.innerHTML = head + `<div class="co-prog" role="progressbar" aria-label="Analysing your conversations">
+        <div class="co-prog-h"><div><b id="coNow">${CO_STEPS[0]}…</b><span>Reading ${coachN} conversation${coachN === 1 ? '' : 's'} · <span id="coTime">0 s</span> · usually 1 to 2 minutes</span></div><em id="coPct">0%</em></div>
+        <div class="co-track"><i id="coFill"></i></div>
+        <ol id="coSteps">${CO_STEPS.map((t)=> `<li><span></span>${t}</li>`).join('')}</ol>
+        <p class="co-prog-f">You can keep working in Conversations meanwhile: the review shows up here when it’s ready.</p></div>`;
+      bindCoach(); coPaint(); if(!coachTick) coachTick = setInterval(coPaint, 250); return; }
     if(!coach){ box.innerHTML = head + `<div class="co-empty"><div class="co-empty-g">${['What went well', 'What to improve', 'Ice breakers that get replies', 'Follow-ups and asking for the call', 'A rewrite of one of your messages', '3 next steps for this week'].map((t, i)=> `<span><em>${i + 1}</em>${t}</span>`).join('')}</div>${n < 3 ? '<p>Log at least 3 conversations first.</p>' : ''}</div>`; bindCoach(); return; }
     const c = coach, when = new Date(c.at).toLocaleDateString([], {day: 'numeric', month: 'long', year: 'numeric'});
     const V = {'works': ['good', 'Works'], 'mixed': ['mid', 'Mixed'], "doesn't work": ['bad', 'Doesn’t work'], 'too few to tell': ['few', 'Too few to tell']};
