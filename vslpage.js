@@ -236,7 +236,24 @@
     '.vsl.v-phone .c-part{grid-template-columns:1fr;gap:10px;padding:24px 0;} .vsl.v-phone .c-client{justify-content:flex-start;gap:12px 22px;}',
     '.vsl .c-stat:hover .v-delit,.vsl .c-part:hover .v-delit{opacity:1;pointer-events:auto;}',
     '.vsl .c-quote figcaption b,.vsl .c-quote figcaption small,.vsl .c-fact b{display:block;}',
-    '.vsl .c-logo .v-photo-empty{width:96px;height:44px;border-radius:10px;}'
+    '.vsl .c-logo .v-photo-empty{width:96px;height:44px;border-radius:10px;}',
+    // lead magnet: the guide's cover next to the headline, the sign-up card, the download screen
+    '.vsl .m-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:center;text-align:left;max-width:1100px;padding-top:56px;padding-bottom:36px;}',
+    '.vsl .m-hero h1{margin-left:0;font-size:clamp(32px,3.6vw,52px);} .vsl .m-hero .v-sub{margin-left:0;}',
+    '.vsl .m-hero.m-center{grid-template-columns:1fr;text-align:center;gap:34px;max-width:860px;} .vsl .m-hero.m-center h1,.vsl .m-hero.m-center .v-sub{margin-left:auto;} .vsl .m-hero.m-center .m-cover-w{max-width:300px;margin:0 auto;}',
+    '.vsl .m-cover-w{display:flex;justify-content:center;} .vsl .m-cover-w .v-pick{display:block;width:100%;max-width:340px;}',
+    '.vsl .m-cover{display:block;width:100%;max-width:340px;aspect-ratio:3/4;border-radius:10px 16px 16px 10px;box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 40px 70px -30px rgba(12,14,19,.45),0 12px 24px -12px rgba(12,14,19,.25);overflow:hidden;position:relative;}',
+    '.vsl .m-cover img{width:100%;height:100%;object-fit:cover;display:block;}',
+    '.vsl .m-gen{display:flex;flex-direction:column;justify-content:space-between;padding:30px 28px;background:var(--acc);color:var(--acc-ink);text-align:left;}',
+    '.vsl .m-gen::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:rgba(0,0,0,.14);}',
+    '.vsl .m-gen small{font:600 11px Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.75;}',
+    '.vsl .m-gen b{display:block;font:700 clamp(22px,2.4vw,28px)/1.12 var(--hf,"Inter Tight"),Inter,sans-serif;letter-spacing:-.03em;margin-top:14px;}',
+    '.vsl .m-gen span{font:500 13px Inter,sans-serif;opacity:.8;}',
+    '.vsl .m-form{max-width:520px;} .vsl .m-form h2{font-size:clamp(22px,2.4vw,28px);} .vsl .m-form .v-btn{width:100%;justify-content:center;}',
+    '.vsl .m-dl{margin-top:22px;} .vsl .m-dl .v-btn{display:inline-flex;}',
+    '.vsl .m-trust{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--mut);}',
+    '@media (max-width:820px){.vsl .m-hero{grid-template-columns:1fr;text-align:center;gap:30px;padding-top:32px;} .vsl .m-hero h1,.vsl .m-hero .v-sub{margin-left:auto;} .vsl .m-cover-w .v-pick,.vsl .m-cover{max-width:200px;margin:0 auto;}}',
+    '.vsl.v-phone .m-hero{grid-template-columns:1fr;text-align:center;gap:26px;padding-top:30px;} .vsl.v-phone .m-hero h1{font-size:30px;margin-left:auto;} .vsl.v-phone .m-hero .v-sub{margin-left:auto;} .vsl.v-phone .m-cover-w .v-pick,.vsl.v-phone .m-cover{max-width:190px;margin:0 auto;}'
   ].join('\n');
   function css() { if (document.getElementById('vslCss')) return; var s = document.createElement('style'); s.id = 'vslCss'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -259,7 +276,25 @@
     d.hidden = {form: true};   // the button already closes the page: the application form shows once you choose it under Button
     return d;
   }
-  function defaults(kind) { return kind === 'case' ? caseDefaults() : vslDefaults(); }
+  // a lead magnet: a free guide in exchange for a name and email (they go onto a lead board and into follow-up emails)
+  var MAG_ORDER = ['hero', 'form', 'bullets', 'host', 'proof', 'faq', 'cta'];
+  function magDefaults() {
+    var d = vslDefaults();
+    d.kind = 'magnet';
+    d.hero = {layout: 'split', eyebrow: 'Free guide', headline: '', headlineB: '', sub: ''};
+    d.magnet = {guide: '', cover: '', file: '', thanksTitle: 'Check your inbox', thanksText: 'We just sent the guide to your email. You can also download it right now.', sender: '',
+      emailSubject: 'Your free guide: {guide}', emailBody: 'Hi {first_name},\n\nThanks for asking for {guide}. You can download it with the button below.\n\nEnjoy the read, and just reply to this email if you have a question.',
+      followups: [{wait: 2, subject: 'Did you get a chance to read it?', body: 'Hi {first_name},\n\nDid you get a chance to look at {guide}? I’m curious what stood out to you.\n\nJust reply to this email, I read every answer.'}]};
+    d.bullets = {on: true, title: 'What’s inside', items: ['', '', '']};
+    d.proof.title = 'What readers say';
+    d.faq = {on: false, title: 'Questions', items: []};
+    d.host.on = false;
+    d.cta = {text: 'Get the free guide', note: '', action: 'form', url: '', newTab: false, delay: 0, hideBelow: false, sticky: false};
+    d.form = {title: 'Get the free guide', sub: 'Enter your name and email and it lands in your inbox in a minute.', phone: false, company: false, questions: [], button: 'Send me the guide', after: 'message', bookingUrl: '', thanks: '', boardId: ''};
+    d.order = MAG_ORDER.slice();
+    return d;
+  }
+  function defaults(kind) { return kind === 'case' ? caseDefaults() : kind === 'magnet' ? magDefaults() : vslDefaults(); }
   function vslDefaults() {
     return {
       style: {accent: '#3730B3', theme: 'light', logo: '', brand: '', font: 'tight'},
@@ -335,7 +370,7 @@
   // ---------- render ----------
   // The page is a list of blocks in an order you choose. The fixed ones, and the ones you add (text, image, button, space).
   var BUILT = ['hero', 'video', 'cta', 'bullets', 'proof', 'host', 'faq', 'form'];
-  var builtOf = function (P) { return P.kind === 'case' ? CASE_ORDER : BUILT; };
+  var builtOf = function (P) { return P.kind === 'case' ? CASE_ORDER : P.kind === 'magnet' ? MAG_ORDER : BUILT; };
   var LABEL = {client: 'The client', stats: 'Results', story: 'The story', quote: 'Client quote', hero: 'Headline', video: 'Video', cta: 'Button', bullets: 'What they’ll learn', proof: 'Client stories', host: 'About you', faq: 'Questions', form: 'Application form', text: 'Text', image: 'Image', button: 'Button', spacer: 'Space'};
   var TOGGLED = {bullets: 1, proof: 1, host: 1, faq: 1, client: 1, stats: 1, story: 1, quote: 1};
   var FONTS = {tight: ['"Inter Tight"', ''], serif: ['"DM Serif Display"', 'DM+Serif+Display'], playfair: ['"Playfair Display"', 'Playfair+Display:wght@600;700'], grotesk: ['"Space Grotesk"', 'Space+Grotesk:wght@600;700']};
@@ -347,7 +382,7 @@
     Object.keys(P.blocks).forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); });
     return o;
   }
-  function labelOf(P, k) { return P.blocks[k] ? LABEL[P.blocks[k].type] || 'Block' : k === 'form' && P.cta.action !== 'form' ? 'Closing button' : k === 'video' && P.kind === 'case' ? 'Client video' : LABEL[k] || k; }
+  function labelOf(P, k) { return P.blocks[k] ? LABEL[P.blocks[k].type] || 'Block' : k === 'form' && P.cta.action !== 'form' ? 'Closing button' : k === 'video' && P.kind === 'case' ? 'Client video' : P.kind === 'magnet' && k === 'form' ? 'Sign-up form' : P.kind === 'magnet' && k === 'bullets' ? 'What’s inside' : P.kind === 'magnet' && k === 'cta' ? 'Closing button' : LABEL[k] || k; }
   var TI = {   // the small toolbar icons in the editor's preview
     drag: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
     up: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
@@ -367,7 +402,8 @@
     var on = function (tgt, type, fn, o) { tgt.addEventListener(type, fn, o); offs.push(function () { tgt.removeEventListener(type, fn, o); }); };
     root.__vslKill = function () { timers.forEach(clearInterval); offs.forEach(function (f) { f(); }); timers = []; offs = []; document.querySelectorAll('.vsl-modal').forEach(function (m) { m.remove(); }); };
     var P = merge(page), acc = hex(P.style.accent, '#3730B3'), dark = P.style.theme === 'dark';
-    var ED = !!(opts.preview && opts.editable), CASE = P.kind === 'case';
+    var ED = !!(opts.preview && opts.editable), CASE = P.kind === 'case', MAG = P.kind === 'magnet';
+    if (MAG) P.cta.action = 'form';
     var variant = opts.variant === 'b' && P.ab.on && P.hero.headlineB ? 'b' : 'a';
     var hPath = variant === 'b' ? 'hero.headlineB' : 'hero.headline', headline = get(P, hPath);
     var ev = function (type, data) { if (!opts.preview && opts.onEvent) try { opts.onEvent(type, data || {}); } catch (e) {} };
@@ -408,12 +444,20 @@
     var split = P.hero.layout === 'split';
     var BLK = {
       hero: function () {
+        if (MAG) {
+          var M = P.magnet, cov = img(M.cover);
+          var gen = '<span class="m-cover m-gen"><span><small>' + esc(P.hero.eyebrow || 'Free guide') + '</small><b>' + esc(M.guide || P.hero.headline || 'Your guide') + '</b></span><span>' + esc(P.style.brand || '') + '</span></span>';
+          var cover = cov ? '<span class="m-cover"><img src="' + esc(cov) + '" alt="' + esc(M.guide || '') + '"></span>' : gen;
+          var mt = (P.hero.eyebrow || ED ? T('hero.eyebrow', 'span', 'v-eb', 'Small line above the headline') : '') + T(hPath, 'h1', '', 'The result your guide helps people get', true) + T('hero.sub', 'p', 'v-sub', 'Who it’s for, and what they’ll be able to do after reading it', true);
+          return '<header class="v-wrap m-hero' + (P.hero.layout === 'center' ? ' m-center' : '') + '"><div>' + mt + '</div><div class="m-cover-w">' + (ED ? pick('magnet.cover', '', cover) : cover) + '</div></header>';
+        }
         var txt = (P.hero.eyebrow || ED ? T('hero.eyebrow', 'span', 'v-eb', 'Small line above the headline') : '') + T(hPath, 'h1', '', CASE ? 'How [client] got [result] in [time]' : 'Your headline', true) + T('hero.sub', 'p', 'v-sub', CASE ? 'One line on who they are and what changed' : 'A line under the headline', true);
         if (split) return '<header class="v-wrap v-hero v-split"><div class="v-split-t">' + txt + '</div><div class="v-split-v">' + playerHTML() + '</div></header>';
         return '<header class="v-wrap v-hero' + (P.hero.layout === 'left' ? ' v-left' : '') + '">' + txt + '</header>';
       },
       video: function () { if (CASE && !v && !ED) return ''; return split ? (ED ? '<div class="v-wrap v-ghost">The video is next to the headline. Change this under Layout.</div>' : '') : '<div class="v-wrap"><div class="v-vw v-vw-' + (P.video.size || 'large') + '">' + playerHTML() + '</div></div>'; },
       cta: function () {
+        if (MAG) return '<div class="v-wrap v-cta">' + btnHTML() + (P.cta.note || ED ? T('cta.note', 'div', 'v-note', 'A small line under the button (optional)') : '') + '</div>';
         return '<div class="v-wrap v-cta" data-ctablock>' + btnHTML() + (P.cta.note || ED ? T('cta.note', 'div', 'v-note', 'A small line under the button') : '') +
           (opts.preview && delay > 0 ? '<div><span class="v-later">Visitors see this button at ' + fmtTime(delay) + ' in the video</span></div>' : '') + '</div>';
       },
@@ -480,7 +524,7 @@
       form: function () {
         if (P.cta.action !== 'form') return '<div class="v-wrap v-cta" data-ctablock2>' + btnHTML() + '</div>';
         var F = P.form, qs = (F.questions || []).filter(function (q) { return q && q.label; }).slice(0, 6);
-        return '<section class="v-wrap v-sec" id="apply"><form class="v-form" data-form novalidate>' + T('form.title', 'h2', '', 'Title') + (F.sub || ED ? T('form.sub', 'p', 'fs', 'A line under the title') : '') +
+        return '<section class="v-wrap v-sec" id="apply"><form class="v-form' + (MAG ? ' m-form' : '') + '" data-form novalidate>' + T('form.title', 'h2', '', 'Title') + (F.sub || ED ? T('form.sub', 'p', 'fs', 'A line under the title') : '') +
           '<div class="v-f"><label for="vf-name">Your name</label><input id="vf-name" name="name" autocomplete="name" required maxlength="120"></div>' +
           '<div class="v-f"><label for="vf-email">Your email</label><input id="vf-email" name="email" type="email" autocomplete="email" required maxlength="200"></div>' +
           (F.phone ? '<div class="v-f"><label for="vf-phone">Your phone number</label><input id="vf-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></div>' : '') +
@@ -492,7 +536,7 @@
           }).join('') +
           '<input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
           '<button class="v-btn" type="submit">' + (ED ? '<span data-ed="form.button" data-ph="Button text" contenteditable="plaintext-only">' + esc(F.button || '') + '</span>' : esc(F.button || 'Send')) + ICON.arrow + '</button><div class="v-err" data-err hidden></div>' +
-          '<div class="v-priv">Your details are only used to prepare your call.' + (safeUrl(P.footer.privacy) ? ' <a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a>' : '') + '</div></form></section>';
+          '<div class="v-priv">' + (MAG ? 'The guide goes straight to your inbox. No spam.' : 'Your details are only used to prepare your call.') + (safeUrl(P.footer.privacy) ? ' <a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a>' : '') + '</div></form></section>';
       }
     };
     function custom(k) {
@@ -588,7 +632,7 @@
       (P.form.questions || []).filter(function (q) { return q && q.label; }).slice(0, 6).forEach(function (q, i) { data.answers.push({q: q.label, a: String(fd.get('q' + i) || '').trim()}); });
       if (!data.name) { err.textContent = 'Please fill in your name.'; err.hidden = false; return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) { err.textContent = 'Please fill in a valid email address.'; err.hidden = false; return; }
-      if (opts.preview) { err.textContent = 'This is the preview: on your live page, this sends the application.'; err.hidden = false; return; }
+      if (opts.preview) { err.textContent = MAG ? 'This is the preview: on your live page, this sends them the guide.' : 'This is the preview: on your live page, this sends the application.'; err.hidden = false; return; }
       var btn = form.querySelector('button[type=submit]'), lab = btn.innerHTML; btn.disabled = true; btn.textContent = 'Sending…';
       Promise.resolve(opts.onSubmit ? opts.onSubmit(data) : null).then(function () {
         var book = safeUrl(P.form.bookingUrl);
@@ -597,6 +641,11 @@
           var u = new URL(book); u.searchParams.set('name', data.name); u.searchParams.set('email', data.email); if (first) u.searchParams.set('first_name', first);
           form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>Thanks, ' + esc(first) + '!</h2><p>Now pick a time for your call.</p></div>';
           if (/calendly\.com/.test(book)) calendar(u.href); else location.href = u.href;
+        } else if (MAG) {
+          var fileU = safeUrl(P.magnet.file);
+          form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>' + esc(P.magnet.thanksTitle || 'Check your inbox') + '</h2><p>' + esc(P.magnet.thanksText || '') + '</p>' +
+            (fileU ? '<div class="m-dl"><a class="v-btn" href="' + esc(fileU) + '" target="_blank" rel="noopener" data-dl>Download the guide' + ICON.arrow + '</a></div>' : '') + '</div>';
+          var dl = form.querySelector('[data-dl]'); if (dl) dl.addEventListener('click', function () { ev('cta'); });
         } else form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>Application received</h2><p>' + esc(P.form.thanks || 'Thanks! We’ll be in touch soon.') + '</p></div>';
       }).catch(function () { btn.disabled = false; btn.innerHTML = lab; err.textContent = 'Couldn’t send it. Please check your connection and try again.'; err.hidden = false; });
     });
