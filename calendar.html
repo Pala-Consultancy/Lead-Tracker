@@ -1899,6 +1899,12 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
     holCountries = list; holSaved = true; render();
     db.doc(`workspaces/${wsId}/members/${myUid}`).update({holidayCountries: list}).catch(()=>{});
   }
+  // Google links (Meet, Google Calendar) open in the Google account that is connected to PalaTrack, not in whichever
+  // account happens to be first in the browser (often a personal Gmail).
+  function asGoogleUser(url){
+    const em = gcalConn && gcalConn.email; if(!url || !em) return url;
+    try { const u = new URL(url); if(!/(^|\.)google\.com$/.test(u.hostname)) return url; u.searchParams.set('authuser', em); return u.toString(); } catch(e){ return url; }
+  }
   let gcalConn = null, gcalShow = localStorage.getItem('ptGcalShow') !== '0', gEvents = {}, gLoading = {}, gStale = {}, gcanEdit = false;
   // Asks once for permission to edit Google events (needed to change the time of, say, a call that ran longer)
   // An in-app question (instead of the browser's own pop-up): resolves true or false
@@ -1974,7 +1980,7 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
       const end = g.end && g.end.length > 10 ? g.end.slice(11, 16) : null;
       out.push({type: 'google', id: 'g' + k, gid: g.id || null, gk: k, date: g.date, time: g.allDay ? null : g.time, end: g.allDay ? null : (end && end > g.time ? end : fromMins(toMins(g.time) + 60)), allDay: !!g.allDay || !g.time, title: g.title,
         resizable: !!g.id && !g.allDay && !!g.time && g.mine !== false,
-        color: GOOGLE_COLOR[g.colorId] || TYPES.google.color, link: g.link || null, raw: {location: g.location || null, meet: g.meet || null}});
+        color: GOOGLE_COLOR[g.colorId] || TYPES.google.color, link: g.link ? asGoogleUser(g.link) : null, raw: {location: g.location || null, meet: g.meet || null}});
     });
     if(holCountries){
       const r = range(), a = toISO(r.start), b = toISO(new Date(r.end - 1)), seen = {};
@@ -2244,7 +2250,7 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
       ${x.type === 'event' && e.reminderMinutes !== null && e.reminderMinutes !== undefined ? `<div class="line"><span class="ic">🔔</span><span class="v">${esc(reminderText(e.reminderMinutes))}</span></div>` : ''}
       ${x.type === 'holiday' ? `<div class="line"><span class="ic">🎉</span><span class="v"><b>${e.observance ? 'Observance' : 'Public holiday'}</b> in ${esc(e.countries.map(countryName).join(', '))}${e.regional ? ' (some regions)' : ''}${e.localName ? `<br><i>${esc(e.localName)}</i>` : ''}<br><span style="color:var(--slate);font-size:12px">${e.source === 'google' ? 'From your Google holiday calendar' : 'From the public holiday list'}</span></span></div>` : ''}
       ${e.kind === 'ooo' ? `<div class="line"><span class="ic">🧳</span><span class="v"><b>Out of office</b>${e.autoDecline ? '<br>New invitations are declined automatically' : ''}${e.declineExisting ? '<br>Meetings already planned are declined too' : ''}${e.declineMessage && e.autoDecline ? `<br><i>“${esc(e.declineMessage)}”</i>` : ''}</span></div>` : ''}
-      ${x.type === 'google' && e.meet ? `<div class="line"><span class="ic">🎥</span><span class="v"><a class="gc-join" href="${esc(e.meet)}" target="_blank" rel="noopener">Join video call</a></span></div>` : ''}
+      ${x.type === 'google' && e.meet ? `<div class="line"><span class="ic">🎥</span><span class="v"><a class="gc-join" href="${esc(asGoogleUser(e.meet))}" target="_blank" rel="noopener">Join video call</a></span></div>` : ''}
       ${loc ? `<div class="line"><span class="ic">📍</span><span class="v">${loc}</span></div>` : ''}
       ${e.description || (x.type === 'task' && e.notes) ? `<div class="line"><span class="ic">📝</span><span class="v">${esc(e.description || e.notes)}</span></div>` : ''}
       ${showGuests && guests.length ? `<div class="line"><span class="ic">👥</span><span class="v">${guests.length} guest${guests.length === 1 ? '' : 's'}: ${esc(guests.join(', '))}</span></div>` : ''}
