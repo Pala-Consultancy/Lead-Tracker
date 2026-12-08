@@ -747,7 +747,7 @@
   }
   function stopMusic() { clearTimeout(musicTimer); if (musicBus && ac) { musicBus.gain.setTargetAtTime(0, ac.currentTime, 0.15); var b = musicBus; setTimeout(function () { try { b.disconnect(); } catch (e) {} }, 800); } musicBus = null; }
 
-  function play() {
+  function playOld() {   // the old animated movie (Santa, sleigh, northern lights): no longer used
     introRunning = true; try { localStorage.setItem(seenKey(), '1'); } catch (e) {}
     if (!document.getElementById('ptXmIntroCss')) { var st = document.createElement('style'); st.id = 'ptXmIntroCss'; st.textContent = ICSS; document.head.appendChild(st); }
     var ov = document.createElement('div'); ov.className = 'xi-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'xiT');
@@ -959,5 +959,58 @@
   // render the music into another audio context (used to make a preview file)
   function renderMusic(ctx) { var pa = ac, pm = master, pb = musicBus, pn = nbuf; ac = ctx; nbuf = null; master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
     try { startMusic(0.1, {rounds: 2}); } finally { ac = pa; master = pm; musicBus = pb; nbuf = pn; } }
+
+  // ---------- the Christmas welcome: calm and high end ----------
+  // A quiet near-black screen with fine, slow snow; "Merry Christmas" rises in white, word by word; a short message and
+  // two buttons. No cartoons, no glows, no emojis. One soft chime when sound is on. Esc or "Continue" closes it.
+  var CALM_CSS = [
+    '.xc-ov{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:#0C0E13;color:#fff;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;opacity:0;transition:opacity .7s ease;}',
+    '.xc-ov.in{opacity:1;} .xc-ov.out{opacity:0;transition:opacity .55s ease;}',
+    '.xc-ov canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55;}',
+    '.xc-in{position:relative;z-index:2;max-width:620px;text-align:center;}',
+    '.xc-eb{display:inline-flex;align-items:center;gap:10px;font:600 12px Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#A9A4F5;opacity:0;transform:translateY(8px);transition:opacity .8s ease .3s,transform .8s cubic-bezier(.2,.8,.2,1) .3s;}',
+    '.xc-eb img{width:22px;height:22px;border-radius:6px;}',
+    '.xc-h{color:#fff !important;margin:22px 0 0;font:700 clamp(48px,8vw,96px)/.98 "Inter Tight",Inter,sans-serif;letter-spacing:-.05em;}',
+    '.xc-h span{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;} .xc-h span i{display:inline-block;font-style:normal;transform:translateY(105%);transition:transform 1.1s cubic-bezier(.16,1,.3,1);}',
+    '.xc-h span + span{margin-left:.22em;} .xc-h span:last-child i{color:#C9C6FF;}',
+    '.xc-line{width:56px;height:1px;margin:30px auto 0;background:rgba(255,255,255,.28);transform:scaleX(0);transition:transform .9s cubic-bezier(.2,.8,.2,1) 1.2s;}',
+    '.xc-p{margin:26px auto 0;max-width:480px;font:400 16.5px/1.6 Inter,sans-serif;color:rgba(232,233,238,.72);opacity:0;transition:opacity .9s ease 1.5s;}',
+    '.xc-p b{color:#fff;font-weight:600;}',
+    '.xc-b{display:flex;justify-content:center;gap:10px;margin-top:34px;opacity:0;transform:translateY(8px);transition:opacity .8s ease 1.8s,transform .8s cubic-bezier(.2,.8,.2,1) 1.8s;}',
+    '.xc-b button{height:46px;padding:0 22px;border-radius:12px;font:600 14.5px Inter,sans-serif;cursor:pointer;border:1px solid rgba(255,255,255,.16);background:transparent;color:rgba(255,255,255,.82);transition:background .15s,color .15s;}',
+    '.xc-b button:hover{background:rgba(255,255,255,.06);color:#fff;}',
+    '.xc-b .go{background:#fff;border-color:#fff;color:#0C0E13;} .xc-b .go:hover{background:#EEEDFB;color:#0C0E13;}',
+    '.xc-f{margin-top:22px;font:500 12.5px Inter,sans-serif;color:rgba(255,255,255,.4);opacity:0;transition:opacity .9s ease 2s;}',
+    '.xc-ov.in .xc-eb,.xc-ov.in .xc-b{opacity:1;transform:none;} .xc-ov.in .xc-h span i{transform:none;} .xc-ov.in .xc-line{transform:none;} .xc-ov.in .xc-p,.xc-ov.in .xc-f{opacity:1;}',
+    '.xc-ov.in .xc-h span:nth-child(2) i{transition-delay:.15s;}',
+    '@media (prefers-reduced-motion: reduce){.xc-ov *{transition:none !important;}}'
+  ].join('\n');
+  function play() {
+    introRunning = true; try { localStorage.setItem(seenKey(), '1'); } catch (e) {}
+    if (!document.getElementById('ptXmCalmCss')) { var st = document.createElement('style'); st.id = 'ptXmCalmCss'; st.textContent = CALM_CSS; document.head.appendChild(st); }
+    var logo = (document.querySelector('.pts-logo img, #sidebarLogoImg') || {}).src || '';
+    var ov = document.createElement('div'); ov.className = 'xc-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'xcT');
+    ov.innerHTML = '<canvas></canvas><div class="xc-in">' +
+      '<div class="xc-eb">' + (logo ? '<img src="' + logo + '" alt="">' : '') + 'PalaTrack &middot; Season’s greetings</div>' +
+      '<h2 class="xc-h" id="xcT"><span><i>Merry</i></span><span><i>Christmas</i></span></h2><div class="xc-line"></div>' +
+      '<p class="xc-p">Thank you for building your business with PalaTrack this year. Until <b>January 6</b>, your tracker wears a light touch of the season.</p>' +
+      '<div class="xc-b"><button type="button" class="go" data-xc="go">Continue</button><button type="button" data-xc="off">Turn the decorations off</button></div>' +
+      '<div class="xc-f">You can change this anytime in Settings → Christmas decorations.</div></div>';
+    document.body.appendChild(ov);
+    var snowFx = reduced ? null : makeSnow(ov.querySelector('canvas'), 14000, {max: 70, night: true, speed: 0.45});
+    requestAnimationFrame(function () { requestAnimationFrame(function () { ov.classList.add('in'); }); });
+    try { if (audio()) chimes(ac.currentTime + 0.5, [79, 84, 88], 0.18, 0.05); } catch (e) {}
+    setTimeout(function () { var g = ov.querySelector('.go'); if (g) g.focus(); }, 1900);
+    function close(off) {
+      if (ov.classList.contains('out')) return;
+      document.removeEventListener('keydown', key, true);
+      ov.classList.add('out'); introRunning = false;
+      if (off && window.ptChristmas) window.ptChristmas.set(false);
+      setTimeout(function () { if (snowFx && snowFx.stop) snowFx.stop(); ov.remove(); }, 600);
+    }
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); close(false); } }
+    document.addEventListener('keydown', key, true);
+    ov.addEventListener('click', function (e) { var b = e.target.closest('[data-xc]'); if (b) close(b.dataset.xc === 'off'); });
+  }
   window.ptChristmasIntro = {renderMusic: renderMusic, play: play, reset: function () { try { localStorage.removeItem(seenKey()); } catch (e) {} return 'The Christmas surprise will show again for this account.'; }};
 })();
