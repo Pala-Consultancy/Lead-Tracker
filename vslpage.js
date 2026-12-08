@@ -242,10 +242,28 @@
     '.vsl .m-hero h1{margin-left:0;font-size:clamp(32px,3.6vw,52px);} .vsl .m-hero .v-sub{margin-left:0;}',
     '.vsl .m-hero.m-center{grid-template-columns:1fr;text-align:center;gap:34px;max-width:860px;} .vsl .m-hero.m-center h1,.vsl .m-hero.m-center .v-sub{margin-left:auto;} .vsl .m-hero.m-center .m-cover-w{max-width:300px;margin:0 auto;}',
     '.vsl .m-cover-w{display:flex;justify-content:center;} .vsl .m-cover-w .v-pick{display:block;width:100%;max-width:340px;}',
-    '.vsl .m-cover{display:block;width:100%;max-width:340px;aspect-ratio:3/4;border-radius:10px 16px 16px 10px;box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 40px 70px -30px rgba(12,14,19,.45),0 12px 24px -12px rgba(12,14,19,.25);overflow:hidden;position:relative;}',
-    '.vsl .m-cover img{width:100%;height:100%;object-fit:cover;display:block;}',
+    /* the cover as a real book: hard cover, spine on the left, the pages showing on the right and bottom, a soft shadow under it */
+    '.vsl .m-cover-w{position:relative;padding:6px 18px 30px 6px;}',
+    '.vsl .m-cover-w::after{content:"";position:absolute;left:12%;right:10%;bottom:14px;height:26px;border-radius:50%;background:radial-gradient(closest-side,rgba(12,14,19,.28),transparent);filter:blur(4px);z-index:0;}',
+    '.vsl .m-cover{display:block;width:100%;max-width:330px;aspect-ratio:1/1.38;border-radius:3px 9px 9px 3px;position:relative;z-index:1;overflow:visible;background:#fff;',
+    '  box-shadow:1px 1px 0 #fff,3px 3px 0 #E9E6DF,4px 4px 0 #fff,6px 6px 0 #E2DED6,7px 7px 0 #fff,9px 9px 0 #D9D5CC,10px 11px 0 #fff,12px 13px 0 #CFCAC0,26px 30px 46px -18px rgba(12,14,19,.38),6px 10px 18px -8px rgba(12,14,19,.22);}',
+    '.vsl .m-cover img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block;border-radius:3px 9px 9px 3px;}',
+    '.vsl .m-cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7%;border-radius:3px 0 0 3px;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.34) 0%,rgba(0,0,0,.08) 30%,rgba(255,255,255,.28) 46%,rgba(255,255,255,0) 62%,rgba(0,0,0,.14) 82%,rgba(0,0,0,0) 100%);}',
+    '.vsl .m-cover::after{content:"";position:absolute;inset:0;border-radius:3px 9px 9px 3px;z-index:2;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 32%),linear-gradient(0deg,rgba(0,0,0,.06),rgba(0,0,0,0) 30%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);}',
+    '.vsl .v-gal-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px;}',
+    '.vsl .v-gal-c2 .v-gal-g{grid-template-columns:repeat(2,minmax(0,1fr));} .vsl .v-gal-c4 .v-gal-g{grid-template-columns:repeat(4,minmax(0,1fr));}',
+    '.vsl .v-gi{position:relative;margin:0;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:rgba(12,14,19,.05);}',
+    '.vsl .v-gi img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;transition:transform .35s ease;} .vsl .v-gi:hover img{transform:scale(1.03);}',
+    '.vsl .v-gdel{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(12,14,19,.72);color:#fff;font:600 17px/28px Inter,sans-serif;cursor:pointer;opacity:0;transition:opacity .15s;} .vsl .v-gi:hover .v-gdel{opacity:1;}',
+    '.vsl .v-gadd{aspect-ratio:4/3;border:1.5px dashed rgba(12,14,19,.18);border-radius:12px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 14px Inter,sans-serif;color:var(--acc);cursor:pointer;} .vsl .v-gadd small{font:500 12px Inter,sans-serif;color:var(--mut);} .vsl .v-gadd:hover{border-color:var(--acc);}',
+    '.vsl.v-phone .v-gal-g{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px;}',
+    '@media (max-width:640px){.vsl .v-gal-g{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px;}}',
+    '.v-lb{position:fixed;inset:0;z-index:2147483000;background:rgba(8,9,12,.9);display:flex;align-items:center;justify-content:center;padding:40px;}',
+    '.v-lb img{max-width:92vw;max-height:86vh;border-radius:10px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);}',
+    '.v-lb button{position:absolute;border:0;background:rgba(255,255,255,.12);color:#fff;width:46px;height:46px;border-radius:50%;font:400 28px/46px Inter,sans-serif;cursor:pointer;} .v-lb button:hover{background:rgba(255,255,255,.22);}',
+    '.v-lb .v-lb-x{top:20px;right:20px;} .v-lb .v-lb-p{left:20px;top:50%;margin-top:-23px;} .v-lb .v-lb-n{right:20px;top:50%;margin-top:-23px;}',
+    '.v-lb .v-lb-c{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.75);font:500 13px Inter,sans-serif;}',
     '.vsl .m-gen{display:flex;flex-direction:column;justify-content:space-between;padding:30px 28px;background:var(--acc);color:var(--acc-ink);text-align:left;}',
-    '.vsl .m-gen::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:rgba(0,0,0,.14);}',
     '.vsl .m-gen small{font:600 11px Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.75;}',
     '.vsl .m-gen b{display:block;font:700 clamp(22px,2.4vw,28px)/1.12 var(--hf,"Inter Tight"),Inter,sans-serif;letter-spacing:-.03em;margin-top:14px;}',
     '.vsl .m-gen span{font:500 13px Inter,sans-serif;opacity:.8;}',
@@ -371,7 +389,7 @@
   // The page is a list of blocks in an order you choose. The fixed ones, and the ones you add (text, image, button, space).
   var BUILT = ['hero', 'video', 'cta', 'bullets', 'proof', 'host', 'faq', 'form'];
   var builtOf = function (P) { return P.kind === 'case' ? CASE_ORDER : P.kind === 'magnet' ? MAG_ORDER : BUILT; };
-  var LABEL = {client: 'The client', stats: 'Results', story: 'The story', quote: 'Client quote', hero: 'Headline', video: 'Video', cta: 'Button', bullets: 'What they’ll learn', proof: 'Client stories', host: 'About you', faq: 'Questions', form: 'Application form', text: 'Text', image: 'Image', button: 'Button', spacer: 'Space'};
+  var LABEL = {client: 'The client', stats: 'Results', story: 'The story', quote: 'Client quote', hero: 'Headline', video: 'Video', cta: 'Button', bullets: 'What they’ll learn', proof: 'Client stories', host: 'About you', faq: 'Questions', form: 'Application form', text: 'Text', image: 'Image', gallery: 'Photos', button: 'Button', spacer: 'Space'};
   var TOGGLED = {bullets: 1, proof: 1, host: 1, faq: 1, client: 1, stats: 1, story: 1, quote: 1};
   var FONTS = {tight: ['"Inter Tight"', ''], serif: ['"DM Serif Display"', 'DM+Serif+Display'], playfair: ['"Playfair Display"', 'Playfair+Display:wght@600;700'], grotesk: ['"Space Grotesk"', 'Space+Grotesk:wght@600;700']};
   function shown(P, k) { if (TOGGLED[k]) return P[k].on !== false; if (P.blocks[k]) return !P.blocks[k].hidden; return !P.hidden[k]; }
@@ -382,7 +400,7 @@
     Object.keys(P.blocks).forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); });
     return o;
   }
-  function labelOf(P, k) { return P.blocks[k] ? LABEL[P.blocks[k].type] || 'Block' : k === 'form' && P.cta.action !== 'form' ? 'Closing button' : k === 'video' && P.kind === 'case' ? 'Client video' : P.kind === 'magnet' && k === 'form' ? 'Sign-up form' : P.kind === 'magnet' && k === 'bullets' ? 'What’s inside' : P.kind === 'magnet' && k === 'cta' ? 'Closing button' : LABEL[k] || k; }
+  function labelOf(P, k) { return P.blocks[k] ? LABEL[P.blocks[k].type] || 'Block' : k === 'form' && P.cta.action !== 'form' ? 'Closing button' : k === 'video' && P.kind === 'case' ? 'Client video' : P.kind === 'magnet' && k === 'form' ? 'Sign-up form' : P.kind === 'magnet' && k === 'bullets' ? 'What’s inside' : P.kind === 'magnet' && k === 'cta' ? 'Closing button' : P.kind === 'magnet' && k === 'proof' ? 'Social proof' : LABEL[k] || k; }
   var TI = {   // the small toolbar icons in the editor's preview
     drag: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
     up: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
@@ -546,6 +564,14 @@
         var u = img(b.image); if (!u && !ED) return '';
         return '<section class="v-wrap v-sec v-img v-img-' + (b.size || 'large') + '">' + pick(p + 'image', 'v-pick-img', u ? '<img src="' + esc(u) + '" alt="' + esc(b.caption || '') + '">' : '<span class="v-photo-empty">Click to add an image</span>') + (b.caption || ED ? T(p + 'caption', 'div', 'v-cap', 'A caption (optional)') : '') + '</section>';
       }
+      if (b.type === 'gallery') {
+        var ims = (b.images || []).map(img).filter(Boolean); if (!ims.length && !ED) return '';
+        var cols = ['2', '3', '4'].indexOf(String(b.size)) >= 0 ? String(b.size) : '3';
+        return '<section class="v-wrap v-sec v-gal v-gal-c' + cols + '">' + (b.title || ED ? T(p + 'title', 'h2', '', 'A title (optional)') : '') + '<div class="v-gal-g">' +
+          ims.map(function (u, i) { return '<figure class="v-gi"><img src="' + esc(u) + '" alt="" loading="lazy" data-gal="' + i + '">' + (ED ? '<button type="button" class="v-gdel" data-galdel="' + k + '" data-i="' + i + '" title="Remove this photo" contenteditable="false">×</button>' : '') + '</figure>'; }).join('') +
+          (ED ? '<button type="button" class="v-gadd" data-galadd="' + k + '" contenteditable="false">' + ICON.plus + '<span>' + (ims.length ? 'Add more photos' : 'Add photos') + '</span><small>Pick as many as you like at once</small></button>' : '') +
+          '</div>' + (b.caption || ED ? T(p + 'caption', 'div', 'v-cap', 'A caption (optional)') : '') + '</section>';
+      }
       if (b.type === 'button') return '<div class="v-wrap v-cta">' + btnHTML('', p + 'text') + (b.note || ED ? T(p + 'note', 'div', 'v-note', 'A small line under the button') : '') + '</div>';
       if (b.type === 'spacer') return '<div class="v-space v-space-' + (b.size || 'medium') + '">' + (ED ? '<span>Space</span>' : '') + '</div>';
       return '';
@@ -559,7 +585,7 @@
     }
     var addBar = function (after) {
       return ED ? '<div class="v-addbar" data-addafter="' + after + '" contenteditable="false"><button type="button" class="v-addbtn" data-openadd>' + ICON.plus + 'Add a block</button><span class="v-addmenu">' +
-        ['text', 'image', 'button', 'spacer'].map(function (t) { return '<button type="button" data-addtype="' + t + '">' + LABEL[t] + '</button>'; }).join('') + '</span></div>' : '';
+        ['text', 'image', 'gallery', 'button', 'spacer'].map(function (t) { return '<button type="button" data-addtype="' + t + '">' + LABEL[t] + '</button>'; }).join('') + '</span></div>' : '';
     };
 
     // the blocks, in your order
@@ -598,6 +624,8 @@
         var di = e.target.closest('[data-delitem]'); if (di) { e.preventDefault(); e.stopPropagation(); act('delItem', di.dataset.delitem, +di.dataset.i); return; }
         var oa = e.target.closest('[data-openadd]'); if (oa) { var bar = oa.parentElement, was = bar.classList.contains('open'); root.querySelectorAll('.v-addbar.open').forEach(function (x) { x.classList.remove('open'); }); bar.classList.toggle('open', !was); return; }
         var at = e.target.closest('[data-addtype]'); if (at) { act('addBlock', at.closest('[data-addafter]').dataset.addafter, at.dataset.addtype); return; }
+        var ga = e.target.closest('[data-galadd]'); if (ga) { e.preventDefault(); act('galAdd', ga.dataset.galadd); return; }
+        var gd = e.target.closest('[data-galdel]'); if (gd) { e.preventDefault(); e.stopPropagation(); act('galDel', gd.dataset.galdel, +gd.dataset.i); return; }
       }, true);
       // drag a block by its handle
       var dragKey = '';
@@ -607,6 +635,18 @@
       on(root, 'drop', function (e) { if (!dragKey) return; var b = e.target.closest && e.target.closest('[data-blk]'); e.preventDefault(); var after = b && b.classList.contains('v-drop-a'), to = b && b.dataset.blk; clearDrop(); root.classList.remove('v-dragging'); var k = dragKey; dragKey = ''; if (to && to !== k) act('move', k, {to: to, after: after}); });
       on(root, 'dragend', function () { dragKey = ''; clearDrop(); root.classList.remove('v-dragging'); });
     }
+
+    // ----- photos: click one to see it large (arrows and Esc work too) -----
+    if (!ED) on(root, 'click', function (e) {
+      var im = e.target.closest && e.target.closest('[data-gal]'); if (!im) return;
+      var list = [].slice.call(im.closest('.v-gal-g').querySelectorAll('[data-gal]')).map(function (x) { return x.getAttribute('src'); }), at = +im.dataset.gal;
+      var lb = document.createElement('div'); lb.className = 'v-lb'; lb.innerHTML = '<img alt=""><button type="button" class="v-lb-x" aria-label="Close">×</button>' + (list.length > 1 ? '<button type="button" class="v-lb-p" aria-label="Previous">‹</button><button type="button" class="v-lb-n" aria-label="Next">›</button><span class="v-lb-c"></span>' : '');
+      var show = function () { lb.querySelector('img').src = list[at]; var c = lb.querySelector('.v-lb-c'); if (c) c.textContent = (at + 1) + ' / ' + list.length; };
+      var close = function () { document.removeEventListener('keydown', key); lb.remove(); };
+      var key = function (ev) { if (ev.key === 'Escape') close(); if (ev.key === 'ArrowRight') { at = (at + 1) % list.length; show(); } if (ev.key === 'ArrowLeft') { at = (at - 1 + list.length) % list.length; show(); } };
+      lb.addEventListener('click', function (ev) { if (ev.target.closest('.v-lb-n')) { at = (at + 1) % list.length; show(); return; } if (ev.target.closest('.v-lb-p')) { at = (at - 1 + list.length) % list.length; show(); return; } if (ev.target.tagName !== 'IMG') close(); });
+      document.addEventListener('keydown', key); document.body.appendChild(lb); show();
+    });
 
     // ----- the button(s) -----
     var Q = function (s) { return root.querySelector(s); };
