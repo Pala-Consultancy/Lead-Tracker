@@ -3,6 +3,7 @@
 <head>
 <script>/* clean addresses: palatrack.com/dashboard instead of /dashboard.html */(function(){try{var p=location.pathname;if(/\.html$/i.test(p)&&location.protocol!=='file:'){var c=p.replace(/(^|\/)index\.html$/i,'$1').replace(/\.html$/i,'');history.replaceState(history.state,'',c+location.search+location.hash);}}catch(e){}})();</script>
 <script src="smooth.js"></script>
+<script src="ptdialog.js?v=2026-12-08"></script>
 <meta name="robots" content="noindex, nofollow" data-pt-seo>
 <script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <link rel="icon" href="favicon.ico?v=2026-12-06" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=2026-12-06"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2026-12-06"><link rel="manifest" href="site.webmanifest?v=2026-12-06">
@@ -84,6 +85,10 @@
   .seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font:600 12.5px Inter,sans-serif;color:var(--slate);}
   .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);}
   .row{display:flex;gap:10px;align-items:center;} .row > *{flex:1;}
+  .pp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+  .pp-i{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:var(--paper);border:1px solid var(--line);}
+  .pp-i img{width:100%;height:100%;object-fit:cover;display:block;}
+  .pp-i button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(12,14,19,.75);color:#fff;font:600 14px/22px Inter,sans-serif;cursor:pointer;}
   .ff{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel,#fff);}
   .ff-r{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-top:1px solid var(--line);font-size:13.5px;}
   .ff-r:first-child{border-top:0;} .ff-r .ff-n{flex:1;font-weight:500;} .ff-r:not(.on):not(.fixed) .ff-n{color:var(--slate,#646978);}
@@ -370,7 +375,7 @@
       chk('cta.sticky', 'Sticky button at the bottom', 'Once the button has scrolled away, a bar with the button stays at the bottom of the screen.') +
       (P.cta.sticky ? inp('cta.stickyText', 'Text in the sticky bar', P.cta.note || P.cta.text, 'Empty: it uses the small line under the button. The button text is the same as your main button.') : ''));
     h += grp('bul', IC.list, 'What they’ll learn', inp('bullets.title', 'Title', 'What you’ll see in this video') + listEd('bullets.items', 'str', 'Point'), 'bullets.on');
-    h += grp('proof', IC.star, 'Client stories', inp('proof.title', 'Title', 'What our clients say') + '<div class="hint">Add real stories from your own clients. The section only shows once you’ve added one.</div>' + listEd('proof.items', 'proof', 'Client story'), 'proof.on');
+    h += grp('proof', IC.star, 'Client stories', inp('proof.title', 'Title', 'What our clients say') + '<div class="hint">Add real stories from your own clients. The section only shows once you’ve added one.</div>' + listEd('proof.items', 'proof', 'Client story') + proofPics(), 'proof.on');
     h += grp('host', IC.user, 'About you', inp('host.name', 'Your name', 'Ethan Cole') + inp('host.role', 'Your role', 'Founder, Cole Consulting') + area('host.bio', 'A few lines about you', 'Why people should listen to you…', 4) + imgF('host.photo', 'Your photo'), 'host.on');
     h += grp('faq', IC.q, 'Questions', inp('faq.title', 'Title', 'Questions you might have') + listEd('faq.items', 'faq', 'Question'), 'faq.on');
     if (A === 'form') h += grp('form', IC.form, 'Application form', formEd());
@@ -423,7 +428,7 @@
       inp('magnet.thanksTitle', 'On the page after they sign up: title', 'Check your inbox') + area('magnet.thanksText', 'And the text under it', '', 2));
     h += grp('follow', IC.star, 'Follow-up emails', magFollowEd());
     h += grp('bul', IC.list, 'What’s inside', inp('bullets.title', 'Title', 'What’s inside') + listEd('bullets.items', 'str', 'Point'), 'bullets.on');
-    h += grp('proof', IC.star, 'Social proof', inp('proof.title', 'Title', 'What readers say') + '<div class="hint">Add real reactions from real readers or clients. The section only shows once you’ve added one.</div>' + listEd('proof.items', 'proof', 'Story'), 'proof.on');
+    h += grp('proof', IC.star, 'Social proof', inp('proof.title', 'Title', 'What readers say') + '<div class="hint">Add stories from readers or clients, and pictures like payment screenshots, results or messages. The section shows once you’ve added something.</div>' + listEd('proof.items', 'proof', 'Story') + proofPics(), 'proof.on');
     h += grp('host', IC.user, 'About you', inp('host.name', 'Your name', 'Your name') + inp('host.role', 'Your role', 'Founder, …') + area('host.bio', 'A few lines about you', 'Why people should listen to you…', 4) + imgF('host.photo', 'Your photo'), 'host.on');
     h += grp('faq', IC.q, 'Questions', inp('faq.title', 'Title', 'Questions') + listEd('faq.items', 'faq', 'Question'), 'faq.on');
     h += grp('btn', IC.btn, 'Closing button', inp('cta.text', 'Button text', 'Get the free guide') + inp('cta.note', 'Small line under the button (optional)', '') + '<div class="hint">It takes people back up to the sign-up form.</div>');
@@ -480,6 +485,13 @@
     }).join('') + '</div>';
     h += '<div class="f"><label>Add a block at the bottom</label><div class="row" style="flex-wrap:wrap;gap:6px">' + [['text', '+ Text'], ['image', '+ Image'], ['gallery', '+ Photos'], ['button', '+ Button'], ['spacer', '+ Space']].map(([t, l]) => `<button type="button" class="btn sm" data-ladd="${t}" style="flex:none">${l}</button>`).join('') + '</div><div class="hint">Or hover between two blocks in the preview and click “Add a block”.</div></div>';
     return h;
+  }
+  function proofPics() {
+    const ims = cur.page.proof.images || [];
+    return `<div class="f" style="margin-top:12px"><label>Pictures${ims.length ? ` (${ims.length})` : ''}</label>` +
+      (ims.length ? `<div class="pp">${ims.map((u, i) => `<span class="pp-i"><img src="${esc(u)}" alt=""><button type="button" data-ppdel="${i}" aria-label="Remove this picture">×</button></span>`).join('')}</div>` : '') +
+      `<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="add" data-ppadd style="flex:1;margin:0">+ Add pictures</button>${ims.length ? `<select class="in" data-ppcols style="width:auto;flex:none">${[['2', '2 per row'], ['3', '3 per row'], ['4', '4 per row']].map(([v, l]) => `<option value="${v}"${String(cur.page.proof.cols || '3') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>` : ''}</div>` +
+      '<div class="hint">Pick as many as you like at once. Hide clients’ names before you upload.</div></div>';
   }
   function listEd(path, kind, noun) {
     const items = get(cur.page, path) || [];
@@ -542,11 +554,13 @@
     if (t.type === 'checkbox' && k === 'cta.hideBelow') return;
     if (k === 'cta.delay') { clearTimeout(window.__rb); window.__rb = setTimeout(rebuild, 700); }
   });
-  $('form').addEventListener('change', (e) => { if (e.target.dataset.qtype != null) { cur.page.form.questions[+e.target.dataset.qtype].type = e.target.value; changed(); rebuild(); return; } if (e.target.dataset.lsize) { cur.page.blocks[e.target.dataset.lsize].size = e.target.value; changed(); return; } if (e.target.tagName === 'SELECT' && e.target.dataset.k) { set(cur.page, e.target.dataset.k, e.target.value); changed(); } });
+  $('form').addEventListener('change', (e) => { if (e.target.dataset.ppcols != null) { cur.page.proof.cols = e.target.value; changed(); return; } if (e.target.dataset.qtype != null) { cur.page.form.questions[+e.target.dataset.qtype].type = e.target.value; changed(); rebuild(); return; } if (e.target.dataset.lsize) { cur.page.blocks[e.target.dataset.lsize].size = e.target.value; changed(); return; } if (e.target.tagName === 'SELECT' && e.target.dataset.k) { set(cur.page, e.target.dataset.k, e.target.value); changed(); } });
   function rebuild() { const sc = $('form').scrollTop, a = document.activeElement, k = a && a.dataset ? a.dataset.k : null; buildForm(); $('form').scrollTop = sc; if (k) { const el = $('form').querySelector(`[data-k="${k}"]`); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'number') { const n = el.value.length; el.setSelectionRange(n, n); } } } }
   $('form').addEventListener('click', (e) => {
     const sw = e.target.closest('[data-sw]'); if (sw) { e.preventDefault(); const k = sw.dataset.sw; set(cur.page, k, !get(cur.page, k)); sw.classList.toggle('on', !!get(cur.page, k)); changed(); return; }
     const sg = e.target.closest('[data-seg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.seg, sg.dataset.v); if (CASE && sg.parentElement.dataset.seg === 'cta.action' && sg.dataset.v === 'form') { cur.page.hidden = cur.page.hidden || {}; cur.page.hidden.form = false; } changed(); rebuild(); return; }
+    if (e.target.closest('[data-ppadd]')) { e.preventDefault(); uploadMany('__proof'); return; }
+    const pd = e.target.closest('[data-ppdel]'); if (pd) { e.preventDefault(); (cur.page.proof.images || []).splice(+pd.dataset.ppdel, 1); changed(); rebuild(); return; }
     const ft = e.target.closest('[data-fftog]'); if (ft) { e.preventDefault(); const F = cur.page.form; F[ft.dataset.fftog] = !F[ft.dataset.fftog]; changed(); rebuild(); return; }
     const fr = e.target.closest('[data-ffreq]'); if (fr) { e.preventDefault(); const F = cur.page.form; F.req = F.req || {}; F.req[fr.dataset.ffreq] = !F.req[fr.dataset.ffreq]; changed(); rebuild(); return; }
     const qr = e.target.closest('[data-qreq]'); if (qr) { e.preventDefault(); const q = cur.page.form.questions[+qr.dataset.qreq]; q.required = !q.required; changed(); rebuild(); return; }
@@ -565,7 +579,9 @@
   });
   function upload(k) {
     const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/png,image/jpeg,image/webp,image/gif';
+    const m = /^blocks\.([\w-]+)\.image$/.exec(k); if (m) i.multiple = true;      // an Image block: several pictures make it a Photos block
     i.onchange = async () => {
+      if (m && i.files.length > 1) { const b = cur.page.blocks[m[1]]; if (b) { const keep = b.image ? [b.image] : []; Object.assign(b, {type: 'gallery', images: keep, title: b.title || '', size: '3'}); delete b.image; changed(); rebuild(); uploadMany(m[1], i.files); } return; }
       const f = i.files[0]; if (!f) return;
       if (f.size > 10 * 1024 * 1024) { toast('That image is bigger than 10 MB. Use a smaller one.', true); return; }
       toast('Uploading…');
@@ -607,7 +623,7 @@
     if (act === 'delItem') { get(P, key).splice(extra, 1); return structural(); }
     if (act === 'addBlock') { addBlock(extra, key); return; }
     if (act === 'galAdd') { uploadMany(key); return; }
-    if (act === 'galDel') { const b = P.blocks[key]; if (b && b.images) b.images.splice(extra, 1); return structural(); }
+    if (act === 'galDel') { const b = galOf(key); if (b && b.images) b.images.splice(extra, 1); return structural(); }
     if (act === 'edit') { openPanel(P.blocks[key] ? 'layout' : key === 'form' ? (P.cta.action === 'form' ? 'form' : 'btn') : GROUP[key] || 'layout'); return; }
     if (act === 'stickyOff') { P.cta.sticky = false; toast('The sticky bar is off. Turn it on again under Button.'); return structural(); }
     if (act === 'up' || act === 'down') { moveBy(key, act === 'up' ? -1 : 1); return; }
@@ -641,12 +657,14 @@
   }
   // Photos: pick as many pictures as you like at once (up to 100 in one Photos block); they upload one by one
   const GAL_MAX = 100;
-  function uploadMany(id) {
+  // where the pictures go: a Photos block, or the Social proof section ('__proof')
+  const galOf = (id) => id === '__proof' ? cur.page.proof : cur.page.blocks[id];
+  function uploadMany(id, pre) {
     const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'image/png,image/jpeg,image/webp,image/gif';
-    i.onchange = async () => {
-      const b = cur.page.blocks[id]; if (!b) return;
+    const run = async (picked) => {
+      const b = galOf(id); if (!b) return;
       b.images = b.images || [];
-      let files = [...i.files].filter((f) => /^image\//.test(f.type));
+      let files = [...picked].filter((f) => /^image\//.test(f.type));
       const big = files.filter((f) => f.size > 10 * 1024 * 1024).length; files = files.filter((f) => f.size <= 10 * 1024 * 1024);
       const room = GAL_MAX - b.images.length; if (files.length > room) { toast(`One Photos block holds up to ${GAL_MAX} photos: the first ${room} are added.`, true); files = files.slice(0, Math.max(0, room)); }
       if (big) toast(`${big} photo${big === 1 ? ' is' : 's are'} bigger than 10 MB and ${big === 1 ? 'was' : 'were'} skipped.`, true);
@@ -663,6 +681,8 @@
       if (done) toast(`${done} photo${done === 1 ? '' : 's'} added${failed ? `, ${failed} couldn’t be uploaded` : ''}.`, !!failed);
       else if (failed) toast('The photos couldn’t be uploaded.', true);
     };
+    i.onchange = () => run(i.files);
+    if (pre) return run(pre);
     i.click();
   }
   function openPanel(g) {

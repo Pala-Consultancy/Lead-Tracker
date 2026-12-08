@@ -488,12 +488,14 @@
       },
       proof: function () {
         var items = (P.proof.items || []).map(function (x, i) { return {x: x, i: i}; }).filter(function (o) { return ED || (o.x && (o.x.quote || o.x.name)); });
-        if (!items.length && !ED) return '';
-        return '<section class="v-wrap v-sec">' + T('proof.title', 'h2', '', 'Title') + '<div class="v-proof">' + items.map(function (o) {
+        var pims = (P.proof.images || []).map(img).filter(Boolean);
+        if (!items.length && !pims.length && !ED) return '';
+        return '<section class="v-wrap v-sec">' + T('proof.title', 'h2', '', 'Title') + (items.length ? '<div class="v-proof">' + items.map(function (o) {
           var x = o.x, b = 'proof.items.' + o.i + '.';
           return '<figure class="v-q" style="margin:0">' + delItem('proof.items', o.i) + (x.result || ED ? T(b + 'result', 'span', 'r', 'Their result') : '') + '<p>' + (ED ? '' : '“') + T(b + 'quote', 'span', '', 'What they said', true) + (ED ? '' : '”') + '</p><figcaption class="v-who">' +
             pick(b + 'photo', 'v-pick-av', img(x.photo) ? '<img src="' + esc(img(x.photo)) + '" alt="">' : '<span class="ini">' + ini(x.name) + '</span>') + '<span>' + T(b + 'name', 'b', '', 'Name') + T(b + 'role', 'small', '', 'Role, company') + '</span></figcaption></figure>';
-        }).join('') + '</div>' + addItem('proof.items', 'Add a client story') + (ED && !items.length ? '<div class="v-ghost">Add real stories from your own clients.</div>' : '') + '</section>';
+        }).join('') + '</div>' : '') + (ED ? addItem('proof.items', MAG ? 'Add a story' : 'Add a client story') : '') +
+          (pims.length || ED ? '<div class="v-gal v-gal-c' + galCols(P.proof.cols) + '" style="margin-top:22px">' + galGrid(pims, '__proof') + '</div>' : '') + '</section>';
       },
       host: function () {
         if (!ED && !(P.host.name || P.host.bio)) return '';
@@ -562,6 +564,11 @@
           '<div class="v-priv">' + (MAG ? 'The guide goes straight to your inbox. No spam.' : 'Your details are only used to prepare your call.') + (safeUrl(P.footer.privacy) ? ' <a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a>' : '') + '</div></form></section>';
       }
     };
+    function galCols(n) { return ['2', '3', '4'].indexOf(String(n)) >= 0 ? String(n) : '3'; }
+    function galGrid(ims, key) {
+      return '<div class="v-gal-g">' + ims.map(function (u, i) { return '<figure class="v-gi"><img src="' + esc(u) + '" alt="" loading="lazy" data-gal="' + i + '">' + (ED ? '<button type="button" class="v-gdel" data-galdel="' + key + '" data-i="' + i + '" title="Remove this picture" contenteditable="false">×</button>' : '') + '</figure>'; }).join('') +
+        (ED ? '<button type="button" class="v-gadd" data-galadd="' + key + '" contenteditable="false">' + ICON.plus + '<span>' + (ims.length ? 'Add more pictures' : 'Add pictures') + '</span><small>Pick as many as you like at once</small></button>' : '') + '</div>';
+    }
     function custom(k) {
       var b = P.blocks[k], p = 'blocks.' + k + '.';
       if (b.type === 'text') { if (!ED && !b.title && !b.body) return ''; return '<section class="v-wrap v-sec v-text">' + (b.title || ED ? T(p + 'title', 'h2', '', 'A title (optional)') : '') + T(p + 'body', 'p', '', 'Your text', true) + '</section>'; }
@@ -571,11 +578,7 @@
       }
       if (b.type === 'gallery') {
         var ims = (b.images || []).map(img).filter(Boolean); if (!ims.length && !ED) return '';
-        var cols = ['2', '3', '4'].indexOf(String(b.size)) >= 0 ? String(b.size) : '3';
-        return '<section class="v-wrap v-sec v-gal v-gal-c' + cols + '">' + (b.title || ED ? T(p + 'title', 'h2', '', 'A title (optional)') : '') + '<div class="v-gal-g">' +
-          ims.map(function (u, i) { return '<figure class="v-gi"><img src="' + esc(u) + '" alt="" loading="lazy" data-gal="' + i + '">' + (ED ? '<button type="button" class="v-gdel" data-galdel="' + k + '" data-i="' + i + '" title="Remove this photo" contenteditable="false">×</button>' : '') + '</figure>'; }).join('') +
-          (ED ? '<button type="button" class="v-gadd" data-galadd="' + k + '" contenteditable="false">' + ICON.plus + '<span>' + (ims.length ? 'Add more photos' : 'Add photos') + '</span><small>Pick as many as you like at once</small></button>' : '') +
-          '</div>' + (b.caption || ED ? T(p + 'caption', 'div', 'v-cap', 'A caption (optional)') : '') + '</section>';
+        return '<section class="v-wrap v-sec v-gal v-gal-c' + galCols(b.size) + '">' + (b.title || ED ? T(p + 'title', 'h2', '', 'A title (optional)') : '') + galGrid(ims, k) + (b.caption || ED ? T(p + 'caption', 'div', 'v-cap', 'A caption (optional)') : '') + '</section>';
       }
       if (b.type === 'button') return '<div class="v-wrap v-cta">' + btnHTML('', p + 'text') + (b.note || ED ? T(p + 'note', 'div', 'v-note', 'A small line under the button') : '') + '</div>';
       if (b.type === 'spacer') return '<div class="v-space v-space-' + (b.size || 'medium') + '">' + (ED ? '<span>Space</span>' : '') + '</div>';

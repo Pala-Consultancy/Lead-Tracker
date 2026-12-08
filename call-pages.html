@@ -3,6 +3,7 @@
 <head>
 <script>/* clean addresses: palatrack.com/dashboard instead of /dashboard.html */(function(){try{var p=location.pathname;if(/\.html$/i.test(p)&&location.protocol!=='file:'){var c=p.replace(/(^|\/)index\.html$/i,'$1').replace(/\.html$/i,'');history.replaceState(history.state,'',c+location.search+location.hash);}}catch(e){}})();</script>
 <script src="smooth.js"></script>
+<script src="ptdialog.js?v=2026-12-08"></script>
 <meta name="robots" content="noindex, nofollow" data-pt-seo>
 <script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <link rel="icon" href="favicon.ico?v=2026-12-06" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=2026-12-06"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2026-12-06"><link rel="manifest" href="site.webmanifest?v=2026-12-06">
@@ -388,7 +389,7 @@
     const o = e.target.closest('[data-open]'); if (o) { openPage(o.dataset.open); return; }
     const c = e.target.closest('[data-copy]'); if (c) copyLink(c.dataset.copy);
   });
-  function copyLink(slug) { const l = linkFor(slug); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => showToast('Link copied: ' + l), () => prompt('Copy this link:', l)); }
+  function copyLink(slug) { const l = linkFor(slug); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => showToast('Link copied: ' + l), () => window.ptDialog.copy('Copy this link:', l)); }
 
   // ---------- new, open, delete ----------
   async function newPage() {
@@ -529,7 +530,7 @@
     try {
       busy(true);
       if (a === 'connect') { const tok = $('bkToken').value.trim(); if (!tok) { showToast('Paste your Calendly token first.', true); return; } const r = await fn('connectCalendly')({token: tok}); showToast(`Calendly connected (${r.data.name || r.data.email || 'your account'})`); await drawBookings(); }
-      else if (a === 'disconnect') { if (!confirm('Disconnect Calendly? New bookings will no longer update PalaTrack.')) return; await fn('disconnectCalendly')({}); showToast('Calendly disconnected'); await drawBookings(); }
+      else if (a === 'disconnect') { if (!(await window.ptDialog.confirm('New bookings will no longer update PalaTrack.', {title: 'Disconnect Calendly?', ok: 'Disconnect', danger: true}))) return; await fn('disconnectCalendly')({}); showToast('Calendly disconnected'); await drawBookings(); }
       else if (a === 'me') { await bkSaveNow({senderUid: uid}); await drawBookings(); }
       else if (a === 'testconfirm' || a === 'testremind') { await fn('sendTestCallReminder')({kind: a === 'testconfirm' ? 'confirm' : 'remind', tz: Intl.DateTimeFormat().resolvedOptions().timeZone}); showToast('Test email sent: check your inbox'); }
       else if (a === 'twsave') { await fn('saveTwilioSettings')({sid: $('twSid').value, token: $('twTok').value, from: $('twFrom').value}); showToast('Twilio connected'); await drawBookings(); }

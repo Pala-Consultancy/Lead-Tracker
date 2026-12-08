@@ -3,6 +3,7 @@
 <head>
 <script>/* clean addresses: palatrack.com/dashboard instead of /dashboard.html */(function(){try{var p=location.pathname;if(/\.html$/i.test(p)&&location.protocol!=='file:'){var c=p.replace(/(^|\/)index\.html$/i,'$1').replace(/\.html$/i,'');history.replaceState(history.state,'',c+location.search+location.hash);}}catch(e){}})();</script>
 <script src="smooth.js"></script>
+<script src="ptdialog.js?v=2026-12-08"></script>
 <meta name="robots" content="noindex, nofollow" data-pt-seo>
 <script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <link rel="icon" href="favicon.ico?v=2026-12-06" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=2026-12-06"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2026-12-06"><link rel="manifest" href="site.webmanifest?v=2026-12-06">
@@ -894,10 +895,10 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     const files=[...$('brPick').files]; let n=0, skipped=[];
     for(const f of files){ const m=f.name.match(/^0?([1-7])[\s._-]/); if(!m){ skipped.push(f.name); continue; }
       const k='0'+m[1], t=await f.text();
-      if((brand[k]||'').trim() && !confirm(`Replace your current ${FILES.find(x=>x[0]===k)[1].toLowerCase()} with ${f.name}?`)) continue;
+      if((brand[k]||'').trim() && !(await window.ptDialog.confirm(`Replace your current ${FILES.find(x=>x[0]===k)[1].toLowerCase()} with ${f.name}?`, {ok:'Replace'}))) continue;
       brand[k]=t; n++; }
     $('brPick').value=''; if(n){ await saveBrand(); renderBrand(); toast(`Imported ${n} file${n===1?'':'s'}.`); }
-    if(skipped.length) alert('These files weren\u2019t recognised (their names should start with 01 to 07): '+skipped.join(', '));
+    if(skipped.length) window.ptDialog.alert('Their names should start with 01 to 07: '+skipped.join(', '), {title:'These files weren\u2019t recognised'});
   });
 
   // ---------- projects: each with its own My brand files and conversations ----------
@@ -919,17 +920,17 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   $('pjMenu').addEventListener('click',async (e)=>{
     const it=e.target.closest('[data-pj]'); if(it){ $('pjMenu').classList.add('hidden'); switchProject(it.dataset.pj); return; }
     if(e.target.closest('[data-pjnew]')){ $('pjMenu').classList.add('hidden');
-      const name=(prompt('Name your new project (for example the business or client you write for):','')||'').trim().slice(0,60); if(!name) return;
+      const name=((await window.ptDialog.prompt('For example the business or client you write for.','',{title:'Name your new project',ok:'Create'}))||'').trim().slice(0,60); if(!name) return;
       const ref=db.collection('contentProjects').doc(uid).collection('projects').doc();
       await ref.set({name, files:{}, createdAt:firebase.firestore.FieldValue.serverTimestamp(), updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
       projects.push({id:ref.id, name, created:Date.now()}); await switchProject(ref.id);
       toast('Project created. Fill in its My brand files first.');
       document.querySelector('.cw-tabs button[data-tab="brand"]').click(); return; }
     if(e.target.closest('[data-pjren]')){ $('pjMenu').classList.add('hidden'); const p=projects.find(x=>x.id===pid);
-      const name=(prompt('Rename this project:',p.name)||'').trim().slice(0,60); if(!name||name===p.name) return;
+      const name=((await window.ptDialog.prompt('',p.name,{title:'Rename this project',ok:'Rename'}))||'').trim().slice(0,60); if(!name||name===p.name) return;
       await brandRef(pid).set({name, updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); p.name=name; renderProject(); if(!$('vBrand').classList.contains('hidden')) renderBrand(); toast('Project renamed.'); return; }
     if(e.target.closest('[data-pjdel]')){ $('pjMenu').classList.add('hidden'); const p=projects.find(x=>x.id===pid);
-      if(!confirm(`Delete the project “${p.name}”, with its My brand files and its conversations? This can't be undone.`)) return;
+      if(!(await window.ptDialog.confirm(`Its My brand files and its conversations are deleted too. This can't be undone.`,{title:`Delete the project “${p.name}”?`,ok:'Delete',danger:true}))) return;
       const col=db.collection('contentChats').doc(uid).collection('chats');
       await Promise.all(chats.filter(inProject).map(c=>col.doc(c.id).delete().catch(()=>{})));
       await brandRef(pid).delete().catch(()=>{});
