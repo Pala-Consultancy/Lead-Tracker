@@ -642,6 +642,23 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   html[data-theme="dark"] .tb{background:#14151C;color:#F2F3F5;} html[data-theme="dark"] .tb select,html[data-theme="dark"] .tb-b button:not(.ok){background:#1A1B23;border-color:rgba(255,255,255,.1);color:#F2F3F5;}
   html[data-theme="dark"] .tb-seg{background:#1A1B23;} html[data-theme="dark"] .tb-seg button.on{background:#14151C;color:#F2F3F5;} html[data-theme="dark"] .tb-sum{background:#1A1B23;color:#A6A9B3;} html[data-theme="dark"] .tb-sum b{color:#F2F3F5;}
 .pl-i{width:12px;height:12px;vertical-align:-1px;margin-right:4px;display:inline-block}
+.oc-ov{background:rgba(12,14,19,.38) !important;}
+.oc-box{max-width:460px !important;padding:26px 26px 20px !important;border-radius:18px !important;border:1px solid #E8E6E1;box-shadow:0 40px 90px -30px rgba(12,14,19,.45) !important;}
+.oc-box h3{font:600 21px/1.25 "Inter Tight",Inter,sans-serif !important;letter-spacing:-.025em;}
+.oc-ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;} .oc-ic svg{width:22px;height:22px;}
+.oc-ic-won{background:#FBF3DF;color:#A7741A;}
+html body .oc-money input{border:0 !important;box-shadow:none !important;background:transparent !important;padding:0 !important;height:100% !important;} .oc-money input::-webkit-inner-spin-button{display:none;}
+.oc-btns [data-oc="save"]{background:#3730B3 !important;border-color:#3730B3 !important;color:#fff !important;} .oc-btns [data-oc="save"]:hover{background:#2A2494 !important;}
+.oc-money{height:52px !important;border:1px solid #E3E1DC !important;border-radius:12px !important;background:#fff !important;} .oc-money:focus-within{border-color:#3730B3 !important;box-shadow:0 0 0 3px rgba(55,48,179,.12);}
+.oc-reasons button{height:36px;padding:0 13px !important;border-radius:10px !important;border:1px solid #E3E1DC !important;font:500 13.5px Inter,sans-serif !important;}
+.oc-reasons button.on{background:#3730B3 !important;border-color:#3730B3 !important;color:#fff !important;}
+.oc-had input{accent-color:#3730B3 !important;}
+html body .oc-box textarea{width:100%;border:1px solid #E3E1DC !important;border-radius:12px !important;padding:10px 12px !important;font:14px Inter,sans-serif;box-shadow:none !important;}
+.oc-l{display:block;margin:14px 0 6px;font:500 13px Inter,sans-serif;color:#3D424D;}
+html body .oc-sel{width:100%;height:44px;border:1px solid #E3E1DC !important;border-radius:11px !important;padding:0 12px !important;font:14px Inter,sans-serif;background:#fff;box-shadow:none !important;}
+.oc-board{margin-top:14px;padding:10px 12px;border-radius:11px;background:#F6F5F2;font-size:13px;color:#4A4F59;}
+html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="dark"] .oc-money,html[data-theme="dark"] .oc-sel{background:var(--panel) !important;} html[data-theme="dark"] .oc-board{background:rgba(255,255,255,.05);color:var(--slate);}
+
 </style>
 </head>
 <body>
@@ -1518,7 +1535,39 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   const CUR = (()=>{ try { return localStorage.getItem('lead_ledger_currency_v1') || 'EUR'; } catch(e){ return 'EUR'; } })();
   const money = (v)=> { try { return new Intl.NumberFormat(undefined, {style: 'currency', currency: CUR, maximumFractionDigits: v % 1 ? 2 : 0}).format(v); } catch(e){ return '€' + Math.round(v); } };
   const curSym = (()=>{ try { return new Intl.NumberFormat(undefined, {style: 'currency', currency: CUR}).formatToParts(0).find((x)=> x.type === 'currency').value; } catch(e){ return '€'; } })();
-  const LOST_REASONS = ['Price', 'Timing', 'No budget', 'Chose someone else', 'Went silent after the call', 'Not the right fit', 'Other'];
+  const LOST_REASONS = ['Never replied', 'Price', 'Timing', 'No budget', 'Chose someone else', 'Went silent after the call', 'Not the right fit', 'Other'];   // the same reasons as in the lead board
+  // ---------- this person on a lead board: update the lead there, or add it to a board if it isn't on one yet ----------
+  let ocBoards = null;
+  const isLinked = (c)=> !!(c.prospect.lead && c.prospect.lead.boardId && c.prospect.lead.leadId);
+  function boardPickHTML(c){
+    if(isLinked(c)) return `<div class="oc-board">Also saved on <b>${esc(c.prospect.lead.boardName || 'your lead board')}</b>.</div>`;
+    return `<label class="oc-l" for="ocBoard">Add to a lead board</label><select id="ocBoard" class="oc-sel"><option value="">Loading your boards…</option></select>`;
+  }
+  async function fillBoardPick(d){
+    const sel = d.querySelector('#ocBoard'); if(!sel) return;
+    try { if(!ocBoards){ const bs = await db.collection('workspaces').doc(wsId).collection('boards').get(); ocBoards = bs.docs.filter((x)=> !x.data().deleted).map((x)=> ({id: x.id, name: x.data().name || 'Board'})); } } catch(e){ ocBoards = []; }
+    let last = ''; try { last = localStorage.getItem('ptDmToBoard') || ''; } catch(e){ /* fine */ }
+    sel.innerHTML = `<option value="">Don’t add to a board</option>` + ocBoards.map((b)=> `<option value="${esc(b.id)}"${b.id === last ? ' selected' : ''}>${esc(b.name)}</option>`).join('');
+    if(!ocBoards.some((b)=> b.id === last) && ocBoards[0]) sel.value = ocBoards[0].id;
+  }
+  async function toBoard(c, d, fields){                                    // fields: what this lead should carry (revenue, lost reason)
+    if(isLinked(c)){ boardFlags(c, fields); return true; }
+    const sel = d && d.querySelector('#ocBoard'), bId = sel ? sel.value : ''; if(!bId) return false;
+    const b = (ocBoards || []).find((x)=> x.id === bId) || {name: 'Board'};
+    try { localStorage.setItem('ptDmToBoard', bId); } catch(e){ /* fine */ }
+    const P = c.prospect, st = dmStage(c), hl = String(P.headline || ''), mm = /^(.*?)(?:\s+(?:at|@|bij|chez|bei)\s+|,\s+)(.+)$/i.exec(hl.split('|')[0].trim());
+    const ref = db.collection('workspaces').doc(wsId).collection('boards').doc(bId).collection('leads').doc();
+    const data = Object.assign({name: P.name, email: '', phone: '', company: mm ? mm[2].trim().slice(0, 120) : '', jobTitle: (mm ? mm[1] : hl.split('|')[0]).trim().slice(0, 120), linkedinUrl: P.linkedinUrl || '',
+      source: 'LinkedIn', status: st.status, temperature: 'Warm', callDate: null, notes: 'Added from your LinkedIn DM log.',
+      requestSent: true, requestAccepted: true, contacted: st.contacted, replied: st.replied, showedUp: st.status === 'Won', noShow: !!c.noShow,
+      revenue: null, buyingSignals: [], customOutreach: [], customBuyingSignals: [], createdByUid: me, createdAt: FV.serverTimestamp()}, leadDatesOf(c), fields);
+    try {
+      await ref.set(data);
+      c.prospect.lead = {boardId: bId, leadId: ref.id, boardName: b.name};
+      await db.collection('linkedinDmLogs').doc(c.id).update({'prospect.lead': c.prospect.lead, updatedAt: FV.serverTimestamp()}).catch(()=>{});
+      renderList(); return b.name;
+    } catch(e){ console.error(e); toast('Couldn’t add them to the lead board. Try again.', true); return false; }
+  }
   function ocDialog(inner, onSave){                                          // a small window after Closed or Lost
     const old = document.getElementById('ocDlg'); if(old) old.remove();
     const d = document.createElement('div'); d.id = 'ocDlg'; d.className = 'oc-ov'; d.innerHTML = `<div class="oc-box" role="dialog" aria-modal="true">${inner}<div class="oc-btns"><button type="button" data-oc="skip">Skip</button><button type="button" class="pri" data-oc="save">Save</button></div></div>`;
@@ -1532,21 +1581,25 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   }
   function askValue(c){
     const nm = first(c.prospect.name), linked = !!(c.prospect.lead && c.prospect.lead.leadId);
-    ocDialog(`<h3>🏆 Closed with ${esc(nm)}!</h3><p>What’s the deal worth? It shows in your statistics${linked ? ', and as the revenue of this lead in your board' : ''}.</p>
-      <label class="oc-money"><span>${esc(curSym)}</span><input type="number" min="0" step="any" inputmode="decimal" id="ocVal" placeholder="e.g. 5000" value="${c.closed && c.closed.value ? c.closed.value : ''}"></label>`, (d)=>{
+    const dlg = ocDialog(`<div class="oc-ic oc-ic-won"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div><h3>Closed with ${esc(nm)}</h3><p>What’s the deal worth? It goes into your statistics and onto the lead board as this lead’s revenue.</p>
+      <label class="oc-money"><span>${esc(curSym)}</span><input type="number" min="0" step="any" inputmode="decimal" id="ocVal" placeholder="5000" value="${c.closed && c.closed.value ? c.closed.value : ''}"></label>
+      ${boardPickHTML(c)}`, async (d)=>{
       const v = parseFloat(String(d.querySelector('#ocVal').value).replace(',', '.'));
       if(!c.closed) return;
-      if(v > 0){ c.closed.value = Math.round(v * 100) / 100; boardFlags(c, {revenue: c.closed.value}); } else delete c.closed.value;
+      if(v > 0) c.closed.value = Math.round(v * 100) / 100; else delete c.closed.value;
       save(c, {closed: c.closed}); renderThread(true); renderList(); renderStats();
-      if(v > 0) toast(`Saved: ${money(c.closed.value)} deal with ${nm}.`);
+      const added = await toBoard(c, d, Object.assign({status: 'Won', showedUp: true, contacted: true}, v > 0 ? {revenue: c.closed.value} : {}));
+      toast(v > 0 ? `Saved: ${money(c.closed.value)} deal with ${nm}${typeof added === 'string' ? `, added to ${added}` : added ? ', also on your lead board' : ''}.` : (typeof added === 'string' ? `${nm} added to ${added} as Won.` : `Saved.`));
     });
+    fillBoardPick(dlg);
   }
   function askReason(c){
     const nm = first(c.prospect.name), cur0 = (c.lost && c.lost.reason) || '';
-    const d = ocDialog(`<h3>Why didn’t it work out with ${esc(nm)}?</h3><p>Over time, you’ll see your most common reasons in your statistics.</p>
+    const d = ocDialog(`<h3>Why was this lost?</h3><p>${esc(nm)} moved to Lost. One tap tells your statistics where your deals go.</p>
       <div class="oc-reasons">${LOST_REASONS.map((r)=> `<button type="button" data-reason="${esc(r)}" class="${r === cur0 ? 'on' : ''}">${esc(r)}</button>`).join('')}</div>
       <label class="oc-had"><input type="checkbox" id="ocHad" ${c.booked ? 'checked' : ''}> We had a call booked</label>
-      <textarea id="ocNote" rows="2" placeholder="A note for yourself (optional)">${esc((c.lost && c.lost.note) || '')}</textarea>`, (d)=>{
+      <textarea id="ocNote" rows="2" placeholder="Anything to remember (optional)">${esc((c.lost && c.lost.note) || '')}</textarea>
+      ${boardPickHTML(c)}`, async (d)=>{
       if(!c.lost) return; const on = d.querySelector('[data-reason].on'), note = d.querySelector('#ocNote').value.trim().slice(0, 300);
       // a lost deal after a call still counts as a booked call in your statistics and in the timer
       const had = d.querySelector('#ocHad').checked;
@@ -1555,7 +1608,10 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
       if(on) c.lost.reason = on.dataset.reason; else delete c.lost.reason;
       if(note) c.lost.note = note; else delete c.lost.note;
       save(c, {lost: c.lost}); renderThread(true); renderList(); renderStats();
+      const added = await toBoard(c, d, Object.assign({status: 'Lost', lostReason: c.lost.reason || '', lostNote: c.lost.note || '', lostAt: FV.serverTimestamp()}, had ? {callDate: ymd(c.booked && c.booked.at || Date.now())} : {}));
+      if(typeof added === 'string') toast(`${nm} added to ${added} as Lost${c.lost.reason ? ': ' + c.lost.reason : ''}.`);
     });
+    fillBoardPick(d);
     d.querySelector('.oc-reasons').addEventListener('click', (e)=>{ const b = e.target.closest('[data-reason]'); if(!b) return; const was = b.classList.contains('on');
       d.querySelectorAll('[data-reason]').forEach((x)=> x.classList.remove('on')); if(!was) b.classList.add('on'); });
   }
