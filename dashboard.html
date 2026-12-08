@@ -2639,6 +2639,7 @@ html body .lx-stage select:hover{background-color:#fff !important;border-color:#
 .lx-next.lx-n-warn{color:#9A5B00;font-weight:500}
 .lx-next.lx-n-good{color:#1F7A4F;font-weight:500}
 .lx-next.lx-n-mute{color:#8A8F99}
+.lx-next-link{cursor:pointer}.lx-next-link:hover{color:#3730B3 !important;text-decoration:underline;text-underline-offset:2px}
 .lx-touch{font-size:13px;color:#4A4F59;white-space:nowrap}
 .lx-touch.lx-slow{color:#9A5B00}
 .lx-touch.lx-late{color:#B42318;font-weight:500}
@@ -5125,7 +5126,9 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
       const savePromise = wasEditing
         ? leadsCollection.doc(editingId).update(data)
         : leadsCollection.add(data);
-      savePromise.then(()=>{
+      const prevLost = wasEditing ? ((leads.find(x=>x.id===editingId)||{}).status === 'Lost') : false, savedId = editingId;
+      savePromise.then((ref)=>{
+        if(data.status === 'Lost' && !prevLost) setTimeout(()=>askLostReason([wasEditing ? savedId : (ref && ref.id)]), 250);
         showToast(wasEditing ? t('leadUpdated') : t('leadSaved'));
         clearForm();
         if(window.__lxCloseSheet) window.__lxCloseSheet();
@@ -5449,6 +5452,44 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
     document.addEventListener('keydown', key);
     document.body.appendChild(ov); setTimeout(()=>inp.focus(), 30);
   }
+  // ---------- why a deal was lost: one quick question when a lead moves to Lost ----------
+  const LOST_REASONS = ['Never replied','Price','Timing','No budget','Chose someone else','Went silent after the call','Not the right fit','Other'];
+  function askLostReason(ids){
+    ids = (ids||[]).filter(Boolean); if(!ids.length) return;
+    if(!document.getElementById('lostAskCss')){
+      const st = document.createElement('style'); st.id = 'lostAskCss';
+      st.textContent = '.lost-ov{position:fixed;inset:0;z-index:4000;background:rgba(12,14,19,.38);display:flex;align-items:center;justify-content:center;padding:20px;animation:lostIn .15s ease}'
+        + '.lost-box{width:100%;max-width:460px;background:var(--panel,#fff);color:var(--ink,#0C0E13);border-radius:18px;padding:26px;box-shadow:0 40px 90px -30px rgba(12,14,19,.45);border:1px solid var(--border,#E8E6E1)}'
+        + '.lost-box h3{margin:0 0 6px;font:600 21px/1.25 "Inter Tight",Inter,sans-serif;letter-spacing:-.025em}.lost-box p{margin:0 0 16px;font-size:14px;line-height:1.55;color:var(--slate,#646978)}'
+        + '.lost-rs{display:flex;flex-wrap:wrap;gap:8px}.lost-rs button{height:36px;padding:0 13px;border-radius:10px;border:1px solid var(--border,#E3E1DC);background:var(--panel,#fff);color:var(--ink,#2B2F38);font:500 13.5px Inter,sans-serif;cursor:pointer;transition:border-color .15s,background .15s}'
+        + '.lost-rs button:hover{border-color:#CFCCC5}.lost-rs button.on{background:#3730B3;border-color:#3730B3;color:#fff}'
+        + 'html body .lost-ov textarea{width:100%;margin-top:14px;min-height:64px;border:1px solid var(--border,#E3E1DC) !important;border-radius:12px !important;padding:10px 12px !important;font:14px Inter,sans-serif;resize:vertical;box-shadow:none !important;background:var(--panel,#fff)}'
+        + '.lost-act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.lost-act button{height:42px;padding:0 18px;border-radius:11px;font:600 14px Inter,sans-serif;cursor:pointer;border:1px solid var(--border,#E3E1DC);background:var(--panel,#fff);color:var(--ink,#0C0E13)}'
+        + '.lost-act .ok{background:#3730B3;border-color:#3730B3;color:#fff}.lost-act .ok:hover{background:#2A2494}.lost-act .ok:disabled{opacity:.45;cursor:default}@keyframes lostIn{from{opacity:0}to{opacity:1}}';
+      document.head.appendChild(st);
+    }
+    const one = ids.length===1 ? leads.find(x=>x.id===ids[0]) : null;
+    const ov = document.createElement('div'); ov.className = 'lost-ov';
+    ov.innerHTML = '<div class="lost-box" role="dialog" aria-modal="true"><h3>Why was this lost?</h3><p></p><div class="lost-rs">' + LOST_REASONS.map(r=>'<button type="button" data-r="'+esc(r)+'">'+esc(r)+'</button>').join('') + '</div><textarea placeholder="Anything to remember (optional)"></textarea><div class="lost-act"><button type="button" data-skip>Skip</button><button type="button" class="ok" data-ok disabled>Save reason</button></div></div>';
+    ov.querySelector('p').textContent = (one ? (one.name || one.company || 'This lead') : ids.length + ' leads') + ' moved to Lost. One tap tells Statistics where your deals go.';
+    let pick = one && one.lostReason ? one.lostReason : '';
+    const okB = ov.querySelector('[data-ok]'), note = ov.querySelector('textarea');
+    if(one && one.lostNote) note.value = one.lostNote;
+    const paint = ()=>{ ov.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on', b.dataset.r===pick)); okB.disabled = !pick; };
+    const done = ()=>{ ov.remove(); document.removeEventListener('keydown', key); };
+    const save = ()=>{
+      if(!pick) return;
+      const upd = {lostReason: pick, lostNote: note.value.trim().slice(0,500), lostAt: firebase.firestore.FieldValue.serverTimestamp()};
+      const batch = db.batch(); ids.forEach(id=>batch.update(leadsCollection.doc(id), upd));
+      batch.commit().then(()=>showToast('Reason saved: ' + pick)).catch(err=>showToast(t('couldNotUpdateStatus') + ' ' + friendlyErr(err), true));
+      done();
+    };
+    const key = (e)=>{ if(e.key === 'Escape') done(); if(e.key === 'Enter' && e.target !== note) save(); };
+    ov.addEventListener('click', (e)=>{ const r = e.target.closest('[data-r]'); if(r){ pick = r.dataset.r; paint(); return; } if(e.target === ov || e.target.closest('[data-skip]')) done(); if(e.target.closest('[data-ok]')) save(); });
+    document.addEventListener('keydown', key); paint();
+    document.body.appendChild(ov);
+  }
+  window.__askLostReason = askLostReason;
   function updateStatus(id, status){
     const l = leads.find(x=>x.id===id);
     const updates = {status};
@@ -5459,7 +5500,7 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
       updates.contacted = true;
       if(!l.contactedAt) updates.contactedAt = firebase.firestore.FieldValue.serverTimestamp();
     }
-    leadsCollection.doc(id).update(updates).then(()=>{ if(status === 'Won' && l && l.status !== 'Won') askDealAmount(l); }).catch(err=>{
+    leadsCollection.doc(id).update(updates).then(()=>{ if(status === 'Won' && l && l.status !== 'Won') askDealAmount(l); if(status === 'Lost' && l && l.status !== 'Lost') askLostReason([id]); }).catch(err=>{
       showToast(t('couldNotUpdateStatus') + ' ' + friendlyErr(err), true);
     });
   }
@@ -6107,7 +6148,7 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
   function lxNext(l){
     const st = l.status || 'New';
     if(st==='Won') return {text:'Won' + (parseFloat(l.revenue) ? ' · ' + formatMoney(l.revenue) : ''), tone:'good'};
-    if(st==='Lost') return {text:'Closed', tone:'mute'};
+    if(st==='Lost') return {text: l.lostReason ? 'Lost: ' + l.lostReason : 'Lost: add the reason', tone:'mute'};
     if(l.showedUp) return {text:'Showed up: send the proposal', tone:'act'};
     if(l.noShow) return {text:'No-show: rebook the call', tone:'warn'};
     if(st==='Call booked'){ const c = lxTime(l.callDate); return {text: c ? 'Call ' + new Date(c).toLocaleDateString(undefined,{day:'numeric',month:'short'}) : 'Call booked', tone:'act'}; }
@@ -6151,7 +6192,7 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
       </div>
       <div class="lx-prog">
         <div class="lx-steps" onclick="event.stopPropagation()">${steps.map(s=>`<button type="button" class="lx-step${s.on?' on':''}${s.bad?' bad':''}" title="${esc(s.label)}" onclick="window.__lxStep('${l.id}','${s.key}')"><i></i></button>`).join('')}<span class="lx-steps-n">${done}/${steps.length}</span></div>
-        <div class="lx-next lx-n-${nx.tone}">${esc(nx.text)}</div>
+        <div class="lx-next lx-n-${nx.tone}${st==='Lost'?' lx-next-link':''}"${st==='Lost'?` onclick="event.stopPropagation();window.__askLostReason(['${l.id}'])" title="${l.lostReason?'Change the reason':'Add why this was lost'}"`:''}>${esc(nx.text)}</div>
       </div>
       <div class="lx-touch${ltTone}" title="${lt?new Date(lt).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}):''}">${lxAgo(lt)}</div>
       <div class="lx-val${rev?'':' lx-mute'}">${rev ? formatMoney(rev) : '—'}</div>
@@ -6306,6 +6347,7 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
     batch.commit().then(()=>{
       showToast(`${t('movedWord')} ${ids.length} ${ids.length===1?t('lead_singular'):t('lead_plural')} ${t('toWord')} ${t(STATUS_LABEL_KEYS[status]||'st_new')}`);
       document.getElementById('bulkStatusSelect').value = '';
+      if(status === 'Lost') askLostReason(ids.filter(id=>{ const x = leads.find(y=>y.id===id); return x && !x.lostReason; }));
     }).catch(err=>{
       showToast(t('couldNotUpdateLeads') + ' ' + friendlyErr(err), true);
     });
@@ -8328,6 +8370,7 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
           leadsCollection.doc(l.id).update(updates).then(()=>{
             showToast(`${t('movedWord')} ${l.name||t('lead_singular')} ${t('toWord')} ${t(STATUS_LABEL_KEYS[newStatus]||'st_new')}`);
             if(newStatus === 'Won') askDealAmount(l);
+            if(newStatus === 'Lost') askLostReason([l.id]);
           }).catch(err=>{
             showToast(t('couldNotUpdateStatus') + ' ' + friendlyErr(err), true);
           });
