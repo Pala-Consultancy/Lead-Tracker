@@ -263,6 +263,8 @@
     '.v-lb button{position:absolute;border:0;background:rgba(255,255,255,.12);color:#fff;width:46px;height:46px;border-radius:50%;font:400 28px/46px Inter,sans-serif;cursor:pointer;} .v-lb button:hover{background:rgba(255,255,255,.22);}',
     '.v-lb .v-lb-x{top:20px;right:20px;} .v-lb .v-lb-p{left:20px;top:50%;margin-top:-23px;} .v-lb .v-lb-n{right:20px;top:50%;margin-top:-23px;}',
     '.v-lb .v-lb-c{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.75);font:500 13px Inter,sans-serif;}',
+    '.vsl .v-opt{font-weight:400;color:var(--mut);font-size:.92em;}',
+    '.vsl .v-chs input[type=checkbox]{border-radius:5px;}',
     '.vsl .m-gen{display:flex;flex-direction:column;justify-content:space-between;padding:30px 28px;background:var(--acc);color:var(--acc-ink);text-align:left;}',
     '.vsl .m-gen small{font:600 11px Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.75;}',
     '.vsl .m-gen b{display:block;font:700 clamp(22px,2.4vw,28px)/1.12 var(--hf,"Inter Tight"),Inter,sans-serif;letter-spacing:-.03em;margin-top:14px;}',
@@ -541,16 +543,19 @@
       },
       form: function () {
         if (P.cta.action !== 'form') return '<div class="v-wrap v-cta" data-ctablock2>' + btnHTML() + '</div>';
-        var F = P.form, qs = (F.questions || []).filter(function (q) { return q && q.label; }).slice(0, 6);
+        var F = P.form, qs = (F.questions || []).filter(function (q) { return q && q.label; }).slice(0, 15), RQ = F.req || {};
+        var opt = function (on) { return on ? '' : ' <span class="v-opt">(optional)</span>'; };
+        var std = function (k, label, type, ac, max) { return F[k] ? '<div class="v-f"><label for="vf-' + k + '">' + label + opt(RQ[k]) + '</label><input id="vf-' + k + '" name="' + k + '" type="' + type + '"' + (ac ? ' autocomplete="' + ac + '"' : '') + ' maxlength="' + max + '"' + (RQ[k] ? ' data-req' : '') + '></div>' : ''; };
         return '<section class="v-wrap v-sec" id="apply"><form class="v-form' + (MAG ? ' m-form' : '') + '" data-form novalidate>' + T('form.title', 'h2', '', 'Title') + (F.sub || ED ? T('form.sub', 'p', 'fs', 'A line under the title') : '') +
           '<div class="v-f"><label for="vf-name">Your name</label><input id="vf-name" name="name" autocomplete="name" required maxlength="120"></div>' +
           '<div class="v-f"><label for="vf-email">Your email</label><input id="vf-email" name="email" type="email" autocomplete="email" required maxlength="200"></div>' +
-          (F.phone ? '<div class="v-f"><label for="vf-phone">Your phone number</label><input id="vf-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></div>' : '') +
-          (F.company ? '<div class="v-f"><label for="vf-company">Your company</label><input id="vf-company" name="company" autocomplete="organization" maxlength="120"></div>' : '') +
+          std('phone', 'Your phone number', 'tel', 'tel', 40) + std('company', 'Your company', 'text', 'organization', 120) + std('site', 'Your website', 'url', 'url', 200) +
+          std('linkedin', 'Your LinkedIn profile', 'url', '', 200) + std('jobTitle', 'Your job title', 'text', 'organization-title', 120) +
           qs.map(function (q, i) {
-            var o2 = (q.options || []).filter(function (o) { return String(o || '').trim(); });
-            if (q.type === 'choice' && o2.length) return '<div class="v-f"><label>' + esc(q.label) + '</label><div class="v-chs">' + o2.map(function (o) { return '<label><input type="radio" name="q' + i + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div></div>';
-            return '<div class="v-f"><label for="vf-q' + i + '">' + esc(q.label) + '</label><textarea id="vf-q' + i + '" name="q' + i + '" maxlength="1500"></textarea></div>';
+            var o2 = (q.options || []).filter(function (o) { return String(o || '').trim(); }), t = q.type === 'text' ? 'long' : (q.type || 'short'), rq = q.required ? ' data-req' : '';
+            if ((t === 'choice' || t === 'multi') && o2.length) return '<div class="v-f" data-grp="q' + i + '"' + rq + '><label>' + esc(q.label) + opt(q.required) + '</label><div class="v-chs">' + o2.map(function (o) { return '<label><input type="' + (t === 'multi' ? 'checkbox' : 'radio') + '" name="q' + i + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div></div>';
+            if (t === 'long') return '<div class="v-f"><label for="vf-q' + i + '">' + esc(q.label) + opt(q.required) + '</label><textarea id="vf-q' + i + '" name="q' + i + '" maxlength="1500"' + rq + '></textarea></div>';
+            return '<div class="v-f"><label for="vf-q' + i + '">' + esc(q.label) + opt(q.required) + '</label><input id="vf-q' + i + '" name="q' + i + '" type="' + (t === 'number' ? 'number' : t === 'url' ? 'url' : 'text') + '" maxlength="300"' + rq + '></div>';
           }).join('') +
           '<input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
           '<button class="v-btn" type="submit">' + (ED ? '<span data-ed="form.button" data-ph="Button text" contenteditable="plaintext-only">' + esc(F.button || '') + '</span>' : esc(F.button || 'Send')) + ICON.arrow + '</button><div class="v-err" data-err hidden></div>' +
@@ -668,10 +673,13 @@
     var form = Q('[data-form]');
     if (form) form.addEventListener('submit', function (e) {
       e.preventDefault(); var err = Q('[data-err]'); err.hidden = true;
-      var fd = new FormData(form), data = {name: String(fd.get('name') || '').trim(), email: String(fd.get('email') || '').trim(), phone: String(fd.get('phone') || '').trim(), company: String(fd.get('company') || '').trim(), website: String(fd.get('website') || ''), answers: []};
-      (P.form.questions || []).filter(function (q) { return q && q.label; }).slice(0, 6).forEach(function (q, i) { data.answers.push({q: q.label, a: String(fd.get('q' + i) || '').trim()}); });
+      var fd = new FormData(form), val = function (k) { return String(fd.get(k) || '').trim(); };
+      var data = {name: val('name'), email: val('email'), phone: val('phone'), company: val('company'), site: val('site'), linkedin: val('linkedin'), jobTitle: val('jobTitle'), website: String(fd.get('website') || ''), answers: []};
+      (P.form.questions || []).filter(function (q) { return q && q.label; }).slice(0, 15).forEach(function (q, i) { data.answers.push({q: q.label, a: fd.getAll('q' + i).map(function (x) { return String(x).trim(); }).filter(Boolean).join(', ')}); });
       if (!data.name) { err.textContent = 'Please fill in your name.'; err.hidden = false; return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) { err.textContent = 'Please fill in a valid email address.'; err.hidden = false; return; }
+      var miss = [].slice.call(form.querySelectorAll('[data-req]')).filter(function (el) { return el.matches('[data-grp]') ? !el.querySelector('input:checked') : !String(el.value || '').trim(); })[0];
+      if (miss) { var lb = (miss.matches('[data-grp]') ? miss : miss.closest('.v-f')).querySelector('label'); var nm = lb ? lb.childNodes[0].textContent.trim() : 'the required fields'; err.textContent = 'Please fill in: ' + nm + (/[?.!]$/.test(nm) ? '' : '.'); err.hidden = false; try { (miss.matches('[data-grp]') ? miss.querySelector('input') : miss).focus(); } catch (x) {} return; }
       if (opts.preview) { err.textContent = MAG ? 'This is the preview: on your live page, this sends them the guide.' : 'This is the preview: on your live page, this sends the application.'; err.hidden = false; return; }
       var btn = form.querySelector('button[type=submit]'), lab = btn.innerHTML; btn.disabled = true; btn.textContent = 'Sending…';
       Promise.resolve(opts.onSubmit ? opts.onSubmit(data) : null).then(function () {

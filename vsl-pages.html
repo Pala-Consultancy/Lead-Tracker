@@ -84,6 +84,12 @@
   .seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font:600 12.5px Inter,sans-serif;color:var(--slate);}
   .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);}
   .row{display:flex;gap:10px;align-items:center;} .row > *{flex:1;}
+  .ff{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel,#fff);}
+  .ff-r{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-top:1px solid var(--line);font-size:13.5px;}
+  .ff-r:first-child{border-top:0;} .ff-r .ff-n{flex:1;font-weight:500;} .ff-r:not(.on):not(.fixed) .ff-n{color:var(--slate,#646978);}
+  .ff-r.fixed em{font-style:normal;font-size:12px;color:var(--slate2,#8A8E99);} .ff-r.fixed .ff-n{padding-left:50px;}
+  .ff-q{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel,#fff);font:600 12px Inter,sans-serif;color:var(--slate,#646978);cursor:pointer;}
+  .ff-q.on{background:#EEEDFB;border-color:#D9D6F5;color:#3730B3;}
   .li{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--paper);position:relative;}
   .li .x{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:8px;border:0;background:none;color:var(--slate2);font-size:16px;}
   .li .x:hover{background:var(--panel2);color:var(--bad);}
@@ -408,7 +414,7 @@
       `<div class="f"><label>The guide itself</label><div class="row"><input class="in" data-k="magnet.file" value="${esc(M.file || '')}" placeholder="https://… (a PDF, Google Drive, Dropbox or Notion link)"><button type="button" class="btn sm" data-upfile="magnet.file" style="flex:none">Upload PDF</button></div><div class="hint">${/^https:\/\//i.test(M.file || '') ? '✓ People get this link by email, and can download it straight after signing up.' : 'This is what people get after they sign up. Upload a PDF, or paste a link that anyone can open.'}</div></div>` +
       imgF('magnet.cover', 'Cover image (optional)', 'Leave it empty for a clean cover made from your title and colour. Upright images (3 by 4) look best.'));
     h += grp('form', IC.form, 'Sign-up form', inp('form.title', 'Title', 'Get the free guide') + inp('form.sub', 'Line under the title', 'Enter your name and email…') +
-      '<div class="f"><label>Questions</label><div class="hint" style="margin:0 0 4px">Name and email are always asked. Fewer questions means more sign-ups.</div>' + chk('form.company', 'Ask for their company') + chk('form.phone', 'Ask for their phone number') + '</div>' +
+      fieldsEd('Fewer questions usually means more sign-ups. Answers go on the lead’s card.') +
       inp('form.button', 'Button text', 'Send me the guide') +
       `<div class="f"><label>Add everyone who signs up to</label><select class="in" data-k="form.boardId" id="boardSel"><option value="">Pick a lead board</option>${(boards || []).map((b) => `<option value="${esc(b.id)}"${P.form.boardId === b.id ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select><div class="hint">They come in as a new lead with status New and source Website.</div></div>`);
     if (!boards) loadBoards();
@@ -485,14 +491,30 @@
     };
     return items.map(one).join('') + `<button type="button" class="add" data-addto="${path}" data-kind="${kind}">+ Add ${noun.toLowerCase()}</button>`;
   }
+
+  // ---------- the form's fields: name and email always, then whatever the owner wants to ask ----------
+  const STD_FIELDS = [['phone', 'Phone number'], ['company', 'Company'], ['site', 'Website'], ['linkedin', 'LinkedIn profile'], ['jobTitle', 'Job title']];
+  const Q_TYPES = [['short', 'Short answer'], ['long', 'Long answer'], ['choice', 'Pick one'], ['multi', 'Pick one or more'], ['number', 'Number'], ['url', 'A link']];
+  const Q_MAX = 15;
+  function fieldsEd(hint) {
+    const F = cur.page.form, req = F.req || {};
+    let h = `<div class="f"><label>What you ask</label><div class="hint" style="margin:0 0 8px">${hint}</div><div class="ff">` +
+      '<div class="ff-r fixed"><span class="ff-n">Name</span><em>Always asked</em></div><div class="ff-r fixed"><span class="ff-n">Email</span><em>Always asked</em></div>' +
+      STD_FIELDS.map(([k, l]) => `<div class="ff-r${F[k] ? ' on' : ''}"><button type="button" class="sw${F[k] ? ' on' : ''}" data-fftog="${k}" aria-label="Ask for ${l.toLowerCase()}"></button><span class="ff-n">${l}</span>${F[k] ? `<button type="button" class="ff-q${req[k] ? ' on' : ''}" data-ffreq="${k}">${req[k] ? 'Required' : 'Optional'}</button>` : ''}</div>`).join('') + '</div></div>';
+    h += `<div class="f"><label>Your own questions</label>` + (F.questions || []).map((q, i) => {
+      const t = q.type === 'text' ? 'long' : (q.type || 'short');
+      return `<div class="li"><button type="button" class="x" data-del="form.questions" data-i="${i}" aria-label="Remove">×</button>
+        <div class="f"><label>Question ${i + 1}</label><input class="in" data-k="form.questions.${i}.label" value="${esc(q.label)}" placeholder="For example: What’s your monthly revenue?"></div>
+        <div class="row" style="gap:8px;align-items:center"><select class="in" data-qtype="${i}" style="flex:1">${Q_TYPES.map(([v, l]) => `<option value="${v}"${t === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        <button type="button" class="ff-q${q.required ? ' on' : ''}" data-qreq="${i}" style="flex:none">${q.required ? 'Required' : 'Optional'}</button></div>
+        ${t === 'choice' || t === 'multi' ? `<div class="f" style="margin-top:8px"><label>Choices (one per line)</label><textarea class="in" data-opts="${i}" rows="3">${esc((q.options || []).join('\n'))}</textarea></div>` : ''}</div>`;
+    }).join('') + ((F.questions || []).length < Q_MAX ? '<button type="button" class="add" data-addto="form.questions" data-kind="question">+ Add a question</button>' : `<div class="hint">You can ask up to ${Q_MAX} questions.</div>`) + '</div>';
+    return h;
+  }
   function formEd() {
     const F = cur.page.form;
     let h = inp('form.title', 'Title', 'Apply for your free call') + inp('form.sub', 'Line under the title', 'Answer a few short questions…');
-    h += '<div class="f"><label>Questions</label><div class="hint" style="margin:0 0 4px">Name and email are always asked.</div>' + chk('form.phone', 'Ask for their phone number') + chk('form.company', 'Ask for their company') + '</div>';
-    h += (F.questions || []).map((q, i) => `<div class="li"><button type="button" class="x" data-del="form.questions" data-i="${i}" aria-label="Remove">×</button><div class="f"><label>Your question</label><input class="in" data-k="form.questions.${i}.label" value="${esc(q.label)}"></div>
-      <div class="f"><div class="seg" data-seg="form.questions.${i}.type"><button type="button" data-v="text" class="${q.type !== 'choice' ? 'on' : ''}">Their own answer</button><button type="button" data-v="choice" class="${q.type === 'choice' ? 'on' : ''}">Pick one</button></div></div>
-      ${q.type === 'choice' ? `<div class="f"><label>Choices (one per line)</label><textarea class="in" data-opts="${i}" rows="3">${esc((q.options || []).join('\n'))}</textarea></div>` : ''}</div>`).join('');
-    if ((F.questions || []).length < 6) h += '<button type="button" class="add" data-addto="form.questions" data-kind="question">+ Add question</button>';
+    h += fieldsEd('Answers go on the lead’s card and in the email you get.');
     h += inp('form.button', 'Button text', 'Send my application');
     h += `<div class="f"><label>Add each application as a lead on</label><select class="in" data-k="form.boardId" id="boardSel"><option value="">Don’t add to a board</option>${(boards || []).map((b) => `<option value="${esc(b.id)}"${F.boardId === b.id ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select><div class="hint">New leads come in with status New and source Website. Their answers go in the notes.</div></div>`;
     if (!boards) loadBoards();
@@ -520,15 +542,18 @@
     if (t.type === 'checkbox' && k === 'cta.hideBelow') return;
     if (k === 'cta.delay') { clearTimeout(window.__rb); window.__rb = setTimeout(rebuild, 700); }
   });
-  $('form').addEventListener('change', (e) => { if (e.target.dataset.lsize) { cur.page.blocks[e.target.dataset.lsize].size = e.target.value; changed(); return; } if (e.target.tagName === 'SELECT' && e.target.dataset.k) { set(cur.page, e.target.dataset.k, e.target.value); changed(); } });
+  $('form').addEventListener('change', (e) => { if (e.target.dataset.qtype != null) { cur.page.form.questions[+e.target.dataset.qtype].type = e.target.value; changed(); rebuild(); return; } if (e.target.dataset.lsize) { cur.page.blocks[e.target.dataset.lsize].size = e.target.value; changed(); return; } if (e.target.tagName === 'SELECT' && e.target.dataset.k) { set(cur.page, e.target.dataset.k, e.target.value); changed(); } });
   function rebuild() { const sc = $('form').scrollTop, a = document.activeElement, k = a && a.dataset ? a.dataset.k : null; buildForm(); $('form').scrollTop = sc; if (k) { const el = $('form').querySelector(`[data-k="${k}"]`); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'number') { const n = el.value.length; el.setSelectionRange(n, n); } } } }
   $('form').addEventListener('click', (e) => {
     const sw = e.target.closest('[data-sw]'); if (sw) { e.preventDefault(); const k = sw.dataset.sw; set(cur.page, k, !get(cur.page, k)); sw.classList.toggle('on', !!get(cur.page, k)); changed(); return; }
     const sg = e.target.closest('[data-seg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.seg, sg.dataset.v); if (CASE && sg.parentElement.dataset.seg === 'cta.action' && sg.dataset.v === 'form') { cur.page.hidden = cur.page.hidden || {}; cur.page.hidden.form = false; } changed(); rebuild(); return; }
+    const ft = e.target.closest('[data-fftog]'); if (ft) { e.preventDefault(); const F = cur.page.form; F[ft.dataset.fftog] = !F[ft.dataset.fftog]; changed(); rebuild(); return; }
+    const fr = e.target.closest('[data-ffreq]'); if (fr) { e.preventDefault(); const F = cur.page.form; F.req = F.req || {}; F.req[fr.dataset.ffreq] = !F.req[fr.dataset.ffreq]; changed(); rebuild(); return; }
+    const qr = e.target.closest('[data-qreq]'); if (qr) { e.preventDefault(); const q = cur.page.form.questions[+qr.dataset.qreq]; q.required = !q.required; changed(); rebuild(); return; }
     const del = e.target.closest('[data-del]'); if (del) { get(cur.page, del.dataset.del).splice(+del.dataset.i, 1); changed(); rebuild(); return; }
     const add = e.target.closest('[data-addto]'); if (add) {
       const list = get(cur.page, add.dataset.addto), kind = add.dataset.kind;
-      list.push(kind === 'str' ? '' : kind === 'faq' ? {q: '', a: ''} : kind === 'question' ? {label: '', type: 'text', options: []} : kind === 'stat' ? {value: '', label: ''} : kind === 'part' ? {title: '', body: ''} : kind === 'follow' ? {wait: 3, subject: '', body: ''} : {name: '', role: '', quote: '', result: '', photo: ''});
+      list.push(kind === 'str' ? '' : kind === 'faq' ? {q: '', a: ''} : kind === 'question' ? {label: '', type: 'short', options: [], required: false} : kind === 'stat' ? {value: '', label: ''} : kind === 'part' ? {title: '', body: ''} : kind === 'follow' ? {wait: 3, subject: '', body: ''} : {name: '', role: '', quote: '', result: '', photo: ''});
       changed(); rebuild(); return;
     }
     const up = e.target.closest('[data-up]'); if (up) { upload(up.dataset.up); return; }
