@@ -3262,6 +3262,8 @@ html[data-theme="dark"] .sx-h,html[data-theme="dark"] .sx-kpi-v,html[data-theme=
   function sxCall(l){ return ['Call booked','Won'].includes(l.status) || !!l.showedUp || !!l.noShow || (l.status==='Lost' && !!l.callDate); }
   function sxContacted(l){ return !!l.contacted || !!l.replied || ['Contacted','Call booked','Won'].includes(l.status); }
   function sxReplied(l){ return !!l.replied || ['Call booked','Won'].includes(l.status); }
+  function sxWonT(l){ return sxTime(l.wonAt) || sxAdded(l); }   // a deal counts in the month it closed
+  function sxRevWindow(start, end){ return allLeadsRaw.filter(l=>l.status==='Won' && (()=>{ const t = sxWonT(l); return t && (!start || t>=start) && (!end || t<=end); })()).reduce((s,l)=>s+(parseFloat(l.revenue)||0),0); }
   function sxRevenue(arr){ return arr.filter(l=>l.status==='Won').reduce((s,l)=>s+(parseFloat(l.revenue)||0),0); }
   function sxPct(a,b){ return b>0 ? Math.round(a/b*100) : null; }
   function sxMedian(arr){ if(!arr.length) return null; const a=arr.slice().sort((x,y)=>x-y), m=Math.floor(a.length/2); return a.length%2 ? a[m] : (a[m-1]+a[m])/2; }
@@ -3405,9 +3407,10 @@ html[data-theme="dark"] .sx-h,html[data-theme="dark"] .sx-kpi-v,html[data-theme=
   }
   function lxStatsHTML(){
     const arr = leads, m = sxMetrics(arr), pw = sxPrevWindow(), prevArr = pw ? sxInWindow(allLeadsRaw, pw) : null, pm = prevArr ? sxMetrics(prevArr) : null;
+    m.revenue = sxRevWindow(dateRangeStart, dateRangeEnd); if(pm) pm.revenue = sxRevWindow(pw.start, pw.end);
     const funnel = sxFunnel(arr), speed = sxSpeed(arr), takes = sxTakeaways(m, pm, funnel, arr);
     const now = new Date(), mStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    const monthRev = sxRevenue(allLeadsRaw.filter(l=>sxAdded(l)>=mStart));
+    const monthRev = sxRevWindow(mStart, null);
     const goalPct = monthlyRevenueGoal ? Math.min(100, Math.round(monthRev/monthlyRevenueGoal*100)) : null;
     const dayOfMonth = now.getDate(), daysInMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
     const pace = monthlyRevenueGoal ? Math.round(monthRev / dayOfMonth * daysInMonth) : null;

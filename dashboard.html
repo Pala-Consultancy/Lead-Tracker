@@ -5473,17 +5473,20 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
         + '.deal-in span{font:600 18px Inter,sans-serif;color:var(--slate,#646978);margin-right:6px;} html body .deal-ov .deal-in input,html body .deal-ov .deal-in input:focus,html body .deal-ov .deal-in input:hover{flex:1;border:0 !important;outline:0 !important;box-shadow:none !important;background:none !important;padding:0 !important;height:auto !important;border-radius:0 !important;font:600 20px Inter,sans-serif !important;color:inherit;min-width:0;}'
         + '.deal-act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;} .deal-act button{height:42px;padding:0 18px;border-radius:11px;font:600 14px Inter,sans-serif;cursor:pointer;border:1px solid var(--border,#E2E0DA);background:none;color:inherit;}'
         + '.deal-act .ok{background:#3730B3;border-color:#3730B3;color:#fff;} .deal-act .ok:hover{background:#2A2494;} @keyframes dealIn{from{opacity:0}to{opacity:1}}';
+      st.textContent += '.deal-dl{display:flex;flex-direction:column;gap:6px;margin-top:14px;font:500 13px Inter,sans-serif;color:var(--slate,#4A4F59);} html body .deal-ov .deal-date{height:44px;border:1px solid var(--border,#E3E1DC) !important;border-radius:11px !important;padding:0 12px !important;font:14px Inter,sans-serif;box-shadow:none !important;background:var(--panel,#fff);} html body .deal-ov .deal-date.bad{border-color:#E7A79D !important;} .deal-hint{font-size:12px;color:#8A8F99;margin-top:5px;}';
       document.head.appendChild(st);
     }
     const ov = document.createElement('div'); ov.className = 'deal-ov';
-    ov.innerHTML = '<div class="deal-box" role="dialog" aria-modal="true"><h3></h3><p></p><label class="deal-in"><span></span><input inputmode="decimal" autocomplete="off"></label><div class="deal-act"><button type="button" data-later></button><button type="button" class="ok" data-ok></button></div></div>';
+    ov.innerHTML = '<div class="deal-box" role="dialog" aria-modal="true"><h3></h3><p></p><label class="deal-in"><span></span><input inputmode="decimal" autocomplete="off"></label><label class="deal-dl">Date closed<input type="date" class="deal-date" required></label><div class="deal-hint">The revenue counts in the month the deal closed.</div><div class="deal-act"><button type="button" data-later></button><button type="button" class="ok" data-ok></button></div></div>';
     ov.querySelector('h3').textContent = T[0]; ov.querySelector('p').textContent = T[1].replace('{name}', lead.name || lead.company || 'this lead');
     ov.querySelector('.deal-in span').textContent = sym; ov.querySelector('input').placeholder = T[4];
     ov.querySelector('[data-ok]').textContent = T[2]; ov.querySelector('[data-later]').textContent = T[3];
     const inp = ov.querySelector('input'), done = ()=>{ ov.remove(); document.removeEventListener('keydown', key); };
+    const dIn = ov.querySelector('.deal-date'); dIn.max = todayISO(); dIn.value = lead.wonAt || todayISO();
     const save = ()=>{
       const v = parseRevenueInput(inp.value); if(!(v > 0)){ inp.focus(); return; }
-      leadsCollection.doc(lead.id).update({revenue: v}).then(()=>showToast(formatMoney(v) + ' · ' + (lead.name || ''))).catch(err=>showToast(t('couldNotUpdateStatus') + ' ' + friendlyErr(err), true));
+      if(!dIn.value || dIn.value > todayISO()){ dIn.focus(); dIn.classList.add('bad'); return; }
+      leadsCollection.doc(lead.id).update({revenue: v, wonAt: dIn.value}).then(()=>showToast(formatMoney(v) + ' · ' + (lead.name || ''))).catch(err=>showToast(t('couldNotUpdateStatus') + ' ' + friendlyErr(err), true));
       done();
     };
     const key = (e)=>{ if(e.key === 'Escape') done(); if(e.key === 'Enter') save(); };
@@ -5540,6 +5543,7 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
       updates.contacted = true;
       if(!l.contactedAt) updates.contactedAt = firebase.firestore.FieldValue.serverTimestamp();
     }
+    if(status === 'Won' && l && l.status !== 'Won' && !l.wonAt) updates.wonAt = todayISO();
     leadsCollection.doc(id).update(updates).then(()=>{ if(status === 'Won' && l && l.status !== 'Won') askDealAmount(l); if(status === 'Lost' && l && l.status !== 'Lost') askLostReason([id]); }).catch(err=>{
       showToast(t('couldNotUpdateStatus') + ' ' + friendlyErr(err), true);
     });
@@ -7186,10 +7190,14 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
     });
     const keysAsc = Object.keys(groups).sort();
     const keysDesc = [...keysAsc].reverse();
+    // revenue counts in the month the deal closed (wonAt), or the month the lead was added for older deals
+    const revByWon = {};
+    leads.forEach(l=>{ const r = parseFloat(l.revenue)||0; if(!r) return; const k = monthKey(l.wonAt || l.dateAdded); revByWon[k] = (revByWon[k]||0) + r; });
+    Object.keys(revByWon).forEach(k=>{ if(!keysAsc.includes(k)) keysAsc.push(k); }); keysAsc.sort();
     const revenueByMonth = keysAsc.map(k=>({
       key:k,
       label: monthLabel(k),
-      revenue: groups[k].reduce((s,l)=>s+(parseFloat(l.revenue)||0),0)
+      revenue: revByWon[k] || 0
     }));
     const maxRevenue = Math.max(1, ...revenueByMonth.map(m=>m.revenue));
     const bestMonth = revenueByMonth.reduce((best,m)=> m.revenue>(best?best.revenue:-1) ? m : best, null);
@@ -7242,7 +7250,7 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
 
     const groupsHTML = keysDesc.map(key=>{
       const monthLeads = groups[key].slice().sort((a,b)=>(b.dateAdded||'').localeCompare(a.dateAdded||''));
-      const monthRevenue = monthLeads.reduce((s,l)=>s+(parseFloat(l.revenue)||0),0);
+      const monthRevenue = revByWon[key] || 0;   // deals that closed in this month
       const collapsed = collapsedMonths.has(key);
       const monthWon = monthLeads.filter(l=>l.status==='Won').length;
       const monthSent = monthLeads.filter(l=>l.requestSent).length;
@@ -8406,6 +8414,7 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
         const l = leads.find(x=>x.id===dragLeadId);
         if(l && l.status!==newStatus){
           const updates = {status:newStatus};
+          if(newStatus === 'Won' && !l.wonAt) updates.wonAt = todayISO();
           stampCallBookedIfNeeded(updates, l, newStatus);
           if(newStatus === 'Won' && !l.showedUp){
             updates.showedUp = true;

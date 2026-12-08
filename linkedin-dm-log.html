@@ -656,6 +656,7 @@ html body .oc-money input{border:0 !important;box-shadow:none !important;backgro
 html body .oc-box textarea{width:100%;border:1px solid #E3E1DC !important;border-radius:12px !important;padding:10px 12px !important;font:14px Inter,sans-serif;box-shadow:none !important;}
 .oc-l{display:block;margin:14px 0 6px;font:500 13px Inter,sans-serif;color:#3D424D;}
 html body .oc-sel{width:100%;height:44px;border:1px solid #E3E1DC !important;border-radius:11px !important;padding:0 12px !important;font:14px Inter,sans-serif;background:#fff;box-shadow:none !important;}
+.oc-hint{font-size:12px;color:#8A8F99;margin-top:5px;} html body .oc-sel.bad{border-color:#E7A79D !important;} .oc-btns [data-oc="save"]:disabled{opacity:.45;cursor:default;}
 .oc-board{margin-top:14px;padding:10px 12px;border-radius:11px;background:#F6F5F2;font-size:13px;color:#4A4F59;}
 html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="dark"] .oc-money,html[data-theme="dark"] .oc-sel{background:var(--panel) !important;} html[data-theme="dark"] .oc-board{background:rgba(255,255,255,.05);color:var(--slate);}
 
@@ -1573,7 +1574,7 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
     const d = document.createElement('div'); d.id = 'ocDlg'; d.className = 'oc-ov'; d.innerHTML = `<div class="oc-box" role="dialog" aria-modal="true">${inner}<div class="oc-btns"><button type="button" data-oc="skip">Skip</button><button type="button" class="pri" data-oc="save">Save</button></div></div>`;
     document.body.appendChild(d);
     const close = ()=> { d.remove(); document.removeEventListener('keydown', key, true); };
-    const key = (e)=> { if(e.key === 'Escape'){ e.preventDefault(); close(); } else if(e.key === 'Enter' && e.target.tagName !== 'TEXTAREA'){ e.preventDefault(); onSave(d); close(); } };
+    const key = (e)=> { if(e.key === 'Escape'){ e.preventDefault(); close(); } else if(e.key === 'Enter' && e.target.tagName !== 'TEXTAREA'){ e.preventDefault(); const sb = d.querySelector('[data-oc="save"]'); if(sb && sb.disabled) return; onSave(d); close(); } };
     document.addEventListener('keydown', key, true);
     d.addEventListener('click', (e)=>{ const b = e.target.closest('[data-oc]'); if(b){ if(b.dataset.oc === 'save') onSave(d); close(); } else if(e.target === d) close(); });
     const f = d.querySelector('input,textarea,button[data-reason]'); if(f) setTimeout(()=> f.focus(), 30);
@@ -1583,15 +1584,22 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
     const nm = first(c.prospect.name), linked = !!(c.prospect.lead && c.prospect.lead.leadId);
     const dlg = ocDialog(`<div class="oc-ic oc-ic-won"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div><h3>Closed with ${esc(nm)}</h3><p>What’s the deal worth? It goes into your statistics and onto the lead board as this lead’s revenue.</p>
       <label class="oc-money"><span>${esc(curSym)}</span><input type="number" min="0" step="any" inputmode="decimal" id="ocVal" placeholder="5000" value="${c.closed && c.closed.value ? c.closed.value : ''}"></label>
+      <label class="oc-l" for="ocWon">Date closed</label><input type="date" id="ocWon" class="oc-sel" required max="${ymd(Date.now())}" value="${ymd(c.closed && c.closed.at ? c.closed.at : Date.now())}">
+      <div class="oc-hint">The revenue counts in the month the deal closed.</div>
       ${boardPickHTML(c)}`, async (d)=>{
       const v = parseFloat(String(d.querySelector('#ocVal').value).replace(',', '.'));
+      const wonIn = d.querySelector('#ocWon').value;
       if(!c.closed) return;
+      if(wonIn){ const dt = new Date(wonIn + 'T12:00:00'); if(!isNaN(dt)) c.closed.at = dt.toISOString(); }
       if(v > 0) c.closed.value = Math.round(v * 100) / 100; else delete c.closed.value;
       save(c, {closed: c.closed}); renderThread(true); renderList(); renderStats();
-      const added = await toBoard(c, d, Object.assign({status: 'Won', showedUp: true, contacted: true}, v > 0 ? {revenue: c.closed.value} : {}));
+      const added = await toBoard(c, d, Object.assign({status: 'Won', showedUp: true, contacted: true, wonAt: ymd(c.closed.at)}, v > 0 ? {revenue: c.closed.value} : {}));
       toast(v > 0 ? `Saved: ${money(c.closed.value)} deal with ${nm}${typeof added === 'string' ? `, added to ${added}` : added ? ', also on your lead board' : ''}.` : (typeof added === 'string' ? `${nm} added to ${added} as Won.` : `Saved.`));
     });
     fillBoardPick(dlg);
+    const wonInp = dlg.querySelector('#ocWon'), saveB = dlg.querySelector('[data-oc="save"]');
+    const chk = ()=>{ const ok = !!wonInp.value && wonInp.value <= ymd(Date.now()); saveB.disabled = !ok; wonInp.classList.toggle('bad', !ok); };
+    wonInp.addEventListener('input', chk); wonInp.addEventListener('change', chk); chk();
   }
   function askReason(c){
     const nm = first(c.prospect.name), cur0 = (c.lost && c.lost.reason) || '';
@@ -1878,5 +1886,32 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
   });
 })();
 </script>
+<script>
+/* the filter row (All, Waiting, Slow repliers, Follow-up…): drag it sideways with the mouse, or scroll it with the wheel */
+(function(){
+  function setup(){
+    var el = document.getElementById('listTabs'); if(!el || el.__drag) return !!el; el.__drag = true;
+    var down = false, moved = false, x0 = 0, s0 = 0;
+    function edges(){ var max = el.scrollWidth - el.clientWidth; el.classList.toggle('fade-l', el.scrollLeft > 2); el.classList.toggle('fade-r', el.scrollLeft < max - 2); }
+    el.addEventListener('pointerdown', function(e){ if(e.pointerType !== 'mouse' || e.button !== 0) return; down = true; moved = false; x0 = e.clientX; s0 = el.scrollLeft; });
+    window.addEventListener('pointermove', function(e){ if(!down) return; var dx = e.clientX - x0; if(!moved && Math.abs(dx) > 4){ moved = true; el.classList.add('is-dragging'); } if(moved){ el.scrollLeft = s0 - dx; e.preventDefault(); } });
+    window.addEventListener('pointerup', function(){ if(!down) return; down = false; setTimeout(function(){ el.classList.remove('is-dragging'); }, 0); });
+    el.addEventListener('click', function(e){ if(moved){ e.stopPropagation(); e.preventDefault(); moved = false; } }, true);   // a drag is not a click
+    el.addEventListener('wheel', function(e){ if(Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth){ el.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
+    el.addEventListener('scroll', edges, {passive:true}); window.addEventListener('resize', edges);
+    new MutationObserver(edges).observe(el, {childList:true}); edges();
+    return true;
+  }
+  if(!setup()){ var t = setInterval(function(){ if(setup()) clearInterval(t); }, 300); setTimeout(function(){ clearInterval(t); }, 15000); }
+})();
+</script>
+<style>
+#listTabs{cursor:grab;user-select:none;-webkit-user-select:none;scroll-behavior:auto}
+#listTabs.is-dragging{cursor:grabbing}
+#listTabs.is-dragging button{pointer-events:none}
+#listTabs.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 36px),transparent)}
+#listTabs.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 100%);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 100%)}
+#listTabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+</style>
 </body>
 </html>
