@@ -613,6 +613,28 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   html[data-theme="dark"] .co-prog-f{border-color:var(--border);}
   @media (max-width:900px){ #coSteps{grid-template-columns:1fr;} }
   @media (prefers-reduced-motion:reduce){ .co-track i::after{animation:none;} }
+
+  /* ===== add everyone to a lead board ===== */
+  #toBoardBtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:11px;background:#fff;border:1px solid #E8E6E1;color:#0C0E13;font:600 13.5px Inter,sans-serif;flex-shrink:0;}
+  #toBoardBtn:hover{border-color:#D5D2CB;background:#FAF9F7;}
+  html[data-theme="dark"] #toBoardBtn{background:var(--panel);border-color:var(--border);color:var(--ink);}
+  .tb-bg{position:fixed;inset:0;z-index:2147483500;background:rgba(12,14,19,.38);display:flex;align-items:center;justify-content:center;padding:20px;}
+  .tb{width:min(480px,100%);background:#fff;color:#0C0E13;border-radius:18px;padding:24px;box-shadow:0 0 0 1px rgba(12,14,19,.06),0 30px 70px -24px rgba(12,14,19,.45);font:14px/1.5 Inter,sans-serif;}
+  .tb h3{margin:0 0 4px;font:700 19px "Inter Tight",Inter,sans-serif;letter-spacing:-.025em;}
+  .tb > p{margin:0 0 18px;color:#646978;}
+  .tb label.l{display:block;margin:14px 0 6px;font:600 13px Inter,sans-serif;}
+  .tb select{width:100%;height:42px;padding:0 12px;border:1px solid #E8E6E1;border-radius:11px;background:#fff;font:14px Inter,sans-serif;color:#0C0E13;}
+  .tb-seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:#EFEEEA;}
+  .tb-seg button{flex:1;height:34px;border:0;border-radius:9px;background:none;font:600 13px Inter,sans-serif;color:#646978;cursor:pointer;}
+  .tb-seg button.on{background:#fff;color:#0C0E13;box-shadow:0 1px 2px rgba(12,14,19,.08),0 0 0 1px rgba(12,14,19,.04);}
+  .tb-sum{margin-top:16px;padding:12px 14px;border-radius:12px;background:#F6F5F2;font-size:13.5px;color:#3D414C;}
+  .tb-sum b{color:#0C0E13;}
+  .tb-b{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;}
+  .tb-b button{height:42px;padding:0 18px;border-radius:11px;font:600 14px Inter,sans-serif;cursor:pointer;border:1px solid #E8E6E1;background:#fff;color:#0C0E13;}
+  .tb-b .ok{background:#3730B3;border-color:#3730B3;color:#fff;} .tb-b .ok:disabled{opacity:.5;cursor:default;}
+  .tb-bar{height:6px;margin-top:16px;border-radius:99px;background:#EFEEEA;overflow:hidden;} .tb-bar i{display:block;height:100%;width:0;background:#3730B3;transition:width .25s;}
+  html[data-theme="dark"] .tb{background:#14151C;color:#F2F3F5;} html[data-theme="dark"] .tb select,html[data-theme="dark"] .tb-b button:not(.ok){background:#1A1B23;border-color:rgba(255,255,255,.1);color:#F2F3F5;}
+  html[data-theme="dark"] .tb-seg{background:#1A1B23;} html[data-theme="dark"] .tb-seg button.on{background:#14151C;color:#F2F3F5;} html[data-theme="dark"] .tb-sum{background:#1A1B23;color:#A6A9B3;} html[data-theme="dark"] .tb-sum b{color:#F2F3F5;}
 </style>
 </head>
 <body>
@@ -624,6 +646,7 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   <div class="seq-main">
     <div class="dm-head"><div><h1>LinkedIn DM log</h1><p>Log your LinkedIn conversations with prospects, and see them just like on LinkedIn.</p></div>
       <div class="dm-mtabs" role="tablist" aria-label="View"><button type="button" role="tab" data-mtab="conv" class="on" aria-selected="true">Conversations</button><button type="button" role="tab" data-mtab="stats" aria-selected="false">Analytics</button><button type="button" role="tab" data-mtab="coach" aria-selected="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>AI coach</button></div>
+      <button type="button" class="btn" id="toBoardBtn" title="Add the people from your conversations to a lead board"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>Add to lead board</button>
       <button type="button" class="btn primary" id="newBtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New conversation</button></div>
     <div class="dm" id="dm">
       <aside class="dm-list">
@@ -1095,6 +1118,78 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
             : '<p class="an-hint" style="margin-top:4px">When you mark a deal as <b>Lost</b>, pick a reason: your most common reasons show up here.</p>'}</section>
       </div>`;
   }
+
+  // ---------- everyone from your conversations onto a lead board, in one click ----------
+  // People already on a lead board are skipped; someone who is already on the chosen board (same LinkedIn profile or
+  // the same name) is linked to that lead instead of being added twice. Their stage comes from the conversation:
+  // won, lost, call booked, or contacted.
+  const VIEW_NAMES = {all: 'All', wait: 'Waiting', slow: 'Slow repliers', fu: 'Follow-up', booked: 'Booked', closed: 'Closed', lost: 'Lost', notnow: 'Not a fit'};
+  const normName = (n)=> String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const normUrl = (u)=> String(u || '').toLowerCase().replace(/[?#].*$/, '').replace(/\/+$/, '');
+  function inViewNow(c){ return view === 'fu' ? !!(c.followUp && c.followUp.due) : view === 'wait' ? isWaiting(c) : view === 'booked' ? !!c.booked && !c.closed && !c.lost : view === 'closed' ? !!c.closed : view === 'lost' ? !!c.lost : view === 'notnow' ? !!c.notNow : view === 'slow' ? !!c.slow && !c.closed && !c.lost && !c.notNow : true; }
+  function dmStage(c){ const ms = c.messages || [], mine = ms.some((m)=> m.from === 'me'), theirs = ms.some((m)=> m.from === 'them');
+    return {status: c.closed ? 'Won' : c.lost ? 'Lost' : (c.booked || c.noShow) ? 'Call booked' : (mine || theirs) ? 'Contacted' : 'New', contacted: mine, replied: theirs}; }
+  async function openToBoard(){
+    let boards = [];
+    try { const bs = await db.collection('workspaces').doc(wsId).collection('boards').get(); boards = bs.docs.filter((d)=> !d.data().deleted).map((d)=> ({id: d.id, name: d.data().name || 'Board'})); }
+    catch(e){ toast('Couldn’t load your lead boards.', true); return; }
+    if(!boards.length){ toast('Make a lead board first, then add your conversations to it.', true); return; }
+    let scope = view !== 'all' ? 'view' : 'all', temp = 'Warm', board = (()=>{ try { return localStorage.getItem('ptDmToBoard') || ''; } catch(e){ return ''; } })();
+    if(!boards.some((b)=> b.id === board)) board = boards[0].id;
+    const bg = document.createElement('div'); bg.className = 'tb-bg';
+    const pick = ()=> convs.filter((c)=> c.prospect && c.prospect.name && (scope === 'all' || inViewNow(c)));
+    function draw(){
+      const people = pick(), linked = people.filter((c)=> c.prospect.lead && c.prospect.lead.leadId).length, todo = people.length - linked;
+      bg.innerHTML = `<div class="tb" role="dialog" aria-modal="true" aria-labelledby="tbT"><h3 id="tbT">Add to a lead board</h3><p>Everyone you talk to on LinkedIn, on your lead board in one go.</p>
+        ${view !== 'all' ? `<label class="l">Who</label><div class="tb-seg" data-tbs="scope"><button type="button" data-v="all" class="${scope === 'all' ? 'on' : ''}">All conversations</button><button type="button" data-v="view" class="${scope === 'view' ? 'on' : ''}">Only “${esc(VIEW_NAMES[view] || 'this list')}”</button></div>` : ''}
+        <label class="l" for="tbBoard">Lead board</label><select id="tbBoard">${boards.map((b)=> `<option value="${esc(b.id)}"${b.id === board ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
+        <label class="l">Temperature</label><div class="tb-seg" data-tbs="temp">${['Hot', 'Warm', 'Cold'].map((t)=> `<button type="button" data-v="${t}" class="${temp === t ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="tb-sum">${todo ? `<b>${todo}</b> ${todo === 1 ? 'person' : 'people'} will be added${linked ? `, and <b>${linked}</b> already on a lead board ${linked === 1 ? 'is' : 'are'} skipped` : ''}. Their stage comes from the conversation: won, lost, call booked or contacted.` : `All <b>${linked}</b> ${linked === 1 ? 'person is' : 'people are'} already on a lead board.`}</div>
+        <div class="tb-bar" hidden><i></i></div>
+        <div class="tb-b"><button type="button" data-tb="no">Cancel</button><button type="button" class="ok" data-tb="go"${todo ? '' : ' disabled'}>Add ${todo || ''} to the board</button></div></div>`;
+      bg.querySelector('#tbBoard').onchange = (e)=>{ board = e.target.value; };
+    }
+    draw(); document.body.appendChild(bg);
+    const key = (e)=>{ if(e.key === 'Escape') shut(); }; document.addEventListener('keydown', key);
+    function shut(){ document.removeEventListener('keydown', key); bg.remove(); }
+    let busy = false;
+    bg.addEventListener('click', async (e)=>{
+      if(busy) return;
+      if(e.target === bg || e.target.closest('[data-tb="no"]')){ shut(); return; }
+      const sb = e.target.closest('[data-tbs] [data-v]'); if(sb){ const k = sb.parentElement.dataset.tbs; if(k === 'scope') scope = sb.dataset.v; else temp = sb.dataset.v; const b = board; draw(); board = b; bg.querySelector('#tbBoard').value = b; return; }
+      if(!e.target.closest('[data-tb="go"]')) return;
+      busy = true; try { localStorage.setItem('ptDmToBoard', board); } catch(err){ /* fine */ }
+      const go = bg.querySelector('[data-tb="go"]'); go.disabled = true; go.textContent = 'Adding…'; bg.querySelector('.tb-bar').hidden = false;
+      const bar = bg.querySelector('.tb-bar i'), bRef = db.collection('workspaces').doc(wsId).collection('boards').doc(board), bName = (boards.find((b)=> b.id === board) || {}).name || 'Board';
+      const todo = pick().filter((c)=> !(c.prospect.lead && c.prospect.lead.leadId));
+      // who is on that board already
+      const have = new Map();
+      try { const ls = await bRef.collection('leads').get(); ls.docs.forEach((d)=>{ const x = d.data(); if(x.deleted) return; if(x.linkedinUrl) have.set('u:' + normUrl(x.linkedinUrl), d.id); if(x.name) have.set('n:' + normName(x.name), d.id); }); } catch(err){ /* add them all */ }
+      let added = 0, linkedNow = 0, failed = 0;
+      for(let i = 0; i < todo.length; i += 200){
+        const chunk = todo.slice(i, i + 200), batch = db.batch(), links = []; let fresh = 0;
+        chunk.forEach((c)=>{
+          const P = c.prospect, hit = (P.linkedinUrl && have.get('u:' + normUrl(P.linkedinUrl))) || have.get('n:' + normName(P.name));
+          if(hit){ links.push([c, hit]); linkedNow++; return; }
+          const st = dmStage(c), hl = String(P.headline || ''), mm = /^(.*?)(?:\s+(?:at|@|bij|chez|bei)\s+|,\s+)(.+)$/i.exec(hl.split('|')[0].trim()), today = new Date().toISOString().slice(0, 10);
+          const ref = bRef.collection('leads').doc();
+          batch.set(ref, {name: P.name, email: '', phone: '', company: mm ? mm[2].trim().slice(0, 120) : '', jobTitle: (mm ? mm[1] : hl.split('|')[0]).trim().slice(0, 120), linkedinUrl: P.linkedinUrl || '',
+            source: 'LinkedIn', status: st.status, temperature: temp, dateAdded: today, callDate: null, notes: 'Added from your LinkedIn DM log.',
+            requestSent: true, requestAccepted: true, contacted: st.contacted, replied: st.replied, showedUp: false, noShow: !!c.noShow,
+            revenue: c.closed && +c.closed.value > 0 ? +c.closed.value : null, buyingSignals: [], customOutreach: [], customBuyingSignals: [],
+            createdByUid: me, createdAt: FV.serverTimestamp()});
+          links.push([c, ref.id]); added++; fresh++;
+        });
+        if(fresh) try { await batch.commit(); } catch(err){ console.error(err); failed += fresh; added -= fresh; continue; }
+        await Promise.all(links.map(([c, id])=> db.collection('linkedinDmLogs').doc(c.id).update({'prospect.lead': {boardId: board, leadId: id, boardName: bName}, updatedAt: FV.serverTimestamp()}).then(()=>{ c.prospect.lead = {boardId: board, leadId: id, boardName: bName}; }).catch(()=>{})));
+        bar.style.width = Math.round(Math.min(1, (i + chunk.length) / todo.length) * 100) + '%';
+      }
+      shut(); renderList(); if(cur()) renderThread(true);
+      if(failed) toast(`Added ${added}. ${failed} couldn’t be added: try again.`, true);
+      else toast(`${added} added to ${bName}${linkedNow ? `, ${linkedNow} already there ${linkedNow === 1 ? 'was' : 'were'} linked` : ''}.`);
+    });
+  }
+  $('toBoardBtn').addEventListener('click', openToBoard);
   // ---------- two views: the conversations, and the analytics (its own page, like a landing page's Analytics) ----------
   function showMain(t, noHash){
     t = t === 'stats' || t === 'coach' ? t : 'conv';
