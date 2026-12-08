@@ -2688,6 +2688,16 @@ html:not([data-theme="dark"]) #tallyStrip .stat-ring .ring-value{font-size:12px 
 html:not([data-theme="dark"]) #tallyStrip .stat-sub{font-size:12px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html:not([data-theme="dark"]) #tallyStrip .stat-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+.lx-em{position:relative;display:inline-flex}
+.lx-em-menu{display:none;position:absolute;right:0;top:calc(100% + 8px);width:270px;background:#fff;border:1px solid #E8E6E1;border-radius:14px;box-shadow:0 20px 44px -16px rgba(12,14,19,.28);padding:6px;z-index:80}
+.lx-em.open .lx-em-menu{display:block;animation:lxFade .15s ease}
+.lx-em-menu a{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;text-decoration:none;color:#0C0E13}
+.lx-em-menu a:hover{background:#F6F5F2}
+.lx-em-menu a svg{width:17px;height:17px;color:#6B7079;flex-shrink:0}
+.lx-em-menu b{display:block;font-size:13.5px;font-weight:600}.lx-em-menu small{display:block;font-size:12px;color:#8A8F99;margin-top:1px}
+.lx-em-menu i{display:block;height:1px;background:#F0EEEA;margin:5px 4px}
+.lx-em.open > .btn{background:#F4F3FB !important;border-color:#D9D6EE !important;color:#3730B3 !important}
+html[data-theme="dark"] .lx-em-menu{background:var(--panel);border-color:var(--border)}html[data-theme="dark"] .lx-em-menu a{color:var(--ink)}
 /* new lead: a panel that slides in from the right */
 #addPanel:has(#panelBody.collapsed){display:none !important}
 #addPanel:has(#panelBody:not(.collapsed)){position:fixed !important;top:12px;right:12px;bottom:12px;width:min(640px,calc(100vw - 24px));margin:0 !important;z-index:91;overflow-y:auto;border-radius:18px !important;box-shadow:0 30px 80px -20px rgba(12,14,19,.45) !important;animation:lxSheetIn .26s cubic-bezier(.22,1,.36,1)}
@@ -2903,6 +2913,28 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
   h.appendChild(top); h.appendChild(bar); h.classList.add('lx-head');
 }catch(e){}})();
 </script>
+<script>
+/* fewer buttons: the three email tools and the trash live in one Email menu */
+(function(){try{
+  var ids=['sequencesLink','campaignsLink','scheduledEmailsLink','trashBtn'], els=ids.map(function(i){return document.getElementById(i);});
+  if(!els[0]||document.getElementById('lxEmailBtn')) return;
+  els.forEach(function(e){ if(e) e.style.display='none'; });
+  var wrap=document.createElement('div'); wrap.className='lx-em';
+  wrap.innerHTML='<button type="button" class="btn icon-btn-settings" id="lxEmailBtn" title="Email and trash" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></button><div class="lx-em-menu" role="menu"></div>';
+  var tasks=document.getElementById('tasksLink'); if(tasks && tasks.parentNode) tasks.parentNode.insertBefore(wrap, tasks.nextSibling); else return;
+  var btn=wrap.querySelector('button'), menu=wrap.querySelector('.lx-em-menu');
+  var I={seq:'<path d="M4 6h16M4 12h10M4 18h6"/>',camp:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',sch:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'};
+  function item(el, icon, label, sub){ return el ? '<a role="menuitem" href="'+(el.getAttribute('href')||'#')+'" data-for="'+el.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+I[icon]+'</svg><span><b>'+label+'</b><small>'+sub+'</small></span></a>' : ''; }
+  function open(){ menu.innerHTML = item(els[0],'seq','Email sequences','Automatic follow-ups')+item(els[1],'camp','Email campaigns','One email to many leads')+item(els[2],'sch','Scheduled emails','Waiting to be sent')+'<i></i>'+item(els[3],'trash','Deleted leads','Restore or remove for good');
+    wrap.classList.add('open'); btn.setAttribute('aria-expanded','true'); }
+  function close(){ wrap.classList.remove('open'); btn.setAttribute('aria-expanded','false'); }
+  btn.addEventListener('click', function(e){ e.stopPropagation(); wrap.classList.contains('open') ? close() : open(); });
+  menu.addEventListener('click', function(e){ var a=e.target.closest('a[data-for]'); if(!a) return; var o=document.getElementById(a.dataset.for); if(o && (o.getAttribute('href')||'#')==='#'){ e.preventDefault(); close(); o.click(); } });
+  document.addEventListener('click', function(e){ if(!wrap.contains(e.target)) close(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
+}catch(e){}})();
+</script>
+
 
 
   <div class="plan-restricted-banner" id="planRestrictedBanner" style="display:none">
@@ -5955,8 +5987,11 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
     const readReminders = allReminders.filter(r=>readIds.has(r.id));
 
     const badge = document.getElementById('notifBadge');
-    if(unreadReminders.length > 0){
-      badge.textContent = unreadReminders.length > 99 ? '99+' : unreadReminders.length;
+    let lxSeen; try{ lxSeen = new Set(JSON.parse(localStorage.getItem('ptNotifSeen_' + boardId) || '[]')); }catch(e){ lxSeen = new Set(); }
+    window.__lxUnreadIds = unreadReminders.map(r=>r.id);
+    const lxFresh = unreadReminders.filter(r=>!lxSeen.has(r.id));
+    if(lxFresh.length > 0){
+      badge.textContent = lxFresh.length > 99 ? '99+' : lxFresh.length;
       badge.style.display = 'flex';
     } else {
       badge.style.display = 'none';
@@ -6069,6 +6104,7 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
     notifPanel.classList.remove('open');
   }
   notifBtn.addEventListener('click', ()=>{
+    try{ const k = 'ptNotifSeen_' + boardId; const seen = new Set(JSON.parse(localStorage.getItem(k) || '[]')); (window.__lxUnreadIds||[]).forEach(id=>seen.add(id)); localStorage.setItem(k, JSON.stringify(Array.from(seen).slice(-3000))); const bd = document.getElementById('notifBadge'); if(bd) bd.style.display = 'none'; }catch(e){}
     if(orgPlan === 'cancelled' || orgPlan === 'free'){
       showToast(t('notifLockedUpgradeMessage'), true);
       return;
