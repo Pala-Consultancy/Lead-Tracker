@@ -54,7 +54,10 @@
     }
     var ua = navigator.userAgent || '', dev = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) ? 'tablet' : /Mobi|iPhone|Android/i.test(ua) ? 'mobile' : 'desktop';
     var tz = ''; try { tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').split('/').pop().replace(/[^A-Za-z_-]/g, '').slice(0, 30); } catch(e){}
-    var src = source();
+    var src = source(), cmp = (qs.get('utm_campaign') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+    // where they first came from is remembered, so a sign-up days later is still credited to that post or ad
+    var first = null; try { first = JSON.parse(store.get('vslSrc:' + slug) || 'null'); } catch(e){}
+    if(!first || (!first.c && cmp)){ first = {s: src, c: cmp}; store.set('vslSrc:' + slug, JSON.stringify(first)); }
     // someone you know: a personal link (?w=…), or they applied before (remembered in this browser)
     var who = (qs.get('w') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40) || store.get('vslWho:' + slug) || '';
     if (who) store.set('vslWho:' + slug, who);
@@ -115,7 +118,7 @@
           else if(type === 'cta') send('cta');
         },
         onSubmit: function(answers){
-          return fetch(FN + 'vslLead', {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(Object.assign({p: slug, v: variant, vid: vid, src: src}, answers))})
+          return fetch(FN + 'vslLead', {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(Object.assign({p: slug, v: variant, vid: vid, src: first.s || src, cmp: first.c || ''}, answers))})
             .then(function(res){ if(!res.ok) throw new Error('send'); px.lead(); return res.json().catch(function(){ return {}; }); }).then(function(j){ if(j && j.w){ who = String(j.w).replace(/[^a-z0-9]/g, '').slice(0, 40); store.set('vslWho:' + slug, who); } return j; });
         }});
       variant = r && r.variant || variant;
@@ -126,7 +129,7 @@
       var made = document.createElement('a'); made.className = 'w-made'; made.href = 'https://www.palatrack.com/'; made.target = '_blank'; made.rel = 'noopener'; made.textContent = 'Made with PalaTrack';
       root.appendChild(made);
       // the visit, then "still here" every 30 seconds (for "watching right now")
-      send('view', {first: firstToday, src: src, dev: dev, tz: tz}); store.set(seenKey, today);
+      send('view', Object.assign({first: firstToday, src: src, dev: dev, tz: tz}, cmp ? {cmp: cmp} : {})); store.set(seenKey, today);
       setInterval(function(){ if(document.visibilityState === 'visible') send('live'); }, 30000);
     }).catch(function(e){ if(e && e.code === 'permission-denied') state('This page is currently unavailable', 'Please contact the person who sent you this link.'); else state('Something went wrong', 'Please check your connection and refresh the page.'); });
   })();

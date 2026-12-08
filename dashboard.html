@@ -5092,6 +5092,50 @@ html[data-theme="dark"] .toast-undo:hover{background:rgba(22,25,52,0.28)}
       updates.callBookedAt = null;   // moved back: the call is off. On to Won or Lost, it stays: the call was booked
     }
   }
+  // ---------- set to Won without an amount: ask for it, so revenue (on the lead board and in landing page analytics) never stays at zero ----------
+  const DEAL_TXT = {
+    en: ['How much was this deal?', 'You won {name}. Fill in the amount, so your revenue and your landing page stats are right.', 'Save', 'Later', 'Amount'],
+    nl: ['Hoeveel was deze deal waard?', 'Je hebt {name} binnengehaald. Vul het bedrag in, zodat je omzet en je landingspagina-statistieken kloppen.', 'Opslaan', 'Later', 'Bedrag'],
+    fr: ['Combien valait cette affaire ?', 'Vous avez gagné {name}. Indiquez le montant pour que votre chiffre d’affaires et vos statistiques soient justes.', 'Enregistrer', 'Plus tard', 'Montant'],
+    de: ['Wie viel war dieser Deal wert?', 'Du hast {name} gewonnen. Trag den Betrag ein, damit dein Umsatz und deine Statistiken stimmen.', 'Speichern', 'Später', 'Betrag'],
+    es: ['¿Cuánto valía este acuerdo?', 'Has ganado a {name}. Indica el importe para que tus ingresos y tus estadísticas sean correctos.', 'Guardar', 'Más tarde', 'Importe'],
+    it: ['Quanto valeva questo affare?', 'Hai vinto {name}. Inserisci l’importo, così il fatturato e le statistiche sono corretti.', 'Salva', 'Più tardi', 'Importo'],
+    pt: ['Quanto valeu este negócio?', 'Ganhou {name}. Indique o valor para que a sua receita e as suas estatísticas fiquem certas.', 'Guardar', 'Mais tarde', 'Valor'],
+    pl: ['Ile był wart ten kontrakt?', 'Wygrałeś {name}. Wpisz kwotę, aby przychód i statystyki były poprawne.', 'Zapisz', 'Później', 'Kwota'],
+    zh: ['这笔交易金额是多少？', '你赢得了 {name}。请填写金额，让你的收入和落地页统计准确。', '保存', '稍后', '金额']
+  };
+  function askDealAmount(lead){
+    if(!lead || parseFloat(lead.revenue) > 0) return;
+    const T = DEAL_TXT[currentLang] || DEAL_TXT.en;
+    let sym = ''; try { sym = (0).toLocaleString('en-US', {style: 'currency', currency, minimumFractionDigits: 0}).replace(/[\d\s.,]/g, ''); } catch(e){ sym = ''; }
+    if(!document.getElementById('dealAskCss')){
+      const st = document.createElement('style'); st.id = 'dealAskCss';
+      st.textContent = '.deal-ov{position:fixed;inset:0;z-index:4000;background:rgba(12,14,19,.38);display:flex;align-items:center;justify-content:center;padding:20px;animation:dealIn .15s ease;}'
+        + '.deal-box{width:100%;max-width:420px;background:var(--panel,#fff);color:var(--ink,#0C0E13);border-radius:18px;padding:26px;box-shadow:0 40px 90px -30px rgba(12,14,19,.45);border:1px solid var(--border,#E8E6E1);}'
+        + '.deal-box h3{margin:0 0 8px;font:700 22px/1.2 "Inter Tight",Inter,sans-serif;letter-spacing:-.025em;} .deal-box p{margin:0 0 18px;font-size:14px;line-height:1.55;color:var(--slate,#646978);}'
+        + '.deal-in{display:flex;align-items:center;height:52px;border:1px solid var(--border,#E2E0DA);border-radius:12px;padding:0 14px;background:var(--panel,#fff);} .deal-in:focus-within{border-color:#3730B3;box-shadow:0 0 0 4px rgba(55,48,179,.1);}'
+        + '.deal-in span{font:600 18px Inter,sans-serif;color:var(--slate,#646978);margin-right:6px;} html body .deal-ov .deal-in input,html body .deal-ov .deal-in input:focus,html body .deal-ov .deal-in input:hover{flex:1;border:0 !important;outline:0 !important;box-shadow:none !important;background:none !important;padding:0 !important;height:auto !important;border-radius:0 !important;font:600 20px Inter,sans-serif !important;color:inherit;min-width:0;}'
+        + '.deal-act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;} .deal-act button{height:42px;padding:0 18px;border-radius:11px;font:600 14px Inter,sans-serif;cursor:pointer;border:1px solid var(--border,#E2E0DA);background:none;color:inherit;}'
+        + '.deal-act .ok{background:#3730B3;border-color:#3730B3;color:#fff;} .deal-act .ok:hover{background:#2A2494;} @keyframes dealIn{from{opacity:0}to{opacity:1}}';
+      document.head.appendChild(st);
+    }
+    const ov = document.createElement('div'); ov.className = 'deal-ov';
+    ov.innerHTML = '<div class="deal-box" role="dialog" aria-modal="true"><h3></h3><p></p><label class="deal-in"><span></span><input inputmode="decimal" autocomplete="off"></label><div class="deal-act"><button type="button" data-later></button><button type="button" class="ok" data-ok></button></div></div>';
+    ov.querySelector('h3').textContent = T[0]; ov.querySelector('p').textContent = T[1].replace('{name}', lead.name || lead.company || 'this lead');
+    ov.querySelector('.deal-in span').textContent = sym; ov.querySelector('input').placeholder = T[4];
+    ov.querySelector('[data-ok]').textContent = T[2]; ov.querySelector('[data-later]').textContent = T[3];
+    const inp = ov.querySelector('input'), done = ()=>{ ov.remove(); document.removeEventListener('keydown', key); };
+    const save = ()=>{
+      const v = parseRevenueInput(inp.value); if(!(v > 0)){ inp.focus(); return; }
+      leadsCollection.doc(lead.id).update({revenue: v}).then(()=>showToast(formatMoney(v) + ' · ' + (lead.name || ''))).catch(err=>showToast(t('couldNotUpdateStatus') + ' ' + friendlyErr(err), true));
+      done();
+    };
+    const key = (e)=>{ if(e.key === 'Escape') done(); if(e.key === 'Enter') save(); };
+    inp.addEventListener('input', ()=>liveFormatRevenueInput(inp));
+    ov.addEventListener('click', (e)=>{ if(e.target === ov || e.target.closest('[data-later]')) done(); if(e.target.closest('[data-ok]')) save(); });
+    document.addEventListener('keydown', key);
+    document.body.appendChild(ov); setTimeout(()=>inp.focus(), 30);
+  }
   function updateStatus(id, status){
     const l = leads.find(x=>x.id===id);
     const updates = {status};
@@ -5102,7 +5146,7 @@ html[data-theme="dark"] .toast-undo:hover{background:rgba(22,25,52,0.28)}
       updates.contacted = true;
       if(!l.contactedAt) updates.contactedAt = firebase.firestore.FieldValue.serverTimestamp();
     }
-    leadsCollection.doc(id).update(updates).catch(err=>{
+    leadsCollection.doc(id).update(updates).then(()=>{ if(status === 'Won' && l && l.status !== 'Won') askDealAmount(l); }).catch(err=>{
       showToast(t('couldNotUpdateStatus') + ' ' + friendlyErr(err), true);
     });
   }
@@ -7794,6 +7838,7 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
           }
           leadsCollection.doc(l.id).update(updates).then(()=>{
             showToast(`${t('movedWord')} ${l.name||t('lead_singular')} ${t('toWord')} ${t(STATUS_LABEL_KEYS[newStatus]||'st_new')}`);
+            if(newStatus === 'Won') askDealAmount(l);
           }).catch(err=>{
             showToast(t('couldNotUpdateStatus') + ' ' + friendlyErr(err), true);
           });

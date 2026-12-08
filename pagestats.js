@@ -47,6 +47,44 @@
     'html[data-theme="dark"] .pst .heat i{background:#232850;} html[data-theme="dark"] .pst .av{background:rgba(140,135,240,.16);color:#B9B5F5;}',
     '@media (max-width:1100px){.pst .kpis{grid-template-columns:repeat(3,1fr);} .pst .three{grid-template-columns:1fr;} .pst .vw-h{width:150px;}}'
   ].join('\n');
+  CSS += '\n' + [
+    '.pst .cmp2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}',
+    '.pst .cmp2 .cg{padding:18px;border-radius:14px;border:1px solid var(--border,#E8E6E1);background:var(--paper,#FAF9F7);} .pst .cmp2 .cg.hi{background:var(--tint,#EEEDFB);border-color:transparent;}',
+    '.pst .cmp2 h4{margin:0 0 12px;font:600 13.5px Inter,sans-serif;} .pst .cmp2 h4 small{font-weight:500;color:var(--slate,#646978);margin-left:6px;}',
+    '.pst .cmp2 .cr{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-top:1px solid var(--border,#E8E6E1);font-size:13.5px;} .pst .cmp2 .cr:first-of-type{border-top:0;}',
+    '.pst .cmp2 .cr b{font:700 20px "Inter Tight",sans-serif;letter-spacing:-.02em;}',
+    '.pst .cmp-say{margin:14px 0 0;padding:14px 16px;border-radius:12px;background:#3730B3;color:#fff;font-size:14.5px;line-height:1.5;}',
+    '@media (max-width:820px){.pst .cmp2{grid-template-columns:1fr;}}'
+  ].join('\n');
+  // the people who booked, matched to their lead (by email, else by name): did watching make a difference?
+  var normName = function (n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  function compareCard(viewers, leads) {
+    if (!leads) return '<div class="cardx"><h3>Does watching make a difference?</h3><div class="sub" style="margin:0">Loading your lead boards…</div></div>';
+    var byMail = {}, byName = {};
+    leads.forEach(function (l) { if (l.email) byMail[String(l.email).toLowerCase()] = l; var nn = normName(l.name); if (nn) (byName[nn] = byName[nn] || []).push(l); });
+    var seen = {}, pairs = [];
+    viewers.filter(function (x) { return x.name || x.email; }).forEach(function (x) {
+      var l = (x.email && byMail[String(x.email).toLowerCase()]) || ((byName[normName(x.name)] || []).length === 1 ? byName[normName(x.name)][0] : null);
+      if (!l || seen[l.__path]) return; seen[l.__path] = 1; pairs.push({p: reachedPct(x.reached), l: l});
+    });
+    var grp = function (list) {
+      var n = list.length, sh = list.filter(function (o) { return o.l.showedUp; }).length, ns = list.filter(function (o) { return o.l.noShow; }).length;
+      var w = list.filter(function (o) { return /^won$/i.test(o.l.status || ''); }), rev = w.reduce(function (a, o) { return a + n0(o.l.revenue); }, 0);
+      return {n: n, show: sh + ns ? pct(sh, sh + ns) : null, close: pct(w.length, n), won: w.length, avg: w.length ? rev / w.length : 0};
+    };
+    var A = grp(pairs.filter(function (o) { return o.p >= 50; })), B = grp(pairs.filter(function (o) { return o.p < 50; }));
+    var money = function (n) { return n >= 1000 ? (Math.round(n / 100) / 10).toLocaleString('en-US') + 'k' : fmt(Math.round(n)); };
+    var row = function (l, v) { return '<div class="cr"><span>' + l + '</span><b>' + v + '</b></div>'; };
+    var col = function (G, t, hi) { return '<div class="cg' + (hi ? ' hi' : '') + '"><h4>' + t + '<small>' + fmt(G.n) + (G.n === 1 ? ' person' : ' people') + '</small></h4>' + row('Showed up to the call', G.show == null ? '–' : G.show + '%') + row('Became a client', G.n ? G.close + '%' : '–') + row('Average deal', G.won ? money(G.avg) : '–') + '</div>'; };
+    var say = '';
+    if (A.n >= 5 && B.n >= 5) {
+      if (A.show != null && B.show != null && A.show > B.show) say = 'People who watched half or more showed up <b>' + A.show + '%</b> of the time, against <b>' + B.show + '%</b>. ';
+      if (A.close > B.close) say += 'They became a client ' + (B.close > 0 ? '<b>' + (Math.round(A.close / B.close * 10) / 10).toLocaleString('en-US') + '× as often</b>' : 'more often') + ' (' + A.close + '% against ' + B.close + '%). Remind everyone who books to watch it.';
+      else if (!say) say = 'So far, watching more doesn’t lead to more clients here (' + A.close + '% against ' + B.close + '%). Look at what’s in the video, or where people stop.';
+    }
+    return '<div class="cardx"><h3>Does watching make a difference?</h3><div class="sub">The people who booked and opened this page, found on your lead boards by their email or name, split by how much of the main video they watched. Show-ups and clients come from your lead boards.' + (pairs.length && (A.n < 5 || B.n < 5) ? ' With fewer than 5 people on either side, wait before drawing conclusions.' : '') + '</div>' +
+      (pairs.length ? '<div class="cmp2">' + col(A, 'Watched half or more', true) + col(B, 'Watched less than half') + '</div>' + (say ? '<div class="cmp-say">' + say + '</div>' : '') : '<div class="sub" style="margin:0">Shows up once people who booked open this page and are on your lead boards (with the same email or name). Mark who showed up and who became a client there.</div>') + '</div>';
+  }
   function css() { if (document.getElementById('pstCss')) return; var s = document.createElement('style'); s.id = 'pstCss'; s.textContent = CSS; document.head.appendChild(s); }
   function sum(days) {
     var t = {views: 0, visitors: 0, plays: 0, cta: 0, w: {}, src: {}, dev: {}, tz: {}, minis: {}, mlab: {}};
@@ -97,7 +135,16 @@
     Promise.all([
       db.collection('vslStats').doc(ctx.pageId).collection('days').where('workspaceId', '==', ctx.wsId).get().then(function (s) { return s.docs.map(function (d) { return d.data(); }); }).catch(function (e) { console.error(e); return []; }),
       db.collection('vslViewers').doc(ctx.pageId).collection('v').orderBy('lastAt', 'desc').limit(80).get().then(function (s) { return s.docs.map(function (d) { return d.data(); }); }).catch(function (e) { console.error(e); return []; })
-    ]).then(function (r) { state.days = r[0]; state.viewers = r[1]; paint(); live(); });
+    ]).then(function (r) { state.days = r[0]; state.viewers = r[1]; paint(); live(); loadLeads(); });
+    // for "Does watching make a difference?": everyone who opened the page with a name, and the leads on your lead boards
+    function loadLeads() {
+      Promise.all([
+        db.collection('vslViewers').doc(ctx.pageId).collection('v').orderBy('lastAt', 'desc').limit(500).get().then(function (s) { return s.docs.map(function (d) { return d.data(); }); }).catch(function () { return state.viewers || []; }),
+        db.collection('workspaces').doc(ctx.wsId).collection('boards').get().then(function (bs) {
+          return Promise.all(bs.docs.map(function (b) { return b.ref.collection('leads').get().then(function (s) { return s.docs.map(function (d) { var x = d.data(); x.__path = d.ref.path; return x; }); }).catch(function () { return []; }); }));
+        }).then(function (all) { return [].concat.apply([], all).filter(function (l) { return !l.deleted; }); }).catch(function () { return []; })
+      ]).then(function (r) { state.allViewers = r[0]; state.leads = r[1]; if (document.getElementById('pstOv')) paint(); });
+    }
 
     function paint() {
       var days = state.days || [], viewers = state.viewers || [], A = ctx.alerts || {};
@@ -128,6 +175,7 @@
       h += '<div class="three"><div class="cardx"><h3>Where they come from</h3><div class="sub">The booking confirmation, a reminder email, or a link.</div>' + bars(T.src, function (k) { return SRC[k] || k.replace(/_/g, '.'); }) + '</div>' +
         '<div class="cardx"><h3>Devices</h3><div class="sub">What they watched on.</div>' + bars(T.dev, function (k) { return {mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer'}[k] || k; }) + '</div>' +
         '<div class="cardx"><h3>Smaller videos</h3><div class="sub">Which question and client videos they opened.</div>' + bars(T.minis, function (k) { return ALL.mlab[k] || k; }) + '</div></div>';
+      h += compareCard(state.allViewers || viewers, state.leads);
       h += '<div class="cardx"><div class="row" style="align-items:flex-start"><div style="flex:1"><h3>Who watched</h3><div class="sub">The latest ' + viewers.length + ' visitors. When someone comes from their booking, you see their name and the time of their call. Darker parts were watched more than once.</div></div>' +
         '<div class="seg"><button type="button" data-vw="all" class="' + (vf === 'all' ? 'on' : '') + '">Everyone</button><button type="button" data-vw="known" class="' + (vf === 'known' ? 'on' : '') + '">With a name (' + known.length + ')</button></div></div>' +
         ((vf === 'known' ? known : viewers).slice(0, 60).map(function (x) { return viewerRow(x, ALL.mlab); }).join('') || '<div class="sub" style="margin:0">Nobody yet.</div>') + '</div>';
