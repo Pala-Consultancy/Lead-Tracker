@@ -1091,7 +1091,7 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   try { coach = JSON.parse(localStorage.getItem(coachKey()) || 'null'); } catch(e){ coach = null; }
   const reEsc = (x)=> x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function coachInput(){
-    const list = convs.filter((c)=> (c.messages || []).length).slice().sort((a, b)=> String(b.lastAt || '').localeCompare(String(a.lastAt || ''))).slice(0, 120);
+    const list = convs.filter((c)=> (c.messages || []).length).slice().sort((a, b)=> String(b.lastAt || '').localeCompare(String(a.lastAt || ''))).slice(0, 90);
     const S = {conversations: list.length, startedByYou: 0, gotReply: 0, callsBooked: 0, won: 0, lost: 0};
     const out = list.map((c, i)=>{
       const ms = sorted(c), fm = ms.find((m)=> m.from === 'me'), ft = ms.find((m)=> m.from === 'them');
@@ -1120,14 +1120,14 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
     if(coachBusy) return; const input = coachInput();
     if(input.conversations.length < 3){ toast('Log at least 3 conversations first, so the AI has something to learn from.', true); return; }
     coachBusy = true; renderCoach(input.conversations.length);
-    try { const r = await firebase.functions().httpsCallable('dmCoach', {timeout: 180000})(input);
+    try { const r = await firebase.functions().httpsCallable('dmCoach', {timeout: 300000})(input);
       coach = r.data.review; try { localStorage.setItem(coachKey(), JSON.stringify(coach)); } catch(e){ /* fine */ } }
     catch(e){ toast(e.message || 'The review couldn’t be written. Please try again.', true); }
     finally { coachBusy = false; renderCoach(); }
   }
   function renderCoach(loadingN){
     const box = $('dmCoach'); if(!box) return;
-    const n = convs.filter((c)=> (c.messages || []).length).length, use = Math.min(n, 120);
+    const n = convs.filter((c)=> (c.messages || []).length).length, use = Math.min(n, 90);
     const head = `<div class="co-hero"><div class="co-hero-t"><span class="co-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>AI coach</span>
         <h2>What your conversations are telling you</h2>
         <p>The AI reads ${!use ? 'your conversations' : use < n ? `your ${use} most recent conversations` : use === 1 ? 'your conversation' : `all ${use} of your conversations`}: what you wrote, what they answered and how each one ended. It shows what works, what to fix and which ice breakers get replies. Prospects’ names are hidden before anything is sent.</p></div>
