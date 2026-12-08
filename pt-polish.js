@@ -357,7 +357,10 @@
       .concat([].slice.call(root.querySelectorAll(SEL_LBL)).filter(function (e) { return e.childElementCount <= 2 && e.textContent.length <= 60; }).map(function (e) { return [polishLabel, e]; }));
     if (work.length < 250) { work.forEach(function (w) { try { w[0](w[1]); } catch (e) {} }); return; }
     // the first time: what's on screen first, all at once (up to 1,200 things); a very long page finishes the rest in the background
-    var i = 0; if (now) { work.sort(function (a, b) { return onScreen(b[1]) - onScreen(a[1]); }); for (; i < Math.min(work.length, 1200); i++) { try { work[i][0](work[i][1]); } catch (e) {} } if (i >= work.length) return; } (function step(dl) { var t = Date.now();
+    var i = 0;
+    if (now === 'screen') { work = work.map(function (w) { return [w[0], w[1], onScreen(w[1])]; }).sort(function (a, b) { return b[2] - a[2]; });
+      for (; i < work.length && work[i][2]; i++) { try { work[i][0](work[i][1]); } catch (e) {} } if (i >= work.length) return; }   // what you can see: now, before the screen is drawn
+    else if (now) { work.sort(function (a, b) { return onScreen(b[1]) - onScreen(a[1]); }); for (; i < Math.min(work.length, 1200); i++) { try { work[i][0](work[i][1]); } catch (e) {} } if (i >= work.length) return; } (function step(dl) { var t = Date.now();
       while (i < work.length && (dl && dl.timeRemaining ? dl.timeRemaining() > 2 : Date.now() - t < 8)) { try { work[i][0](work[i][1]); } catch (e) {} i++; }
       if (i < work.length) idle(step, {timeout: 400}); })();
   }
@@ -385,7 +388,8 @@
       // new things on the page get the new look before they're drawn (a big batch waits a moment, so the page stays fast)
       var small = 0; pending.forEach(function (r) { small += r.getElementsByTagName ? r.getElementsByTagName('*').length + 1 : 1; });
       if (pending.size && small < 300) { clearTimeout(timer); timer = 0; var rs = Array.from(pending); pending.clear(); rs.forEach(function (r) { if (r.isConnected) run(r); }); }
-      else if (pending.size && !timer) timer = setTimeout(flush, 120);
+      // a big batch (a calendar or a list drawn again): what's on screen gets the new look right away, so the old look never flashes; the rest follows when the page is idle
+      else if (pending.size) { clearTimeout(timer); timer = 0; var rb = Array.from(pending); pending.clear(); rb.forEach(function (r) { if (r.isConnected) run(r, 'screen'); }); }
     }).observe(document.body, {childList: true, subtree: true});
     // things that were hidden at first (tabs, dialogs) are checked when they show
     calm(); setTimeout(function () { run(document.body); calm(); }, 1500); setTimeout(calm, 5000);

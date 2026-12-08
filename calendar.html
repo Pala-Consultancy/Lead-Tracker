@@ -1658,7 +1658,18 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
   };
   firebase.initializeApp(firebaseConfig);
   const db = firebase.firestore(), auth = firebase.auth(), FV = firebase.firestore.FieldValue;
+  try { db.enablePersistence({synchronizeTabs: true}).catch(()=>{}); } catch(e){ /* not available: it loads from the server */ }   // your events and tasks show at once next time
   auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+  // What the calendar showed last time (your workspace, calls and Google appointments) is kept on this device, so
+  // it appears at once when the page opens; the fresh data replaces it quietly a moment later.
+  const snapKey = (uid)=> 'ptCalSnap:' + uid;
+  let snapSaveT = 0;
+  function saveSnap(){ clearTimeout(snapSaveT); snapSaveT = setTimeout(()=>{ if(!myUid || !wsId) return;
+    const keys = Object.keys(gEvents).slice(-8), g = {}; keys.forEach(k=>{ g[k] = gEvents[k]; });
+    const snap = {wsId, at: Date.now(), gc: gcalConn ? {email: gcalConn.email || null} : null, g,
+      calls: calls.map(c=>({id: c.id, boardId: c.boardId, callDate: c.callDate, name: c.name || '', company: c.company || '', createdByUid: c.createdByUid || null}))};
+    try { localStorage.setItem(snapKey(myUid), JSON.stringify(snap)); } catch(e){ try { delete snap.g; localStorage.setItem(snapKey(myUid), JSON.stringify(snap)); } catch(x){ /* full: fine */ } }
+  }, 400); }
 
   // ---------- Helpers ----------
   const $ = id=> document.getElementById(id);
@@ -2936,7 +2947,7 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
       const fresh = (res.data && res.data.events) || [], before = JSON.stringify(gEvents[key] || null);
       gcanEdit = !!(res.data && res.data.canEditEvents);
       gEvents[key] = fresh; gLoading[key] = false; delete gStale[key];
-      if(JSON.stringify(fresh) !== before) render();              // redraw only when something changed
+      if(JSON.stringify(fresh) !== before){ soon(); saveSnap(); }   // redraw only when something changed
     }).catch(err=>{ gLoading[key] = false; console.warn('Could not load Google events (keeping the ones we have)', err); });
   }
   function refreshGoogle(){ Object.keys(gEvents).forEach(k=>{ gStale[k] = true; }); loadGoogle(); }
@@ -2948,7 +2959,7 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
   function loadCalls(){
     db.collection('workspaces').doc(wsId).collection('boards').get().then(snap=> Promise.all(snap.docs.filter(d=> d.data().deleted !== true).map(b=>
       b.ref.collection('leads').where('callDate', '>=', '1900-01-01').get().then(ls=> ls.docs.map(l=>({id: l.id, boardId: b.id, ...l.data()})).filter(l=> !l.deleted && l.callDate)).catch(()=> []))))
-      .then(lists=>{ calls = [].concat(...lists); soon(); }).catch(err=> console.warn('Could not load calls', err));
+      .then(lists=>{ calls = [].concat(...lists); soon(); saveSnap(); }).catch(err=> console.warn('Could not load calls', err));
   }
   function loadRuns(){
     db.collection('linkedinSequenceRuns').where('workspaceId', '==', wsId).where('status', '==', 'active').get().then(snap=>{
@@ -2960,6 +2971,13 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
   auth.onAuthStateChanged(user=>{
     if(!user){ location.href = 'home.html'; return; }
     myUid = user.uid;
+    // last time's calendar, straight away
+    try { const sn = JSON.parse(localStorage.getItem(snapKey(user.uid)) || 'null');
+      if(sn && sn.wsId && Date.now() - sn.at < 30 * 864e5){
+        wsId = sn.wsId; calls = Array.isArray(sn.calls) ? sn.calls : [];
+        if(sn.gc && !gcalConn){ gcalConn = Object.assign({cached: true}, sn.gc); gEvents = sn.g || {}; Object.keys(gEvents).forEach(k=>{ gStale[k] = true; }); }
+        soon(); reveal();
+      } } catch(e){ /* no saved calendar: it loads as usual */ }
     db.doc(`userDirectory/${user.uid}`).get().then(doc=>{
       wsId = doc.exists ? doc.data().workspaceId : null;
       if(!wsId){ showToast('Could not find your workspace.', true); reveal(); return; }
@@ -2989,7 +3007,7 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
         err=>{ console.error(err); showToast('Could not load tasks: ' + (err.message || ''), true); reveal(); });
       db.collection('linkedinPosts').where('createdBy', '==', myUid).onSnapshot(snap=>{ posts = snap.docs.map(d=>({id: d.id, ...d.data()})).filter(p=> p.status === 'scheduled' && p.workspaceId === wsId); soon(); }, ()=>{});
       db.doc(`calendarConnections/${myUid}`).onSnapshot(d=>{
-        const was = !!gcalConn; gcalConn = d.exists ? d.data() : null; if(!gcalConn) gEvents = {};
+        const was = !!gcalConn; gcalConn = d.exists ? d.data() : null; if(!gcalConn) gEvents = {}; saveSnap();
         if(gcalChecked && was !== !!gcalConn) Object.keys(holData).forEach(k=> delete holData[k]);   // connected or disconnected: reload from the other source
         gcalChecked = true; soon();
       }, ()=>{ gcalChecked = true; soon(); });
