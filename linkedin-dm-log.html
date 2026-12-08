@@ -635,6 +635,7 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   .tb-bar{height:6px;margin-top:16px;border-radius:99px;background:#EFEEEA;overflow:hidden;} .tb-bar i{display:block;height:100%;width:0;background:#3730B3;transition:width .25s;}
   html[data-theme="dark"] .tb{background:#14151C;color:#F2F3F5;} html[data-theme="dark"] .tb select,html[data-theme="dark"] .tb-b button:not(.ok){background:#1A1B23;border-color:rgba(255,255,255,.1);color:#F2F3F5;}
   html[data-theme="dark"] .tb-seg{background:#1A1B23;} html[data-theme="dark"] .tb-seg button.on{background:#14151C;color:#F2F3F5;} html[data-theme="dark"] .tb-sum{background:#1A1B23;color:#A6A9B3;} html[data-theme="dark"] .tb-sum b{color:#F2F3F5;}
+.pl-i{width:12px;height:12px;vertical-align:-1px;margin-right:4px;display:inline-block}
 </style>
 </head>
 <body>
@@ -1173,6 +1174,21 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
     try { const bs = await db.collection('workspaces').doc(wsId).collection('boards').get(); boards = bs.docs.filter((d)=> !d.data().deleted).map((d)=> ({id: d.id, name: d.data().name || 'Board'})); }
     catch(e){ toast('Couldn’t load your lead boards.', true); return; }
     if(!boards.length){ toast('Make a lead board first, then add your conversations to it.', true); return; }
+    // people linked to a board you deleted (or to a lead you deleted) count as not on a board any more
+    try {
+      const active = new Set(boards.map((b)=> b.id)), linkedC = convs.filter((c)=> c.prospect && c.prospect.lead && c.prospect.lead.leadId), alive = new Set();
+      const used = [...new Set(linkedC.map((c)=> c.prospect.lead.boardId).filter((b)=> active.has(b)))];
+      await Promise.all(used.map((b)=> db.collection('workspaces').doc(wsId).collection('boards').doc(b).collection('leads').get()
+        .then((s)=> s.docs.forEach((d)=>{ if(!d.data().deleted) alive.add(b + '/' + d.id); }))
+        .catch(()=> linkedC.filter((c)=> c.prospect.lead.boardId === b).forEach((c)=> alive.add(b + '/' + c.prospect.lead.leadId)))));
+      const stale = linkedC.filter((c)=> !alive.has(c.prospect.lead.boardId + '/' + c.prospect.lead.leadId));
+      for(let i = 0; i < stale.length; i += 400){
+        const batch = db.batch();
+        stale.slice(i, i + 400).forEach((c)=>{ batch.update(db.collection('linkedinDmLogs').doc(c.id), {'prospect.lead': FV.delete(), updatedAt: FV.serverTimestamp()}); c.prospect.lead = null; });
+        await batch.commit().catch((e)=> console.warn('unlink', e));
+      }
+      if(stale.length){ renderList(); if(cur()) renderThread(true); }
+    } catch(e){ console.warn('links', e); }
     let scope = view !== 'all' ? 'view' : 'all', temp = 'Warm', board = (()=>{ try { return localStorage.getItem('ptDmToBoard') || ''; } catch(e){ return ''; } })();
     if(!boards.some((b)=> b.id === board)) board = boards[0].id;
     const bg = document.createElement('div'); bg.className = 'tb-bg';
@@ -1405,7 +1421,7 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
         <button type="button" class="ib" id="editP" title="Edit prospect" aria-label="Edit prospect">✎</button><button type="button" class="ib" id="delC" title="Delete this conversation" aria-label="Delete this conversation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>
       ${c.followUp && c.followUp.due ? (()=>{ const f = fuLabel(c.followUp); return `<div class="fu-bar ${f.cls}"><span>🔔 <b>Follow up ${f.cls === 'late' ? '' : (f.text === 'Today' || f.text === 'Tomorrow' ? f.text.toLowerCase() : 'on ' + esc(f.text))}${f.cls === 'late' ? esc(f.text.toLowerCase()) : ''}</b>${c.followUp.note ? ' · ' + esc(c.followUp.note) : ''}</span><button type="button" class="fu-done" id="fuDone">✓ Done</button></div>`; })() : ''}
       <div class="th-body" id="thBody"><div class="th-profile">${avatar(p.name, p.photo)}<b>${nameHTML}${p.degree ? `<span class="deg"> · ${esc(p.degree)}</span>` : ''}</b>${p.headline ? `<span class="hl">${esc(p.headline)}</span>` : ''}
-          <span class="pl">${p.lead ? `📋 ${esc(p.lead.boardName || 'Lead')}` : ''}${p.lead && p.linkedinUrl ? ' · ' : ''}${p.linkedinUrl ? `<a href="${esc(p.linkedinUrl)}" target="_blank" rel="noopener">View profile</a>` : ''}</span></div>
+          <span class="pl">${p.lead ? `<svg class="pl-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>${esc(p.lead.boardName || 'Lead')}` : ''}${p.lead && p.linkedinUrl ? ' · ' : ''}${p.linkedinUrl ? `<a href="${esc(p.linkedinUrl)}" target="_blank" rel="noopener">View profile</a>` : ''}</span></div>
         ${html || `<div class="dm-empty" style="padding:28px 10px">Log your conversation with ${esc(first(p.name))}: your messages and ${esc(first(p.name))}’s replies, in order.</div>`}</div>
       <div class="cmp"><div class="cmp-row"><textarea id="cmpText" rows="3" placeholder="${from === 'me' ? 'Write a message…' : 'Write ' + esc(first(p.name)) + '’s reply…'}" aria-label="Message">${esc(keep)}</textarea></div>
         <div class="cmp-bar"><div class="cmp-who"><span class="seg" role="radiogroup" aria-label="Who sent this message"><button type="button" data-from="me" class="${from === 'me' ? 'on' : ''}" role="radio" aria-checked="${from === 'me'}">${meAv()}Me</button><button type="button" data-from="them" class="${from === 'them' ? 'on' : ''}" role="radio" aria-checked="${from === 'them'}">${avatar(p.name, p.photo)}${esc(first(p.name))}</button></span></div>
