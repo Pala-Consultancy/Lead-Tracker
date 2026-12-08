@@ -632,7 +632,13 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   .tb-b{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;}
   .tb-b button{height:42px;padding:0 18px;border-radius:11px;font:600 14px Inter,sans-serif;cursor:pointer;border:1px solid #E8E6E1;background:#fff;color:#0C0E13;}
   .tb-b .ok{background:#3730B3;border-color:#3730B3;color:#fff;} .tb-b .ok:disabled{opacity:.5;cursor:default;}
-  .tb-bar{height:6px;margin-top:16px;border-radius:99px;background:#EFEEEA;overflow:hidden;} .tb-bar i{display:block;height:100%;width:0;background:#3730B3;transition:width .25s;}
+  .tb-bar{height:8px;margin-top:6px;border-radius:99px;background:#EFEEEA;overflow:hidden;} .tb-bar i{display:block;height:100%;width:0;background:#3730B3;border-radius:99px;transition:width .35s ease;}
+  .tb-pl{margin:2px 0 18px;color:#6B7079;} .tb-pn{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:#6B7079;} .tb-pp{font-weight:600;color:#0C0E13;}
+  .tb-done{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:14px 6px 8px;animation:tbPop .25s ease;} .tb-done b{color:#0C0E13;font:600 16px/1.4 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;} html[data-theme="dark"] .tb-done b{color:#F2F3F5;}
+  .tb-ok{width:46px;height:46px;border-radius:50%;background:#E8F5EE;color:#1F7A4F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;} .tb-ok svg{width:22px;height:22px;} .tb-done.is-warn .tb-ok{background:#FDF3E1;color:#9A5B00;}
+  @keyframes tbPop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+  #toBoardBtn.is-busy{opacity:.6;cursor:progress;}
+  html[data-theme="dark"] .tb-pp{color:#F2F3F5;}
   html[data-theme="dark"] .tb{background:#14151C;color:#F2F3F5;} html[data-theme="dark"] .tb select,html[data-theme="dark"] .tb-b button:not(.ok){background:#1A1B23;border-color:rgba(255,255,255,.1);color:#F2F3F5;}
   html[data-theme="dark"] .tb-seg{background:#1A1B23;} html[data-theme="dark"] .tb-seg button.on{background:#14151C;color:#F2F3F5;} html[data-theme="dark"] .tb-sum{background:#1A1B23;color:#A6A9B3;} html[data-theme="dark"] .tb-sum b{color:#F2F3F5;}
 .pl-i{width:12px;height:12px;vertical-align:-1px;margin-right:4px;display:inline-block}
@@ -1169,7 +1175,13 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   function inViewNow(c){ return view === 'fu' ? !!(c.followUp && c.followUp.due) : view === 'wait' ? isWaiting(c) : view === 'booked' ? !!c.booked && !c.closed && !c.lost : view === 'closed' ? !!c.closed : view === 'lost' ? !!c.lost : view === 'notnow' ? !!c.notNow : view === 'slow' ? !!c.slow && !c.closed && !c.lost && !c.notNow : true; }
   function dmStage(c){ const ms = c.messages || [], mine = ms.some((m)=> m.from === 'me'), theirs = ms.some((m)=> m.from === 'them');
     return {status: c.closed ? 'Won' : c.lost ? 'Lost' : (c.booked || c.noShow) ? 'Call booked' : (mine || theirs) ? 'Contacted' : 'New', contacted: mine, replied: theirs}; }
+  let tbOpening = false;
   async function openToBoard(){
+    if(tbOpening || document.querySelector('.tb-bg')) return;
+    tbOpening = true; const tbBtn = $('toBoardBtn'); if(tbBtn){ tbBtn.disabled = true; tbBtn.classList.add('is-busy'); }
+    try { await openToBoardInner(); } finally { tbOpening = false; if(tbBtn){ tbBtn.disabled = false; tbBtn.classList.remove('is-busy'); } }
+  }
+  async function openToBoardInner(){
     let boards = [];
     try { const bs = await db.collection('workspaces').doc(wsId).collection('boards').get(); boards = bs.docs.filter((d)=> !d.data().deleted).map((d)=> ({id: d.id, name: d.data().name || 'Board'})); }
     catch(e){ toast('Couldn’t load your lead boards.', true); return; }
@@ -1214,15 +1226,19 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
       const sb = e.target.closest('[data-tbs] [data-v]'); if(sb){ const k = sb.parentElement.dataset.tbs; if(k === 'scope') scope = sb.dataset.v; else temp = sb.dataset.v; const b = board; draw(); board = b; bg.querySelector('#tbBoard').value = b; return; }
       if(!e.target.closest('[data-tb="go"]')) return;
       busy = true; try { localStorage.setItem('ptDmToBoard', board); } catch(err){ /* fine */ }
-      const go = bg.querySelector('[data-tb="go"]'); go.disabled = true; go.textContent = 'Adding…'; bg.querySelector('.tb-bar').hidden = false;
-      const bar = bg.querySelector('.tb-bar i'), bRef = db.collection('workspaces').doc(wsId).collection('boards').doc(board), bName = (boards.find((b)=> b.id === board) || {}).name || 'Board';
+      const go = bg.querySelector('[data-tb="go"]'); go.disabled = true;
+      const nTotal = pick().filter((c)=> !(c.prospect.lead && c.prospect.lead.leadId)).length;
+      bg.querySelector('.tb').innerHTML = `<h3 id="tbT">Adding to ${esc((boards.find((b)=> b.id === board) || {}).name || 'your lead board')}</h3><p class="tb-pl">Keep this page open for a moment.</p><div class="tb-prog"><div class="tb-bar"><i></i></div><div class="tb-pn"><span class="tb-pc">0 of ${nTotal}</span><span class="tb-pp">0%</span></div></div>`;
+      const bRef = db.collection('workspaces').doc(wsId).collection('boards').doc(board), bName = (boards.find((b)=> b.id === board) || {}).name || 'Board';
       const todo = pick().filter((c)=> !(c.prospect.lead && c.prospect.lead.leadId));
       // who is on that board already
       const have = new Map();
       try { const ls = await bRef.collection('leads').get(); ls.docs.forEach((d)=>{ const x = d.data(); if(x.deleted) return; if(x.linkedinUrl) have.set('u:' + normUrl(x.linkedinUrl), d.id); if(x.name) have.set('n:' + normName(x.name), d.id); }); } catch(err){ /* add them all */ }
       let added = 0, linkedNow = 0, failed = 0;
-      for(let i = 0; i < todo.length; i += 200){
-        const chunk = todo.slice(i, i + 200), batch = db.batch(), links = []; let fresh = 0;
+      const STEP = todo.length > 400 ? 100 : 25;
+      const showProg = (n)=>{ const pct = todo.length ? Math.round(Math.min(1, n / todo.length) * 100) : 100; const b = bg.querySelector('.tb-bar i'); if(b) b.style.width = pct + '%'; const c = bg.querySelector('.tb-pc'); if(c) c.textContent = Math.min(n, todo.length) + ' of ' + todo.length; const pp = bg.querySelector('.tb-pp'); if(pp) pp.textContent = pct + '%'; };
+      for(let i = 0; i < todo.length; i += STEP){
+        const chunk = todo.slice(i, i + STEP), batch = db.batch(), links = []; let fresh = 0;
         chunk.forEach((c)=>{
           const P = c.prospect, hit = (P.linkedinUrl && have.get('u:' + normUrl(P.linkedinUrl))) || have.get('n:' + normName(P.name));
           if(hit){ links.push([c, hit]); linkedNow++; return; }
@@ -1237,11 +1253,14 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
         });
         if(fresh) try { await batch.commit(); } catch(err){ console.error(err); failed += fresh; added -= fresh; continue; }
         await Promise.all(links.map(([c, id])=> db.collection('linkedinDmLogs').doc(c.id).update({'prospect.lead': {boardId: board, leadId: id, boardName: bName}, updatedAt: FV.serverTimestamp()}).then(()=>{ c.prospect.lead = {boardId: board, leadId: id, boardName: bName}; }).catch(()=>{})));
-        bar.style.width = Math.round(Math.min(1, (i + chunk.length) / todo.length) * 100) + '%';
+        showProg(i + chunk.length);
       }
-      shut(); renderList(); if(cur()) renderThread(true);
-      if(failed) toast(`Added ${added}. ${failed} couldn’t be added: try again.`, true);
-      else toast(`${added} added to ${bName}${linkedNow ? `, ${linkedNow} already there ${linkedNow === 1 ? 'was' : 'were'} linked` : ''}.`);
+      showProg(todo.length); renderList(); if(cur()) renderThread(true);
+      const msg = failed ? `Added ${added}. ${failed} couldn’t be added: try again.` : `${added} added to ${bName}${linkedNow ? `, ${linkedNow} already there ${linkedNow === 1 ? 'was' : 'were'} linked` : ''}.`;
+      const box = bg.querySelector('.tb');
+      if(box) box.innerHTML = `<div class="tb-done${failed ? ' is-warn' : ''}"><span class="tb-ok">${failed ? '!' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'}</span><b>${esc(msg)}</b></div>`;
+      busy = false; setTimeout(shut, failed ? 2600 : 1400);
+      if(failed) toast(msg, true);
     });
   }
   $('toBoardBtn').addEventListener('click', openToBoard);

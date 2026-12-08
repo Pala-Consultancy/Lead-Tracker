@@ -2698,6 +2698,9 @@ html:not([data-theme="dark"]) #tallyStrip .stat-label{white-space:nowrap;overflo
 .lx-em-menu i{display:block;height:1px;background:#F0EEEA;margin:5px 4px}
 .lx-em.open > .btn{background:#F4F3FB !important;border-color:#D9D6EE !important;color:#3730B3 !important}
 html[data-theme="dark"] .lx-em-menu{background:var(--panel);border-color:var(--border)}html[data-theme="dark"] .lx-em-menu a{color:var(--ink)}
+html body .month-body{overflow:visible !important;border-top:1px solid #F0EEEA !important}
+.lx-list-m{border:0 !important;border-radius:0 !important;box-shadow:none !important}
+.lx-list-m .lx-thead{position:static}
 /* new lead: a panel that slides in from the right */
 #addPanel:has(#panelBody.collapsed){display:none !important}
 #addPanel:has(#panelBody:not(.collapsed)){position:fixed !important;top:12px;right:12px;bottom:12px;width:min(640px,calc(100vw - 24px));margin:0 !important;z-index:91;overflow-y:auto;border-radius:18px !important;box-shadow:0 30px 80px -20px rgba(12,14,19,.45) !important;animation:lxSheetIn .26s cubic-bezier(.22,1,.36,1)}
@@ -2717,6 +2720,11 @@ html[data-theme="dark"] .lx-row{border-color:var(--border)}
 html[data-theme="dark"] .lx-row:hover,html[data-theme="dark"] .lx-stg:hover{background:rgba(255,255,255,.03)}
 html[data-theme="dark"] .lx-name,html[data-theme="dark"] .lx-stg-n,html[data-theme="dark"] .lx-val{color:var(--ink)}
 html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPanel .panel-footer{background:var(--panel)}
+/* AI assistant on the left; notifications move to the right so they never sit on top of it */
+.alexandre-fab{right:auto !important;left:24px !important}
+.alexandre-panel{right:auto !important;left:24px !important;transform-origin:bottom left !important}
+.toast-stack{left:auto !important;right:20px !important;align-items:flex-end}
+@media (max-width:640px){.alexandre-fab{left:16px !important}.alexandre-panel{left:12px !important}}
 </style>
 </head>
 <body>
@@ -7149,6 +7157,7 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
   const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   function monthKey(dateStr){
     if(!dateStr || dateStr.length<7) return '0000-00';
+    if(!/^(19[89]\d|2\d{3})-(0[1-9]|1[0-2])/.test(String(dateStr))) return '0000-00';   // a broken date goes under "No date", not January 1970
     return dateStr.slice(0,7);
   }
   function monthLabel(key){
@@ -7287,10 +7296,10 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
           </div>
         </div>
         <div class="month-body ${collapsed?'collapsed':''}">
-          <table>
-            <thead>${TABLE_HEAD}</thead>
-            <tbody>${monthLeads.map(leadRowHTML).join('')}</tbody>
-          </table>
+          <div class="lx-list lx-list-m${selectedIds.size?' has-sel':''}">
+            <div class="lx-thead"><span></span><div>${monthLeads.length} ${monthLeads.length===1?'lead':'leads'}</div><div>Stage</div><div>Outreach and next step</div><div>Last touch</div><div class="lx-r">Value</div><div></div></div>
+            ${monthLeads.map(lxRowHTML).join('')}
+          </div>
         </div>
       </div>`;
     }).join('');
