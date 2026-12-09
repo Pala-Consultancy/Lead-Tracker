@@ -661,7 +661,7 @@
     h += segF('style.font', 'Heading font', [['tight', 'Modern'], ['grotesk', 'Bold'], ['serif', 'Classic'], ['playfair', 'Elegant']]);
     h += '<div class="f"><label>Blocks, top to bottom</label>' + o.map((k, i) => {
       const on = VslPage.shown(P, k), b = P.blocks[k];
-      const size = b && (b.type === 'image' || b.type === 'spacer' || b.type === 'gallery') ? `<select class="in lsize" data-lsize="${k}">${(b.type === 'gallery' ? [['2', '2 per row'], ['3', '3 per row'], ['4', '4 per row'], ['slide', 'Sliding, nonstop'], ['logos', 'Logos (no box)']] : [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]).map(([v, l]) => `<option value="${v}"${String(b.size || (b.type === 'image' ? 'large' : b.type === 'gallery' ? '3' : 'medium')) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>` : '';
+      const size = b && (b.type === 'image' || b.type === 'spacer') ? `<select class="in lsize" data-lsize="${k}">${(b.type === 'gallery' ? [['2', '2 per row'], ['3', '3 per row'], ['4', '4 per row'], ['slide', 'Sliding, nonstop'], ['logos', 'Logos (no box)']] : [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]).map(([v, l]) => `<option value="${v}"${String(b.size || (b.type === 'image' ? 'large' : b.type === 'gallery' ? '3' : 'medium')) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>` : '';
       const name = b && b.type === 'text' && b.title ? VslPage.labelOf(P, k) + ': ' + b.title : VslPage.labelOf(P, k);
       return `<div class="lrow${on ? '' : ' off'}"><span class="nm" title="${esc(name)}">${esc(name)}</span>${size}<button type="button" class="lb" data-lmove="${k}" data-d="-1"${i ? '' : ' disabled'} title="Move up">↑</button><button type="button" class="lb" data-lmove="${k}" data-d="1"${i < o.length - 1 ? '' : ' disabled'} title="Move down">↓</button><button type="button" class="sw${on ? ' on' : ''}" data-lsw="${k}" title="${on ? 'Hide' : 'Show'}"></button>${b ? `<button type="button" class="lb del" data-ldel="${k}" title="Delete">×</button>` : ''}</div>`;
     }).join('') + '</div>';
@@ -672,7 +672,7 @@
     const ims = cur.page.proof.images || [];
     return `<div class="f" style="margin-top:12px"><label>Pictures${ims.length ? ` (${ims.length})` : ''}</label>` +
       (ims.length ? `<div class="pp">${ims.map((u, i) => `<span class="pp-i"><img src="${esc(u)}" alt=""><button type="button" data-ppdel="${i}" aria-label="Remove this picture">×</button></span>`).join('')}</div>` : '') +
-      `<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="add" data-ppadd style="flex:1;margin:0">+ Add pictures</button>${ims.length ? `<select class="in" data-ppcols style="width:auto;flex:none">${[['2', '2 per row'], ['3', '3 per row'], ['4', '4 per row'], ['slide', 'Sliding, nonstop'], ['logos', 'Logos (no box)']].map(([v, l]) => `<option value="${v}"${String(cur.page.proof.cols || '3') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>` : ''}</div>` +
+      `<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="add" data-ppadd style="flex:1;margin:0">+ Add pictures</button></div><div class="hint" style="margin-top:8px">Choose the layout, box, corners and size right above the pictures in the preview.</div>` +
       '<div class="hint">Pick as many as you like at once. Hide clients’ names before you upload.</div></div>';
   }
   function listEd(path, kind, noun) {
@@ -813,7 +813,12 @@
     if (act === 'delItem') { get(P, key).splice(extra, 1); return structural(); }
     if (act === 'addBlock') { addBlock(extra, key); return; }
     if (act === 'galAdd') { uploadMany(key); return; }
-    if (act === 'galMode') { const b = galOf(key); if (!b) return; const prop = key === '__proof' ? 'cols' : 'size'; b[prop] = extra === 'grid' ? (['2', '3', '4'].includes(String(b[prop])) ? b[prop] : '3') : extra; return structural(); }
+    if (act === 'galSet') {   // the chooser above the pictures: layout, box, corners, size
+      const b = galOf(key); if (!b || !extra) return;
+      const v = extra.p === 'galBox' || extra.p === 'galRound' ? extra.v === '1' : extra.v;
+      if (['galLayout', 'galBox', 'galRound', 'galSize'].includes(extra.p)) b[extra.p] = v;
+      return structural();
+    }
     if (act === 'galDel') { const b = galOf(key); if (b && b.images) b.images.splice(extra, 1); return structural(); }
     if (act === 'edit') { openPanel(P.blocks[key] ? 'layout' : key === 'form' ? (P.cta.action === 'form' ? 'form' : 'btn') : GROUP[key] || 'layout'); return; }
     if (act === 'stickyOff') { P.cta.sticky = false; toast('The sticky bar is off. Turn it on again under Button.'); return structural(); }

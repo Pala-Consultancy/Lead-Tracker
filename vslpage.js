@@ -368,24 +368,28 @@
     '.vsl .m-cover img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;border-radius:2px 7px 7px 2px;}',
     '.vsl .m-cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6%;border-radius:2px 0 0 2px;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,.12) 22%,rgba(255,255,255,.16) 40%,rgba(255,255,255,0) 55%,rgba(0,0,0,.22) 72%,rgba(0,0,0,0) 100%);}',
     '.vsl .m-cover::after{content:"";position:absolute;inset:0;border-radius:2px 7px 7px 2px;z-index:2;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 38%),linear-gradient(180deg,rgba(255,255,255,0) 70%,rgba(0,0,0,.18) 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset -1px 0 0 rgba(0,0,0,.25);}',
-    /* every picture is shown whole, at its own shape (nothing cut off), in neat columns */
+    /* every picture is shown whole, at its own shape (nothing cut off) */
     '.vsl .v-gal-g{display:block;columns:3;column-gap:16px;margin-top:10px;}',
-    '.vsl .v-gal-c2 .v-gal-g{columns:2;} .vsl .v-gal-c4 .v-gal-g{columns:4;column-gap:14px;}',
+    '.vsl .v-gs-s .v-gal-g{columns:4;column-gap:14px;} .vsl .v-gs-l .v-gal-g{columns:2;} .vsl .v-gs-xl .v-gal-g{columns:1;max-width:760px;margin-left:auto;margin-right:auto;}',
     '.vsl .v-gi{position:relative;margin:0 0 16px;break-inside:avoid;-webkit-column-break-inside:avoid;display:block;border-radius:14px;overflow:hidden;background:rgba(12,14,19,.04);box-shadow:0 1px 2px rgba(12,14,19,.06),0 12px 30px -16px rgba(12,14,19,.28);transition:transform .25s ease,box-shadow .25s ease;}',
     '.vsl .v-gi:hover{transform:translateY(-2px);box-shadow:0 1px 2px rgba(12,14,19,.06),0 18px 40px -16px rgba(12,14,19,.34);}',
     '.vsl .v-gi img{width:100%;height:auto;display:block;cursor:zoom-in;}',
     '.vsl .v-gal-g .v-gadd{break-inside:avoid;width:100%;}',
-    '.vsl .v-galmode{display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;margin:14px auto 0;padding:4px;border-radius:12px;background:#0F1115;box-shadow:0 10px 28px -12px rgba(0,0,0,.45);font:500 13px Inter,system-ui,sans-serif;}',
-    '.vsl .v-galmode span{color:rgba(255,255,255,.55);padding:0 8px 0 10px;} .vsl .v-galmode button{border:0;background:transparent;color:#E8EAF0;font:inherit;padding:7px 12px;border-radius:8px;cursor:pointer;} .vsl .v-galmode button:hover{background:rgba(255,255,255,.1);} .vsl .v-galmode button.on{background:#fff;color:#0C0E13;font-weight:600;}',
-    /* "Logos": no box, no shadow, just the logos on the page, side by side and centred, all about the same size */
-    '.vsl .v-gal-clogos .v-gal-g{columns:auto !important;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:28px 52px;margin-top:22px;}',
-    '.vsl .v-gal-clogos .v-gi{margin:0;background:none;box-shadow:none;border-radius:0;overflow:visible;break-inside:auto;}',
-    '.vsl .v-gal-clogos .v-gi:hover{transform:none;box-shadow:none;}',
-    '.vsl .v-gal-clogos .v-gi img{width:auto;height:auto;max-height:72px;max-width:190px;cursor:default;mix-blend-mode:multiply;}',
-    '.vsl.dark .v-gal-clogos .v-gi img{mix-blend-mode:normal;}',
-    '.vsl .v-gal-clogos .v-gadd{width:auto;aspect-ratio:auto;flex-direction:row;padding:12px 16px;}',
-    '@media (max-width:640px){.vsl .v-gal-clogos .v-gal-g{gap:20px 30px;} .vsl .v-gal-clogos .v-gi img{max-height:44px;max-width:120px;}}',
-    '.vsl.v-phone .v-gal-clogos .v-gal-g{gap:20px 30px;} .vsl.v-phone .v-gal-clogos .v-gi img{max-height:44px;max-width:120px;}',
+    /* the chooser above the pictures (editor only) */
+    '.vsl .v-galmode{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;width:fit-content;max-width:100%;box-sizing:border-box;margin:14px auto 0;padding:4px 5px;border-radius:12px;background:#0F1115;box-shadow:0 10px 28px -12px rgba(0,0,0,.45);font:500 12.5px Inter,system-ui,sans-serif;}',
+    '.vsl .v-gm-g{display:inline-flex;align-items:center;gap:2px;} .vsl .v-gm-g+.v-gm-g{padding-left:8px;border-left:1px solid rgba(255,255,255,.12);}',
+    '.vsl .v-galmode em{font-style:normal;color:rgba(255,255,255,.5);padding:0 6px 0 4px;} .vsl .v-galmode button{border:0;background:transparent;color:#E8EAF0;font:inherit;padding:6px 9px;border-radius:7px;cursor:pointer;} .vsl .v-galmode button:hover{background:rgba(255,255,255,.1);} .vsl .v-galmode button.on{background:#fff;color:#0C0E13;font-weight:600;}',
+    /* no box: the pictures sit straight on the page (logos: side by side, centred, white backgrounds blend away) */
+    '.vsl .v-gl-grid.v-gb-0 .v-gal-g{columns:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:28px 48px;margin-top:22px;max-width:none;}',
+    '.vsl .v-gb-0 .v-gi{margin:0;background:none;box-shadow:none;border-radius:0;overflow:visible;break-inside:auto;} .vsl .v-gb-0 .v-gi:hover{transform:none;box-shadow:none;}',
+    '.vsl .v-gl-grid.v-gb-0 .v-gi img{width:auto;height:auto;cursor:default;mix-blend-mode:multiply;}',
+    '.vsl .v-gl-grid.v-gb-0.v-gs-s .v-gi img{max-height:46px;max-width:140px;} .vsl .v-gl-grid.v-gb-0.v-gs-m .v-gi img{max-height:76px;max-width:210px;}',
+    '.vsl .v-gl-grid.v-gb-0.v-gs-l .v-gi img{max-height:120px;max-width:320px;} .vsl .v-gl-grid.v-gb-0.v-gs-xl .v-gi img{max-height:190px;max-width:480px;}',
+    '.vsl.dark .v-gb-0 .v-gi img,.vsl.dark .v-gb-0 .v-mi img{mix-blend-mode:normal;}',
+    '.vsl .v-gl-grid.v-gb-0 .v-gadd{width:auto;aspect-ratio:auto;flex-direction:row;padding:12px 16px;}',
+    /* corners */
+    '.vsl .v-gr-0 .v-gi,.vsl .v-gr-0 .v-mi,.vsl .v-gr-0 .v-gi img,.vsl .v-gr-0 .v-mi img{border-radius:0 !important;}',
+    '.vsl .v-gb-0.v-gr-1 .v-gi img,.vsl .v-gb-0.v-gr-1 .v-mi img{border-radius:12px;}',
     '.vsl .v-mq{position:relative;display:grid;gap:16px;margin:16px -24px 0;}',
     '.vsl:not(.v-prev){overflow-x:clip;} .vsl:not(.v-prev) .v-mq{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);}',   /* on the live page the wall runs edge to edge */
     '.vsl .v-mq-r{overflow:hidden;contain:paint;padding:4px 0 10px;}',
@@ -395,14 +399,18 @@
     '.vsl .v-mi{position:relative;margin:0;flex:0 0 auto;line-height:0;border-radius:14px;overflow:hidden;border:1px solid rgba(12,14,19,.08);background:#0D0F14;box-shadow:0 1px 2px rgba(12,14,19,.06),0 12px 28px -16px rgba(12,14,19,.35);}',
     '.vsl.dark .v-mi{border-color:rgba(255,255,255,.08);}',
     '.vsl .v-mi img{display:block;width:auto;height:auto;max-height:260px;max-width:min(520px,82vw);cursor:zoom-in;}',
+    '.vsl .v-gs-s .v-mi img{max-height:150px;max-width:300px;} .vsl .v-gs-l .v-mi img{max-height:340px;max-width:min(680px,86vw);} .vsl .v-gs-xl .v-mi img{max-height:440px;max-width:min(860px,88vw);}',
+    '.vsl .v-gb-0 .v-mi{border:0;background:none;box-shadow:none;} .vsl .v-gb-0 .v-mi img{mix-blend-mode:multiply;}',
     '.vsl .v-mi:hover .v-gdel{opacity:1;} .vsl .v-gadd-row{aspect-ratio:auto;width:100%;flex-direction:row;padding:14px;margin-top:12px;}',
     '.vsl.v-phone .v-mq{margin:14px -16px 0;gap:12px;} .vsl.v-phone .v-mq-t{gap:12px;} .vsl.v-phone .v-mi img{max-height:170px;max-width:300px;}',
     '@media (max-width:640px){.vsl .v-mq{margin:14px -16px 0;gap:12px;} .vsl .v-mq-t{gap:12px;} .vsl .v-mi img{max-height:170px;max-width:300px;}}',
     '@media (prefers-reduced-motion:reduce){.vsl .v-mq-r{overflow-x:auto;} .vsl .v-mq-t{animation:none;} .vsl .v-mi[aria-hidden]{display:none;}}',
     '.vsl .v-gdel{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(12,14,19,.72);color:#fff;font:600 17px/28px Inter,sans-serif;cursor:pointer;opacity:0;transition:opacity .15s;} .vsl .v-gi:hover .v-gdel{opacity:1;}',
     '.vsl .v-gadd{aspect-ratio:4/3;border:1.5px dashed rgba(12,14,19,.18);border-radius:12px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 14px Inter,sans-serif;color:var(--acc);cursor:pointer;} .vsl .v-gadd small{font:500 12px Inter,sans-serif;color:var(--mut);} .vsl .v-gadd:hover{border-color:var(--acc);}',
-    '.vsl.v-phone .v-gal-g{columns:1 !important;} .vsl.v-phone .v-gi{margin-bottom:12px;}',
-    '@media (max-width:640px){.vsl .v-gal-g{columns:1 !important;} .vsl .v-gi{margin-bottom:12px;}}',
+    '.vsl.v-phone .v-gal-g{columns:1 !important;} .vsl.v-phone .v-gs-s .v-gal-g{columns:2 !important;} .vsl.v-phone .v-gi{margin-bottom:12px;}',
+    '@media (max-width:640px){.vsl .v-gal-g{columns:1 !important;} .vsl .v-gs-s .v-gal-g{columns:2 !important;} .vsl .v-gi{margin-bottom:12px;}}',
+    '.vsl.v-phone .v-gl-grid.v-gb-0 .v-gal-g{gap:18px 28px;} .vsl.v-phone .v-gl-grid.v-gb-0 .v-gi img{max-height:56px !important;max-width:150px !important;}',
+    '@media (max-width:640px){.vsl .v-gl-grid.v-gb-0 .v-gal-g{gap:18px 28px;} .vsl .v-gl-grid.v-gb-0 .v-gi img{max-height:56px !important;max-width:150px !important;}}',
     '.vsl mark{background:#FEF08A;color:inherit;padding:0 .1em;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;} .vsl u{text-decoration-thickness:.07em;text-underline-offset:.14em;}',
     '.vsl .m-peekw{position:relative;display:block;width:100%;max-width:340px;}',
     '.vsl .m-peek{position:absolute;z-index:3;left:50%;bottom:18px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;background:rgba(255,255,255,.96);color:#0C0E13;font:600 13.5px Inter,system-ui,sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 10px 30px -8px rgba(12,14,19,.45),0 0 0 1px rgba(12,14,19,.06);transition:transform .2s ease,box-shadow .2s ease;white-space:nowrap;}',
@@ -657,7 +665,7 @@
           return '<figure class="v-q" style="margin:0">' + delItem('proof.items', o.i) + (x.result || ED ? T(b + 'result', 'span', 'r', 'Their result') : '') + '<p>' + (ED ? '' : '“') + T(b + 'quote', 'span', '', 'What they said', true) + (ED ? '' : '”') + '</p><figcaption class="v-who">' +
             pick(b + 'photo', 'v-pick-av', img(x.photo) ? '<img src="' + esc(img(x.photo)) + '" alt="">' : '<span class="ini">' + ini(x.name) + '</span>') + '<span>' + T(b + 'name', 'b', '', 'Name') + T(b + 'role', 'small', '', 'Role, company') + '</span></figcaption></figure>';
         }).join('') + '</div>' : '') + (ED ? addItem('proof.items', MAG ? 'Add a story' : 'Add a client story') : '') +
-          (pims.length || ED ? '<div class="v-gal v-gal-c' + galCols(P.proof.cols) + '" style="margin-top:22px">' + galGrid(pims, '__proof', galCols(P.proof.cols)) + '</div>' : '') + '</section>';
+          (pims.length || ED ? '<div class="' + galCls(P.proof, 'cols') + '" style="margin-top:22px">' + galGrid(pims, '__proof', P.proof, 'cols') + '</div>' : '') + '</section>';
       },
       host: function () {
         if (!ED && !(P.host.name || P.host.bio)) return '';
@@ -726,14 +734,28 @@
           '<div class="v-priv">' + (MAG ? 'The guide goes straight to your inbox. No spam.' : 'Your details are only used to prepare your call.') + (safeUrl(P.footer.privacy) ? ' <a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a>' : '') + '</div></form></section>';
       }
     };
-    function galCols(n) { return ['2', '3', '4', 'slide', 'logos'].indexOf(String(n)) >= 0 ? String(n) : '3'; }
-    // in the editor: choose right above the pictures how they show (grid, sliding wall, or logos without a box)
-    function galMode(key, mode) {
-      if (!ED) return '';
-      var cur2 = mode === 'slide' ? 'slide' : mode === 'logos' ? 'logos' : 'grid';
-      return '<div class="v-galmode" contenteditable="false"><span>Show as</span>' + [['grid', 'Grid'], ['slide', 'Sliding'], ['logos', 'Logos, no box']].map(function (o) { return '<button type="button" data-galmode="' + key + '" data-v="' + o[0] + '"' + (cur2 === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>';
+    // how a set of pictures shows: layout (grid or sliding), with or without a box, round or square corners, and a size.
+    // Pages made before keep their look: "2/3/4 per row" become sizes, "Sliding" stays sliding, "Logos" is a grid without a box.
+    function galCfg(o, prop) {
+      o = o || {}; var old = String(o[prop] || '');
+      var layout = o.galLayout === 'slide' || o.galLayout === 'grid' ? o.galLayout : old === 'slide' ? 'slide' : 'grid';
+      var box = typeof o.galBox === 'boolean' ? o.galBox : old !== 'logos';
+      var round = typeof o.galRound === 'boolean' ? o.galRound : true;
+      var size = ['s', 'm', 'l', 'xl'].indexOf(o.galSize) >= 0 ? o.galSize : ({'4': 's', '3': 'm', '2': 'l'}[old] || 'm');
+      return {layout: layout, box: box, round: round, size: size};
     }
-    function galGrid(ims, key, mode) { return galMode(key, mode) + galGrid2(ims, key, mode); }
+    function galCls(o, prop) { var c = galCfg(o, prop); return 'v-gal v-gl-' + c.layout + ' v-gb-' + (c.box ? 1 : 0) + ' v-gr-' + (c.round ? 1 : 0) + ' v-gs-' + c.size; }
+    // in the editor: right above the pictures, choose how they show
+    function galMode(key, c) {
+      if (!ED) return '';
+      var grp = function (label, p, opts) { return '<span class="v-gm-g"><em>' + label + '</em>' + opts.map(function (o) { return '<button type="button" data-galset="' + key + '" data-p="' + p + '" data-v="' + o[0] + '"' + (o[2] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</span>'; };
+      return '<div class="v-galmode" contenteditable="false">' +
+        grp('Layout', 'galLayout', [['grid', 'Grid', c.layout === 'grid'], ['slide', 'Sliding', c.layout === 'slide']]) +
+        grp('Box', 'galBox', [['1', 'Box', c.box], ['0', 'No box', !c.box]]) +
+        grp('Corners', 'galRound', [['1', 'Round', c.round], ['0', 'Square', !c.round]]) +
+        grp('Size', 'galSize', [['s', 'S', c.size === 's'], ['m', 'M', c.size === 'm'], ['l', 'L', c.size === 'l'], ['xl', 'XL', c.size === 'xl']]) + '</div>';
+    }
+    function galGrid(ims, key, o, prop) { var c = galCfg(o, prop); return galMode(key, c) + galGrid2(ims, key, c.layout); }
     function galGrid2(ims, key, mode) {
       // "Sliding": a moving wall like the call pages: up to 3 rows (at least 4 pictures each, repeated if needed), rows going
       // opposite ways, every picture whole at the same height; hover a row to pause it, and a wall off screen stands still
@@ -762,7 +784,7 @@
       }
       if (b.type === 'gallery') {
         var ims = (b.images || []).map(img).filter(Boolean); if (!ims.length && !ED) return '';
-        return '<section class="v-wrap v-sec v-gal v-gal-c' + galCols(b.size) + '">' + (b.title || ED ? T(p + 'title', 'h2', '', 'A title (optional)') : '') + galGrid(ims, k, galCols(b.size)) + (b.caption || ED ? T(p + 'caption', 'div', 'v-cap', 'A caption (optional)') : '') + '</section>';
+        return '<section class="v-wrap v-sec ' + galCls(b, 'size') + '">' + (b.title || ED ? T(p + 'title', 'h2', '', 'A title (optional)') : '') + galGrid(ims, k, b, 'size') + (b.caption || ED ? T(p + 'caption', 'div', 'v-cap', 'A caption (optional)') : '') + '</section>';
       }
       if (b.type === 'button') return '<div class="v-wrap v-cta">' + btnHTML('', p + 'text') + (b.note || ED ? T(p + 'note', 'div', 'v-note', 'A small line under the button') : '') + '</div>';
       if (b.type === 'spacer') return '<div class="v-space v-space-' + (b.size || 'medium') + '">' + (ED ? '<span>Space</span>' : '') + '</div>';
@@ -818,7 +840,7 @@
         var di = e.target.closest('[data-delitem]'); if (di) { e.preventDefault(); e.stopPropagation(); act('delItem', di.dataset.delitem, +di.dataset.i); return; }
         var oa = e.target.closest('[data-openadd]'); if (oa) { var bar = oa.parentElement, was = bar.classList.contains('open'); root.querySelectorAll('.v-addbar.open').forEach(function (x) { x.classList.remove('open'); }); bar.classList.toggle('open', !was); return; }
         var at = e.target.closest('[data-addtype]'); if (at) { act('addBlock', at.closest('[data-addafter]').dataset.addafter, at.dataset.addtype); return; }
-        var gm = e.target.closest('[data-galmode]'); if (gm) { e.preventDefault(); e.stopPropagation(); act('galMode', gm.dataset.galmode, gm.dataset.v); return; }
+        var gm = e.target.closest('[data-galset]'); if (gm) { e.preventDefault(); e.stopPropagation(); act('galSet', gm.dataset.galset, {p: gm.dataset.p, v: gm.dataset.v}); return; }
         var ga = e.target.closest('[data-galadd]'); if (ga) { e.preventDefault(); act('galAdd', ga.dataset.galadd); return; }
         var gd = e.target.closest('[data-galdel]'); if (gd) { e.preventDefault(); e.stopPropagation(); act('galDel', gd.dataset.galdel, +gd.dataset.i); return; }
       }, true);
@@ -863,7 +885,7 @@
 
     // ----- photos: click one to see it large (arrows and Esc work too) -----
     if (!ED) on(root, 'click', function (e) {
-      var im = e.target.closest && e.target.closest('[data-gal]'); if (!im || im.closest('.v-gal-clogos')) return;
+      var im = e.target.closest && e.target.closest('[data-gal]'); if (!im || im.closest('.v-gl-grid.v-gb-0')) return;
       var seen = {}, list = []; [].slice.call(im.closest('.v-gal-g, .v-mq').querySelectorAll('[data-gal]')).forEach(function (x) { var i = +x.dataset.gal; if (!seen[i]) { seen[i] = 1; list[i] = x.getAttribute('src'); } });
       list = list.filter(Boolean); var at = Math.min(+im.dataset.gal, list.length - 1);
       var lb = document.createElement('div'); lb.className = 'v-lb'; lb.innerHTML = '<img alt=""><button type="button" class="v-lb-x" aria-label="Close">×</button>' + (list.length > 1 ? '<button type="button" class="v-lb-p" aria-label="Previous">‹</button><button type="button" class="v-lb-n" aria-label="Next">›</button><span class="v-lb-c"></span>' : '');
