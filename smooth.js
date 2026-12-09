@@ -408,16 +408,32 @@
   function css() {
     if (document.getElementById('ptVerifyCss')) return;
     var st = document.createElement('style'); st.id = 'ptVerifyCss';
-    st.textContent = '#ptVerify{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483600;width:min(680px,calc(100vw - 28px));display:flex;align-items:center;gap:14px;padding:14px 16px 14px 18px;border-radius:18px;color:#fff;font:500 13.5px/1.45 Inter,system-ui,sans-serif;' +
-      'background:linear-gradient(135deg,#1E2A78 0%,#3B2F9E 55%,#5B36B8 100%);box-shadow:0 22px 50px -18px rgba(20,14,80,.7),inset 0 0 0 1px rgba(255,255,255,.14);animation:ptVin .4s cubic-bezier(.2,.8,.2,1) both}' +
-      '@keyframes ptVin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}' +
-      '#ptVerify .ic{flex-shrink:0;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;background:rgba(255,255,255,.14)}' +
-      '#ptVerify .tx{flex:1;min-width:0} #ptVerify b{display:block;font-size:14.5px;font-weight:700} #ptVerify span{color:rgba(232,236,255,.82)}' +
-      '#ptVerify button{flex-shrink:0;border:0;border-radius:11px;padding:9px 14px;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}' +
-      '#ptVerify .again{background:#fff;color:#2A2380} #ptVerify .done{background:rgba(255,255,255,.14);color:#fff} #ptVerify button:disabled{opacity:.6;cursor:default}' +
-      '#ptVerify.ok{background:linear-gradient(135deg,#0E7A4E,#16A34A)}' +
-      '@media (max-width:640px){#ptVerify{flex-wrap:wrap;bottom:12px} #ptVerify .tx{flex-basis:calc(100% - 52px)} #ptVerify button{flex:1}}' +
-      '@media (prefers-reduced-motion:reduce){#ptVerify{animation:none}}';
+    st.textContent =
+      '#ptVerify{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483600;font:500 13.5px/1.5 Inter,system-ui,sans-serif;color:#0C0E13;animation:ptVin .45s cubic-bezier(.2,.8,.2,1) both}' +
+      '@keyframes ptVin{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}' +
+      '#ptVerify .pv-full{width:min(640px,calc(100vw - 28px));display:flex;align-items:center;gap:14px;padding:14px 14px 14px 16px;background:#fff;border:1px solid #E8E6E1;border-radius:16px;' +
+        'box-shadow:0 1px 2px rgba(12,14,19,.05),0 24px 48px -20px rgba(12,14,19,.28);position:relative;overflow:hidden}' +
+      '#ptVerify .pv-full::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#3730B3}' +
+      '#ptVerify .ic{flex-shrink:0;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#EEEDFB;color:#3730B3}' +
+      '#ptVerify .tx{flex:1;min-width:0} #ptVerify .tx b{display:block;font:650 14.5px/1.3 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;margin-bottom:2px} #ptVerify .tx span{color:#5B6170} #ptVerify .tx strong{color:#0C0E13;font-weight:600}' +
+      '#ptVerify .pv-acts{display:flex;align-items:center;gap:8px;flex-shrink:0}' +
+      '#ptVerify .pv-acts button{border-radius:10px;padding:9px 14px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}' +
+      '#ptVerify .again{background:#fff;color:#0C0E13;border:1px solid #E8E6E1} #ptVerify .again:hover{border-color:#C9C6EE;color:#3730B3}' +
+      '#ptVerify .done{background:#3730B3;color:#fff;border:1px solid #3730B3} #ptVerify .done:hover{background:#2A2494}' +
+      '#ptVerify button:disabled{opacity:.55;cursor:default}' +
+      '#ptVerify .min{width:32px;height:32px;padding:0 !important;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#8B909C} #ptVerify .min:hover{background:#F3F2EF;color:#0C0E13}' +
+      '#ptVerify .pv-mini{display:none;align-items:center;gap:10px;border:1px solid #E8E6E1;background:#fff;border-radius:999px;padding:9px 16px 9px 12px;cursor:pointer;font:600 13px Inter,system-ui,sans-serif;color:#0C0E13;' +
+        'box-shadow:0 1px 2px rgba(12,14,19,.05),0 14px 30px -14px rgba(12,14,19,.3);transition:border-color .15s}' +
+      '#ptVerify .pv-mini:hover{border-color:#C9C6EE} #ptVerify .pv-mini i{width:8px;height:8px;border-radius:50%;background:#3730B3;box-shadow:0 0 0 4px rgba(55,48,179,.14);animation:ptVdot 2s ease-in-out infinite}' +
+      '#ptVerify .pv-mini em{font-style:normal;color:#3730B3}' +
+      '@keyframes ptVdot{50%{box-shadow:0 0 0 7px rgba(55,48,179,.05)}}' +
+      '#ptVerify.is-min .pv-full{display:none} #ptVerify.is-min .pv-mini{display:inline-flex}' +
+      '#ptVerify.ok .pv-full::before{background:#16A34A} #ptVerify.ok .ic{background:#E7F7EE;color:#0F7A45}' +
+      'html[data-theme="dark"] #ptVerify{color:#ECEEFF} html[data-theme="dark"] #ptVerify .pv-full,html[data-theme="dark"] #ptVerify .pv-mini{background:#161934;border-color:#2B3060;color:#ECEEFF;box-shadow:0 24px 48px -20px rgba(0,0,0,.7)}' +
+      'html[data-theme="dark"] #ptVerify .ic{background:rgba(124,116,230,.18);color:#C9C5F7} html[data-theme="dark"] #ptVerify .tx span{color:#A3A8CC} html[data-theme="dark"] #ptVerify .tx strong{color:#ECEEFF}' +
+      'html[data-theme="dark"] #ptVerify .again{background:transparent;color:#ECEEFF;border-color:#2B3060} html[data-theme="dark"] #ptVerify .min:hover{background:#1F2446;color:#ECEEFF} html[data-theme="dark"] #ptVerify .pv-mini em{color:#B9B3F5}' +
+      '@media (max-width:640px){#ptVerify{bottom:12px} #ptVerify .pv-full{flex-wrap:wrap} #ptVerify .tx{flex-basis:calc(100% - 100px)} #ptVerify .pv-acts{flex-basis:100%} #ptVerify .pv-acts .again,#ptVerify .pv-acts .done{flex:1}}' +
+      '@media (prefers-reduced-motion:reduce){#ptVerify,#ptVerify .pv-mini i{animation:none}}';
     document.head.appendChild(st);
   }
   // The box waits its turn: first the welcome, the tour of the side panel and the Christmas intro,
@@ -447,11 +463,20 @@
     if (document.getElementById('ptVerify') || u.emailVerified) return;
     css();
     var bar = document.createElement('div'); bar.id = 'ptVerify'; bar.setAttribute('role', 'status');
-    bar.innerHTML = '<div class="ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></div><div class="tx"><b>Confirm your email address</b><span>We sent a link to <strong></strong>. Click it to confirm your account.</span></div>' +
-      '<button type="button" class="again">Send again</button><button type="button" class="done">I\u2019ve confirmed</button>';
+    var MAIL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>';
+    bar.innerHTML = '<div class="pv-full"><div class="ic" aria-hidden="true">' + MAIL + '</div><div class="tx"><b>Confirm your email address</b><span>We sent a link to <strong></strong>. Click it to confirm your account.</span></div>' +
+      '<div class="pv-acts"><button type="button" class="again">Send again</button><button type="button" class="done">I’ve confirmed</button>' +
+      '<button type="button" class="min" aria-label="Minimise" title="Minimise"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg></button></div></div>' +
+      '<button type="button" class="pv-mini" aria-label="Confirm your email address: open"><i aria-hidden="true"></i>Confirm your email <em>Open</em></button>';
     bar.querySelector('strong').textContent = u.email || 'your email';
+    // it can be made small, but never closed: it stays until the address is confirmed
+    var MINK = 'ptVerifyMin';
+    function setMin(on) { bar.classList.toggle('is-min', on); try { on ? sessionStorage.setItem(MINK, '1') : sessionStorage.removeItem(MINK); } catch (e) {} }
+    try { if (sessionStorage.getItem(MINK)) bar.classList.add('is-min'); } catch (e) {}
+    bar.querySelector('.min').onclick = function () { setMin(true); };
+    bar.querySelector('.pv-mini').onclick = function () { setMin(false); };
     document.body.appendChild(bar);
-    var say = function (t) { bar.querySelector('span').textContent = t; };
+    var say = function (t) { bar.querySelector('.tx span').textContent = t; };
     bar.querySelector('.again').onclick = function (e) { var b = e.currentTarget; b.disabled = true;
       u.sendEmailVerification().then(function () { say('A new link is on its way to ' + (u.email || 'your inbox') + '. Check your spam folder too.'); },
         function () { say('We just sent one. Please wait a minute before asking again.'); });
@@ -465,9 +490,11 @@
       if (u.emailVerified) {
         clearInterval(timer); u.getIdToken(true).catch(function () {});
         bar.className = 'ok'; bar.querySelector('.tx').innerHTML = '<b>Email confirmed. Thank you!</b><span>Your account is all set.</span>';
-        bar.querySelectorAll('button').forEach(function (b) { b.remove(); });
+        bar.querySelector('.ic').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+        bar.querySelectorAll('.pv-acts').forEach(function (b) { b.remove(); });
+        try { sessionStorage.removeItem('ptVerifyMin'); } catch (e) {}
         setTimeout(function () { bar.remove(); }, 2600);
-      } else if (asked) { bar.querySelector('span').textContent = 'Not confirmed yet. Click the link in the email first (it can take a minute to arrive).'; }
+      } else if (asked) { bar.querySelector('.tx span').textContent = 'Not confirmed yet. Click the link in the email first (it can take a minute to arrive).'; }
     }, function () { /* offline for a moment */ });
   }
   function start() {
