@@ -116,6 +116,7 @@
     'html.pt-polish[data-theme="dark"] .welcome-title{color:#F2F3F5 !important;} html.pt-polish[data-theme="dark"] .welcome-name{color:#A9A5FF !important;-webkit-text-fill-color:#A9A5FF !important;}',
     // the tour's first and last card: the logo instead of an emoji
     'html.pt-polish #ptTour .tt-emoji{font-size:0 !important;width:44px !important;height:44px !important;margin:0 auto 16px !important;border-radius:12px !important;background:url("palatrack-logo.png?v=2026-12-06") center/cover no-repeat !important;}',
+    'html.pt-polish #ptTour .tt-emoji > *{display:none !important;}',   // only the logo: the icon underneath stays hidden
     // cards: white, a thin warm line, almost no shadow
     'html.pt-polish:not([data-theme="dark"]) .pt-card{border-color:var(--pt-line) !important;box-shadow:0 1px 2px rgba(12,14,19,.04) !important;}',
     // inputs: calm, indigo focus ring

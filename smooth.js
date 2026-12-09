@@ -122,8 +122,7 @@
     '[data-pt-sidebar] { view-transition-name: pt-sidebar; }',
     '::view-transition-group(pt-sidebar) { animation-duration: 0s; }',
     // the page appears softly once it has loaded; the spinner only shows if loading takes a moment
-    '#appRoot { transition: opacity .25s ease; }',
-    '@starting-style { #appRoot { opacity: 0; } }',
+    // (no @starting-style on #appRoot: during a page-to-page transition Chrome could leave the page invisible)
     '#pageLoader { animation: ptLoaderIn .2s ease .3s both; }',
     '@keyframes ptLoaderIn { from { opacity: 0; } to { opacity: 1; } }',
     // dialogs and pop-ups open softly
@@ -487,6 +486,33 @@
   }
   // the page is read fully first (the menu's script comes after this one: checking too early skipped everything before)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+// ---------- a page never stays blank ----------
+// The loader is gone, but neither the page nor the sign-in screen is showing (or the page is stuck invisible):
+// first make it visible; if there's truly nothing on screen for 2 seconds, load the page again once,
+// which is what pressing Enter in the address bar did.
+(function () {
+  function shown(e) { if (!e) return false; var cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden'; }
+  var blank = 0, ticks = 0;
+  function tick() {
+    var loader = document.getElementById('pageLoader'), app = document.getElementById('appRoot'), login = document.getElementById('loginScreen');
+    if (!loader || !app || ++ticks > 60) return;                                  // only app pages, for the first 30 seconds
+    if (shown(app) && parseFloat(getComputedStyle(app).opacity) < 0.05) { app.style.animation = 'none'; app.style.opacity = '1'; }
+    var nothing = !shown(loader) && !shown(app) && !shown(login);
+    blank = nothing ? blank + 1 : 0;
+    if (blank >= 4) {
+      var key = 'ptBlankReload:' + location.pathname, last = 0;
+      try { last = +sessionStorage.getItem(key) || 0; } catch (e) {}
+      if (Date.now() - last > 30000) {
+        try { sessionStorage.setItem(key, String(Date.now())); sessionStorage.removeItem('ptJustLoggedIn'); } catch (e) {}
+        location.reload(); return;
+      }
+    }
+    setTimeout(tick, 500);
+  }
+  function go() { setTimeout(tick, 1500); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
 // ---------- account emails in PalaTrack's own design ----------
