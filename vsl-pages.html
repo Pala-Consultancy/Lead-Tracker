@@ -180,6 +180,18 @@
   .set{max-width:760px;margin:0 auto;padding:26px 28px 90px;}
   .set .cardx h3{font:700 16px 'Inter Tight',sans-serif;letter-spacing:-.01em;margin-bottom:2px;}
   @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr);} .two,.three{grid-template-columns:1fr;}}
+
+  /* interested, no call yet: the warmest leads to follow up */
+  .fu-sum{display:flex;gap:10px;flex-wrap:wrap;margin:-4px 0 12px;} .fu-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font:600 12.5px Inter,sans-serif;background:var(--panel2);}
+  .fu-pill i{width:8px;height:8px;border-radius:50%;} .fu-hot i{background:#3730B3;} .fu-warm i{background:#D97706;}
+  .fu{display:grid;grid-template-columns:minmax(0,1fr) 220px 262px;align-items:center;gap:16px;padding:13px 0;border-bottom:1px solid var(--line);font-size:13.5px;} .fu:last-child{border-bottom:0;}
+  .fu-who{display:flex;align-items:center;gap:11px;min-width:0;} .fu-who div{min-width:0;} .fu-who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .fu-who small{display:block;color:var(--slate);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fu-st{display:flex;flex-direction:column;gap:6px;} .fu-badge{align-self:flex-start;padding:3px 10px;border-radius:999px;font:600 11.5px Inter,sans-serif;}
+  .fu-badge.hot{background:#EEEDFB;color:#3730B3;} .fu-badge.warm{background:#FEF3E2;color:#B45309;}
+  .fu-bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;} .fu-bar i{display:block;height:100%;border-radius:3px;background:var(--ind);}
+  .fu-act{display:flex;gap:6px;justify-content:flex-end;} .fu-act .btn{text-decoration:none;}
+  html[data-theme="dark"] .fu-badge.hot{background:rgba(124,116,230,.18);color:#C9C5F7;} html[data-theme="dark"] .fu-badge.warm{background:rgba(217,119,6,.16);color:#FCC67A;}
+  @media (max-width:980px){.fu{grid-template-columns:1fr;gap:8px;} .fu-act{justify-content:flex-start;}}
 </style>
 </head>
 <body>
@@ -915,6 +927,8 @@
     if (!MAG) h += compareCard(pLeads);
     // ----- where the clients come from: every source and tracked link, from visitor to revenue -----
     if (!own) h += sourcesCard(ALL, pLeads);
+    // ----- interested, but no call yet: who to follow up -----
+    h += followCard(pLeads, p);
     // ----- personal links -----
     if (!MAG) h += `<div class="cardx" id="plCard"><div class="row" style="align-items:flex-start"><div><h3>Personal links</h3><div class="sub">Send a lead their own link. When they ${CASE ? 'read it' : 'watch'}, you see their name below, their lead on your board shows how far they got, and you get an email.</div></div><button type="button" class="btn sm primary" id="plNew" style="flex:none">+ Make a personal link</button></div>
       <div id="plForm" class="hidden" style="margin-bottom:12px"></div>
@@ -936,6 +950,7 @@
   }
   $('stats').addEventListener('click', async (e) => {
     const r = e.target.closest('[data-r]'); if (r) { range = +r.dataset.r; renderStats(); return; }
+    const fc = e.target.closest('[data-fucopy]'); if (fc) { copyText(fc.dataset.fucopy, 'Page link copied.'); return; }
     const w = e.target.closest('[data-win]'); if (w) { if (!(await window.ptDialog.confirm('Show headline ' + w.dataset.win.toUpperCase() + ' to everyone from now on?', {ok: 'Show it to everyone'}))) return; cur.page.ab.winner = w.dataset.win; changed(); flushSave().then(renderStats); }
   });
   let vwFilter = 'all';
@@ -961,6 +976,36 @@
     }
     return `<div class="cardx"><h3>Does ${CASE ? 'reading' : 'watching'} make a difference?</h3><div class="sub">Your leads from this page, split by how much they ${verb}. Calls, show-ups and clients come from your lead boards.${A.n + B.n && (A.n < 5 || B.n < 5) ? ' With fewer than 5 leads on either side, wait before drawing conclusions.' : ''}</div>
       ${A.n + B.n ? `<div class="cmp2">${col(A, `${CASE ? 'Read' : 'Watched'} half or more`, true)}${col(B, `${CASE ? 'Read' : 'Watched'} less than half`)}</div>${say ? `<div class="cmp-say">${say}</div>` : ''}` : `<div class="hint">Shows up once people from this page are on your lead boards: when they apply here, or when you send them a personal link.</div>`}</div>`;
+  }
+
+  // the people on your lead boards who came through this page and showed interest, but haven't booked a call yet
+  function followCard(leads, p) {
+    const verb = MAG ? 'downloaded the guide' : CASE ? 'read' : 'watched';
+    const list = leads.filter((l) => !isBooked(l) && !isWon(l) && !/lost/i.test(l.status || '') && (MAG || n0(l.vslWatchedPct) >= 25 || n0(l.vslCta) > 0))
+      .map((l) => ({l, w: n0(l.vslWatchedPct), t: ms(l.vslLastAt) || ms(l.updatedAt) || ms(l.createdAt) || Date.parse(l.dateAdded || '') || 0}))
+      .sort((a, b) => (MAG ? b.t - a.t : (b.w >= 50) - (a.w >= 50) || b.w - a.w || b.t - a.t)).slice(0, 25);
+    const hot = list.filter((x) => MAG || x.w >= 50).length, warm = list.length - hot;
+    let h = `<div class="cardx"><h3>Interested, no call yet</h3><div class="sub">Leads from this page who ${MAG ? 'downloaded your guide' : verb + ' a good part of it'}, but haven’t booked a call. Your warmest people to follow up.</div>`;
+    if (!list.length) return h + `<div class="hint">${leads.length ? 'Nobody to follow up right now: everyone who showed interest has booked a call.' : 'Shows up once people from this page are on your lead boards: when they ' + (MAG ? 'sign up' : 'apply here, or when you send them a personal link') + '.'}</div></div>`;
+    if (!MAG) h += `<div class="fu-sum"><span class="fu-pill fu-hot"><i></i>${hot} ${verb} half or more</span><span class="fu-pill fu-warm"><i></i>${warm} ${verb} a quarter or more</span></div>`;
+    const url = p.live && p.slug ? linkFor(p.slug) : '';
+    list.forEach(({l, w, t}) => {
+      const nm = l.name || l.email || 'Lead', ini = esc(String(nm).split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase());
+      const info = [l.company || '', t ? 'last active ' + ago({toMillis: () => t}) : ''].filter(Boolean).join(' · ');
+      const lvl = MAG || w >= 50 ? 'hot' : 'warm';
+      const badge = MAG ? `<span class="fu-badge hot">Downloaded the guide</span>` : `<span class="fu-badge ${lvl}">${CASE ? 'Read' : 'Watched'} ${w}%</span>`;
+      const mail = l.email ? `<a class="btn sm" href="${esc(fuMail(l, url))}">Send a follow-up</a>` : '';
+      h += `<div class="fu"><div class="fu-who"><span class="av">${ini}</span><div><b>${esc(nm)}</b><small>${esc(info || l.email || '')}</small></div></div>
+        <div class="fu-st">${badge}${MAG ? '' : `<div class="fu-bar"><i style="width:${Math.max(3, w)}%"></i></div>`}</div>
+        <div class="fu-act">${mail}${url ? `<button type="button" class="btn sm" data-fucopy="${esc(url)}">Copy page link</button>` : ''}</div></div>`;
+    });
+    return h + '</div>';
+  }
+  function fuMail(l, url) {
+    const first = String(l.name || '').split(/\s+/)[0] || 'there';
+    const lines = MAG ? ['Hi ' + first + ',', '', 'Thanks for downloading the guide. I hope it’s already given you a few ideas.', '', 'If you’d like to talk through how to apply it to your business, I’m happy to jump on a short call. Just reply with a time that suits you.']
+      : ['Hi ' + first + ',', '', 'Did you get a chance to ' + (CASE ? 'read the case study' : 'watch the video') + (url ? ' (' + url + ')' : '') + '?', '', 'If you have any questions, or want to see what this could look like for you, I’m happy to jump on a short call. Just reply with a time that suits you.'];
+    return 'mailto:' + encodeURIComponent(l.email) + '?subject=' + encodeURIComponent(MAG ? 'Your guide, and a quick question' : 'Quick question') + '&body=' + encodeURIComponent(lines.join('\n') + '\n\nBest,');
   }
   // every source and tracked link, from visitor to revenue (all time)
   const SRC_OPTS = [['linkedin', 'LinkedIn post or DM'], ['linkedin_ads', 'LinkedIn ad'], ['facebook', 'Facebook or Instagram ad'], ['google', 'Google ad'], ['email', 'Email or newsletter'], ['youtube', 'YouTube'], ['other', 'Somewhere else']];

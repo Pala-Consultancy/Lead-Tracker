@@ -67,7 +67,13 @@
     '.pst .rd-act{display:flex;gap:6px;justify-content:flex-end;} .pst .rd-act .btn{height:32px;font-size:12.5px;text-decoration:none;color:var(--ink,#0C0E13);} .pst .rd-act .btn:hover{border-color:#C9C6EE;color:#3730B3;}',
     '.pst .rd-soon{display:inline-flex;margin-left:6px;padding:1px 7px;border-radius:999px;background:#3730B3;color:#fff;font:600 10.5px Inter,sans-serif;vertical-align:1px;}',
     'html[data-theme="dark"] .pst .rd-badge.ok{background:rgba(22,163,74,.16);color:#6EE7A8;} html[data-theme="dark"] .pst .rd-badge.mid{background:rgba(217,119,6,.16);color:#FCC67A;} html[data-theme="dark"] .pst .rd-badge.no{background:rgba(220,38,38,.16);color:#FCA5A5;}',
-    '@media (max-width:980px){.pst .rd{grid-template-columns:1fr;gap:8px;} .pst .rd-act{justify-content:flex-start;}}'
+    '@media (max-width:980px){.pst .rd{grid-template-columns:1fr;gap:8px;} .pst .rd-act{justify-content:flex-start;}}',
+    '.pst .fun{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:6px;} .pst .fun .fs{padding:12px;border-radius:12px;background:var(--paper,#FAF9F7);border:1px solid var(--border,#E8E6E1);}',
+    '.pst .fun .fl{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--slate,#646978);} .pst .fun .fl b{font:700 20px "Inter Tight",sans-serif;color:var(--ink,#0C0E13);}',
+    '.pst .fun .ft{height:6px;border-radius:3px;background:var(--panel-alt,#F3F2EF);margin:10px 0 6px;overflow:hidden;} .pst .fun .ft i{display:block;height:100%;background:#3730B3;border-radius:3px;} .pst .fun small{font-size:11px;color:var(--slate-light,#8A8E99);}',
+    '.pst .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;}',
+    '.pst .four .hb-row span:first-child{width:auto;flex:0 0 44%;} .pst .four .hb-row b{min-width:42px;text-align:right;}',
+    '@media (max-width:1100px){.pst .four{grid-template-columns:repeat(2,minmax(0,1fr));} .pst .fun{grid-template-columns:repeat(2,1fr);}}'
   ].join('\n');
   // the people who booked, matched to their lead (by email, else by name): did watching make a difference?
   var normName = function (n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(); };
@@ -148,6 +154,25 @@
     });
     return h + '</div>';
   }
+  // from booking to client, for this page (all time)
+  function funnelCard(st) {
+    var bk = st.pageBookings, leads = st.leads;
+    if (!bk || !leads) return '';
+    var vs = st.allViewers || st.viewers || [], vMail = {}, vName = {}, lMail = {}, lName = {};
+    vs.forEach(function (x) { if (x.email) vMail[String(x.email).toLowerCase()] = x; var nn = normName(x.name); if (nn) vName[nn] = vName[nn] || x; });
+    leads.forEach(function (l) { if (l.email) lMail[String(l.email).toLowerCase()] = l; var nn = normName(l.name); if (nn) lName[nn] = lName[nn] || l; });
+    var seen = {}, people = [];
+    bk.forEach(function (b) { var k = String(b.email || b.name || '').toLowerCase(); if (!k || seen[k]) return; seen[k] = 1;
+      people.push({v: (b.email && vMail[String(b.email).toLowerCase()]) || vName[normName(b.name)] || null, l: (b.email && lMail[String(b.email).toLowerCase()]) || lName[normName(b.name)] || null, past: Date.parse(b.start) < Date.now()}); });
+    var opened = people.filter(function (x) { return x.v; }).length, half = people.filter(function (x) { return x.v && reachedPct(x.v.reached) >= 50; }).length;
+    var showed = people.filter(function (x) { return x.l && x.l.showedUp; }).length, won = people.filter(function (x) { return x.l && /^won$/i.test(x.l.status || ''); });
+    var rev = won.reduce(function (a, x) { return a + n0(x.l.revenue); }, 0);
+    var steps = [['Booked a call', people.length], ['Opened the page', opened], ['Watched half or more', half], ['Showed up', showed], ['Became a client', won.length]], top = Math.max(1, steps[0][1]);
+    return '<div class="cardx"><div class="row" style="align-items:flex-start"><div style="flex:1"><h3>From booking to client</h3><div class="sub">All time, for the people who booked a call with this page. Show-ups and clients come from your lead boards.</div></div>' +
+      '<div style="flex:none;text-align:right"><div class="sub" style="margin:0">Revenue from these calls</div><b style="font:700 26px \'Inter Tight\',sans-serif;color:#3730B3">' + fmt(rev) + '</b></div></div>' +
+      (people.length ? '<div class="fun">' + steps.map(function (s, i) { return '<div class="fs"><div class="fl"><span>' + s[0] + '</span><b>' + fmt(s[1]) + '</b></div><div class="ft"><i style="width:' + Math.max(1.5, s[1] / top * 100) + '%"></i></div><small>' + (i ? pct(s[1], steps[i - 1][1]) + '% of the step before' : '&nbsp;') + '</small></div>'; }).join('') + '</div>'
+        : '<div class="sub" style="margin:0">Shows up once people book a call through Calendly.</div>') + '</div>';
+  }
   function mailto(b, url) {
     var first = String(b.name || '').split(/\s+/)[0] || 'there', d = new Date(Date.parse(b.start));
     var when = d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'}) + ' at ' + d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
@@ -197,6 +222,7 @@
         var set = r[1] || {}, ep = set.eventPages || {};
         var pageOf = function (b) { return b.pageId || ep[b.eventType] || ep[b.eventTypeUri] || ep[b.eventUri] || ep[b.event] || set.defaultPageId || ''; };
         state.calOn = r[2];
+        state.pageBookings = r[0].filter(function (b) { var pg = pageOf(b); return !/cancel/i.test(b.status || '') && (!pg || pg === ctx.pageId); });
         state.bookings = r[0].filter(function (b) { var pg = pageOf(b); return b.status === 'scheduled' && Date.parse(b.start) > Date.now() - 3600e3 && (!pg || pg === ctx.pageId); })
           .sort(function (a, b) { return Date.parse(a.start) - Date.parse(b.start); }).slice(0, 25);
         if (document.getElementById('pstOv')) paint();
@@ -239,9 +265,11 @@
         [0, 25, 50, 75, 100].map(function (y) { return '<line x1="0" x2="' + W + '" y1="' + (H - y / 100 * H) + '" y2="' + (H - y / 100 * H) + '" stroke="currentColor" stroke-opacity=".08"/>'; }).join('') +
         (T.plays ? '<path d="' + path + ' L' + W + ' ' + H + ' L0 ' + H + 'Z" fill="url(#pstG)"/><path d="' + path + '" fill="none" stroke="#3730B3" stroke-width="3" vector-effect="non-scaling-stroke"/>' : '') +
         '<text x="0" y="' + (H + 18) + '" font-size="12" fill="currentColor" opacity=".5">Start</text><text x="' + W + '" y="' + (H + 18) + '" font-size="12" fill="currentColor" opacity=".5" text-anchor="end">End</text></svg>' + (T.plays ? '' : '<div class="sub" style="margin:0">Shows up once people press play.</div>') + '</div>';
-      h += '<div class="three"><div class="cardx"><h3>Where they come from</h3><div class="sub">The booking confirmation, a reminder email, or a link.</div>' + bars(T.src, function (k) { return SRC[k] || k.replace(/_/g, '.'); }) + '</div>' +
+      h += '<div class="four"><div class="cardx"><h3>Where they come from</h3><div class="sub">The booking confirmation, a reminder email, or a link.</div>' + bars(T.src, function (k) { return SRC[k] || k.replace(/_/g, '.'); }) + '</div>' +
         '<div class="cardx"><h3>Devices</h3><div class="sub">What they watched on.</div>' + bars(T.dev, function (k) { return {mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer'}[k] || k; }) + '</div>' +
+        '<div class="cardx"><h3>Locations</h3><div class="sub">From their time zone.</div>' + bars(T.tz, function (k) { return k.split('/').pop().replace(/_/g, ' '); }) + '</div>' +
         '<div class="cardx"><h3>Smaller videos</h3><div class="sub">Which question and client videos they opened.</div>' + bars(T.minis, function (k) { return ALL.mlab[k] || k; }) + '</div></div>';
+      h += funnelCard(state);
       h += compareCard(state.allViewers || viewers, state.leads);
       h += '<div class="cardx"><div class="row" style="align-items:flex-start"><div style="flex:1"><h3>Who watched</h3><div class="sub">The latest ' + viewers.length + ' visitors. When someone comes from their booking, you see their name and the time of their call. Darker parts were watched more than once.</div></div>' +
         '<div class="seg"><button type="button" data-vw="all" class="' + (vf === 'all' ? 'on' : '') + '">Everyone</button><button type="button" data-vw="known" class="' + (vf === 'known' ? 'on' : '') + '">With a name (' + known.length + ')</button></div></div>' +
