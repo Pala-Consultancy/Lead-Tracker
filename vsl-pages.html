@@ -513,7 +513,7 @@
   function sendAsBox() {
     if (gmailFrom === null) return '<div class="sendas">Checking your email account…</div>';
     return gmailFrom ? `<div class="sendas ok"><b>Sent from ${esc(gmailFrom)}</b><span>Your own Gmail, connected in Email settings. Replies land in your inbox.</span></div>`
-      : `<div class="sendas warn"><b>Connect your email first</b><span>The guide is sent from your own email address. Connect your Gmail in <a href="email-settings.html" target="_blank" rel="noopener">Email settings</a>, then come back. You can’t publish the page until it’s connected.</span></div>`;
+      : `<div class="sendas warn"><b>Connect your email first</b><span>The guide is sent from your own email address. Connect your Gmail in <a href="email-settings.html" data-gosettings>Email settings</a>, then come back. You can’t publish the page until it’s connected.</span></div>`;
   }
   // the guide email, exactly as the server builds it (vslPages.js guideEmailHtml)
   function guideEmailHtml(design, o) {
@@ -644,6 +644,7 @@
   function rebuild() { setTimeout(updateMailPrev, 0); const sc = $('form').scrollTop, a = document.activeElement, k = a && a.dataset ? a.dataset.k : null; buildForm(); $('form').scrollTop = sc; if (k) { const el = $('form').querySelector(`[data-k="${k}"]`); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'number') { const n = el.value.length; el.setSelectionRange(n, n); } } } }
   $('form').addEventListener('click', (e) => {
     const sw = e.target.closest('[data-sw]'); if (sw) { e.preventDefault(); const k = sw.dataset.sw; set(cur.page, k, !get(cur.page, k)); sw.classList.toggle('on', !!get(cur.page, k)); changed(); return; }
+    const gs = e.target.closest('[data-gosettings]'); if (gs) { e.preventDefault(); Promise.resolve().then(() => flushSave()).catch(() => {}).then(() => { location.href = 'email-settings.html'; }); return; }   // same tab: you stay signed in
     const sg = e.target.closest('[data-seg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.seg, sg.dataset.v);
       if (sg.parentElement.dataset.seg === 'magnet.delivery') { const RT = 'Your personal link to read the guide is on its way to your inbox. It opens right in your browser.', DT = 'We just sent the guide to your email. You can also download it right now.'; const M2 = cur.page.magnet; if (sg.dataset.v === 'read' && (!M2.thanksText || M2.thanksText === DT)) M2.thanksText = RT; if (sg.dataset.v === 'download' && M2.thanksText === RT) M2.thanksText = DT; if (!M2.maxDevices) M2.maxDevices = '3'; } if (CASE && sg.parentElement.dataset.seg === 'cta.action' && sg.dataset.v === 'form') { cur.page.hidden = cur.page.hidden || {}; cur.page.hidden.form = false; } changed(); rebuild(); return; }
     if (e.target.closest('[data-ppadd]')) { e.preventDefault(); uploadMany('__proof'); return; }
