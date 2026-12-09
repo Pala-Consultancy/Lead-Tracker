@@ -198,6 +198,8 @@
   .mailprev iframe{display:block;width:100%;height:440px;border:0;background:#fff}
   .mailprev.big{max-width:720px}.mailprev.big iframe{height:640px}
   .mp-h{display:flex;flex-direction:column;min-width:0;margin-left:8px}.mp-h b{margin:0}.mp-h small{font:12px Inter,sans-serif;color:#7A7E89;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .peekbox{display:flex;align-items:center;gap:14px;border:1px solid var(--line,#E7E5E1);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+  .peekbox .hint{flex:1}.peekth{flex:1;display:flex;gap:8px}.peekth img{width:64px;aspect-ratio:210/297;object-fit:cover;border-radius:3px;border:1px solid var(--line,#E7E5E1);background:#fff}
   .designlink{display:flex;align-items:center;gap:12px;border:1px solid var(--line,#E7E5E1);border-radius:12px;padding:12px 14px}
   .designlink span{flex:1;font-size:13px;line-height:1.5;color:var(--mute,#646978)}.designlink b{display:block;font:600 14px Inter,sans-serif;color:var(--ink,#0C0E13)}
   html[data-theme="dark"] .sendas.ok{background:rgba(30,107,69,.14);border-color:rgba(30,107,69,.35)} html[data-theme="dark"] .sendas.ok b{color:#7DD3A6}
@@ -456,7 +458,7 @@
       segF('magnet.delivery', 'How do people get the guide?', [['download', 'They download it'], ['read', 'They read it online']]) +
       (M.delivery === 'read' ? `<div class="hint" style="margin-top:12px">Everyone gets their own personal link by email and reads the guide in their browser. There’s nothing to download, you see who opened it and how far they read, and you can switch off any link that gets shared. Upload your guide as a PDF.</div>` + segF('magnet.maxDevices', 'Each link works on at most', [['1', '1 device'], ['2', '2 devices'], ['3', '3 devices'], ['5', '5 devices']])
         : `<div class="hint" style="margin-top:12px">They get a download link by email, and a download button right after they sign up.</div>`) +
-      imgF('magnet.cover', 'Cover image (optional)', 'Leave it empty for a clean cover made from your title and colour. Upright images (3 by 4) look best.'));
+      imgF('magnet.cover', 'Cover image (optional)', 'Leave it empty for a clean cover made from your title and colour. Upright images (3 by 4) look best.') + peekEd());
     h += grp('form', IC.form, 'Sign-up form', inp('form.title', 'Title', 'Get the free guide') + inp('form.sub', 'Line under the title', 'Enter your name and email…') +
       fieldsEd('Fewer questions usually means more sign-ups. Answers go on the lead’s card.') +
       inp('form.button', 'Button text', 'Send me the guide') +
@@ -486,6 +488,59 @@
     if (!F.length) h += '<div class="hint">No follow-ups: they only get the email with the guide.</div>';
     return h;
   }
+  // "Look inside": visitors can open the cover and see the first 2 pages of the guide (only those 2 pages, as images)
+  function peekEd() {
+    const M = cur.page.magnet, pages = Array.isArray(M.peekPages) ? M.peekPages : [];
+    let h = `<label class="chk" style="margin-top:6px"><input type="checkbox" data-k="magnet.peek"${M.peek ? ' checked' : ''}><span>Let visitors look inside<small>A “Look inside” button on the cover shows the first 2 pages of your guide. The rest stays locked until they sign up.</small></span></label>`;
+    if (!M.peek) return h;
+    h += `<div class="f"><label>Start at page</label><div class="row" style="align-items:center"><input class="in" type="number" min="1" max="200" data-k="magnet.peekFrom" value="${parseInt(M.peekFrom, 10) || 1}" style="max-width:90px"><span class="hint" style="margin:0">They see this page and the next one. Skip the cover or a terms page if you like.</span></div></div>`;
+    h += `<div class="peekbox">${pages.length ? `<div class="peekth">${pages.map((u) => `<img src="${esc(u)}" alt="">`).join('')}</div>` : '<div class="hint" style="margin:0">No preview yet.</div>'}
+      <button type="button" class="btn sm" data-peekmake>${peekBusy ? 'Making the preview…' : pages.length ? 'Update the preview' : 'Make the preview'}</button></div>`;
+    return h;
+  }
+  let peekBusy = false, pdfjsP = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return pdfjsP || (pdfjsP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib); }; sc.onerror = () => { pdfjsP = null; no(new Error('pdfjs')); }; document.head.appendChild(sc); }));
+  }
+  async function serverUpload(blob, params, type) {
+    const tok = await auth.currentUser.getIdToken();
+    const r = await fetch('https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/vslTrack?' + new URLSearchParams(Object.assign({upload: '1', ws: wsId, page: cur.id}, params)), {method: 'POST', headers: {'Authorization': 'Bearer ' + tok, 'Content-Type': type}, body: blob});
+    const d = await r.json().catch(() => ({})); if (!r.ok || !d.ok || !d.url) { const er = new Error(d.why || 'upload'); er.why = d.why; throw er; } return d.url;
+  }
+  async function makePeek(localFile) {
+    if (peekBusy || !cur) return; const M = cur.page.magnet, from = Math.max(1, parseInt(M.peekFrom, 10) || 1), pageId = cur.id;
+    peekBusy = true; rebuild();
+    try {
+      const lib = await loadPdfJs();
+      let data;
+      if (localFile) data = new Uint8Array(await localFile.arrayBuffer());
+      else {
+        await flushSave();
+        const tok = await auth.currentUser.getIdToken();
+        const r = await fetch('https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/vslTrack?' + new URLSearchParams({guidepdf: '1', ws: wsId, page: pageId}), {method: 'POST', headers: {'Authorization': 'Bearer ' + tok}});
+        if (!r.ok) { const d = await r.json().catch(() => ({})); throw Object.assign(new Error('pdf'), {why: d.why || 'fetch'}); }
+        data = new Uint8Array(await r.arrayBuffer());
+      }
+      const pdf = await lib.getDocument({data, isEvalSupported: false}).promise;
+      if (from > pdf.numPages) throw Object.assign(new Error('range'), {why: 'range', n: pdf.numPages});
+      const urls = [];
+      for (let n = from; n <= Math.min(pdf.numPages, from + 1); n++) {
+        const pg = await pdf.getPage(n), v1 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: 1400 / v1.width});
+        const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        await pg.render({canvasContext: ctx, viewport: vp}).promise;
+        const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.86));
+        urls.push(await serverUpload(blob, {kind: 'img', name: String(n)}, 'image/jpeg'));
+      }
+      if (cur && cur.id === pageId) { cur.page.magnet.peekPages = urls; changed(); toast('Your preview is ready.'); }
+    } catch (e) {
+      console.error(e);
+      toast(e.why === 'range' ? `Your guide has ${e.n} pages. Pick a lower start page.` : e.why === 'type' || e.why === 'nofile' ? 'Upload your guide as a PDF first (Your guide → Upload), then make the preview.' : 'Couldn’t make the preview. Try again.', true);
+    }
+    peekBusy = false; if (cur) rebuild();
+  }
   function uploadFile(k) {
     const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/pdf';
     i.onchange = async () => {
@@ -496,15 +551,11 @@
         // sent to PalaTrack's server, which stores it (so it never depends on the Storage rules)
         const head = new Uint8Array(await f.slice(0, 5).arrayBuffer());
         if (String.fromCharCode(...head) !== '%PDF-') { toast('That isn’t a PDF. Save your guide as a PDF and upload it again.', true); return; }
-        const tok = await auth.currentUser.getIdToken();
-        const q = new URLSearchParams({upload: '1', ws: wsId, page: cur.id, name: f.name});
-        const r = await fetch('https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/vslTrack?' + q, {method: 'POST', headers: {'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/pdf'}, body: f});
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || !d.ok || !d.url) {
-          const why = d.why === 'size' ? 'That file is bigger than 25 MB. Use a smaller one.' : d.why === 'type' ? 'That isn’t a PDF. Save your guide as a PDF and upload it again.' : d.why === 'access' ? 'You don’t have access to this page’s workspace.' : 'Couldn’t upload the file. Check your connection and try again.';
-          toast(why, true); return;
-        }
-        set(cur.page, k, d.url); changed(); rebuild(); toast('Uploaded.');
+        let url;
+        try { url = await serverUpload(f, {name: f.name}, 'application/pdf'); }
+        catch (er) { toast(er.why === 'size' ? 'That file is bigger than 25 MB. Use a smaller one.' : er.why === 'type' ? 'That isn’t a PDF. Save your guide as a PDF and upload it again.' : er.why === 'access' ? 'You don’t have access to this page’s workspace.' : 'Couldn’t upload the file. Check your connection and try again.', true); return; }
+        set(cur.page, k, url); changed(); rebuild(); toast('Uploaded.');
+        if (cur.page.magnet.peek) makePeek(f);   // a new guide: a new "Look inside" preview
       } catch (e) { console.error(e); toast('Couldn’t upload the file. Check your connection and try again.', true); }
     };
     i.click();
@@ -642,6 +693,8 @@
     let v = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Math.max(0, Math.min(7200, parseInt(t.value, 10) || 0)) : t.value;
     set(cur.page, k, v);
     if (k === 'video.url') $('vHint').innerHTML = videoHint();
+    if (k === 'magnet.peek') { changed(); rebuild(); if (v && !(cur.page.magnet.peekPages || []).length) makePeek(); return; }
+    if (k === 'magnet.peekFrom') { clearTimeout(window.__pk); window.__pk = setTimeout(() => makePeek(), 900); }
     if (/^magnet\.|^style\.accent/.test(k)) { clearTimeout(window.__mp); window.__mp = setTimeout(updateMailPrev, 150); }
     const th = t.closest('.img-row'); if (th) th.querySelector('.img-th').style.backgroundImage = t.value ? `url(${t.value})` : '';
     changed();
@@ -650,9 +703,10 @@
     if (k === 'cta.delay') { clearTimeout(window.__rb); window.__rb = setTimeout(rebuild, 700); }
   });
   $('form').addEventListener('change', (e) => { if (e.target.dataset.ppcols != null) { cur.page.proof.cols = e.target.value; changed(); return; } if (e.target.dataset.qtype != null) { cur.page.form.questions[+e.target.dataset.qtype].type = e.target.value; changed(); rebuild(); return; } if (e.target.dataset.lsize) { cur.page.blocks[e.target.dataset.lsize].size = e.target.value; changed(); return; } if (e.target.tagName === 'SELECT' && e.target.dataset.k) { set(cur.page, e.target.dataset.k, e.target.value); changed(); } });
-  function rebuild() { setTimeout(updateMailPrev, 0); const sc = $('form').scrollTop, a = document.activeElement, k = a && a.dataset ? a.dataset.k : null; buildForm(); $('form').scrollTop = sc; if (k) { const el = $('form').querySelector(`[data-k="${k}"]`); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'number') { const n = el.value.length; el.setSelectionRange(n, n); } } } }
+  function rebuild() { setTimeout(updateMailPrev, 0); const sc = $('form').scrollTop, a = document.activeElement, k = a && a.dataset ? a.dataset.k : null; buildForm(); $('form').scrollTop = sc; if (k) { const el = $('form').querySelector(`[data-k="${k}"]`); if (el) { el.focus(); if (el.setSelectionRange && (el.tagName === 'TEXTAREA' || /^(text|url|email|search|tel)$/.test(el.type))) { const n = el.value.length; el.setSelectionRange(n, n); } } } }
   $('form').addEventListener('click', (e) => {
     const sw = e.target.closest('[data-sw]'); if (sw) { e.preventDefault(); const k = sw.dataset.sw; set(cur.page, k, !get(cur.page, k)); sw.classList.toggle('on', !!get(cur.page, k)); changed(); return; }
+    if (e.target.closest('[data-peekmake]')) { e.preventDefault(); makePeek(); return; }
     const gt = e.target.closest('[data-gotab]'); if (gt) { e.preventDefault(); showTab(gt.dataset.gotab); setTimeout(() => { const c = $('emailDesignCard'); if (c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 60); return; }
     const gs = e.target.closest('[data-gosettings]'); if (gs) { e.preventDefault(); Promise.resolve().then(() => flushSave()).catch(() => {}).then(() => { location.href = 'email-settings.html'; }); return; }   // same tab: you stay signed in
     const sg = e.target.closest('[data-seg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.seg, sg.dataset.v);
