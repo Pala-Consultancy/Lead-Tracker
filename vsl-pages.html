@@ -196,8 +196,15 @@
   .mp-top{display:flex;align-items:center;gap:5px;padding:9px 12px;border-bottom:1px solid var(--line,#E7E5E1);background:#FAFAF8}
   .mp-top span{width:7px;height:7px;border-radius:50%;background:#DAD7D1}.mp-top b{margin-left:8px;font:600 12px Inter,sans-serif;color:#2A2D36;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mailprev iframe{display:block;width:100%;height:440px;border:0;background:#fff}
-  .mailprev.big{max-width:720px}.mailprev.big iframe{height:640px}
+  .mailprev.big{max-width:720px}.mail-ed{max-height:none;overflow:visible;background:#fff}
+  .mail-msg{outline:none;border-radius:8px;transition:box-shadow .15s;cursor:text}.mail-msg:hover{box-shadow:0 0 0 2px rgba(79,70,229,.25)}.mail-msg:focus{box-shadow:0 0 0 2px #4F46E5}
+  .mail-msg mark{background:#FEF08A;color:inherit;padding:0 2px;border-radius:3px}
+  .mailtools{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;max-width:720px;margin:4px 0 6px}.mailtools .f:last-child{grid-column:1 / -1}
+  .swatches.sm button{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center}.swatches.sm button i{font:600 11px Inter,sans-serif;font-style:normal;color:#fff;mix-blend-mode:difference}
   .mp-h{display:flex;flex-direction:column;min-width:0;margin-left:8px}.mp-h b{margin:0}.mp-h small{font:12px Inter,sans-serif;color:#7A7E89;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .in.rich{min-height:44px;height:auto;line-height:1.55;white-space:pre-wrap;outline:none;cursor:text}.in.rich.ml{min-height:120px;padding-top:11px;padding-bottom:11px}
+  .in.rich:empty::before{content:attr(data-ph);color:#9A9EA8}.in.rich p{margin:0 0 10px}.in.rich p:last-child{margin:0}
+  .in.rich mark{background:#FEF08A;color:inherit;border-radius:3px;padding:0 .1em}
   .peekbox{display:flex;align-items:center;gap:14px;border:1px solid var(--line,#E7E5E1);border-radius:12px;padding:12px 14px;margin:0 0 14px}
   .peekbox .hint{flex:1}.peekth{flex:1;display:flex;gap:8px}.peekth img{width:64px;aspect-ratio:210/297;object-fit:cover;border-radius:3px;border:1px solid var(--line,#E7E5E1);background:#fff}
   .designlink{display:flex;align-items:center;gap:12px;border:1px solid var(--line,#E7E5E1);border-radius:12px;padding:12px 14px}
@@ -378,8 +385,10 @@
     const sw = toggle ? `<button type="button" class="sw${get(cur.page, toggle) ? ' on' : ''}" data-sw="${toggle}" aria-label="Show this section" title="Show this section on the page"></button>` : '';
     return `<details class="grp" data-g="${key}"${openGroups[key] ? ' open' : ''}><summary><span class="ic">${icon}</span>${title}${sw}${CHEV}</summary><div class="gb">${inner}</div></details>`;
   }
-  const inp = (k, label, ph, hint) => `<div class="f"><label>${label}</label><input class="in" data-k="${k}" value="${esc(get(cur.page, k) || '')}" placeholder="${esc(ph || '')}">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
-  const area = (k, label, ph, rows) => `<div class="f"><label>${label}</label><textarea class="in" data-k="${k}" rows="${rows || 3}" placeholder="${esc(ph || '')}">${esc(get(cur.page, k) || '')}</textarea></div>`;
+  // text with formatting (made in the preview, or in the email) is edited as formatted text here too, so nothing is lost
+  const richBox = (k, ph, ml) => `<div class="in rich${ml ? ' ml' : ''}" data-k="${k}" data-rich="1"${ml ? ' data-ml="1"' : ''} data-ph="${esc(ph || '')}" contenteditable="true" spellcheck="true">${VslPage.rich(get(cur.page, k) || '')}</div>`;
+  const inp = (k, label, ph, hint) => `<div class="f"><label>${label}</label>${VslPage.hasFmt(get(cur.page, k)) ? richBox(k, ph) : `<input class="in" data-k="${k}" value="${esc(get(cur.page, k) || '')}" placeholder="${esc(ph || '')}">`}${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+  const area = (k, label, ph, rows) => `<div class="f"><label>${label}</label>${VslPage.hasFmt(get(cur.page, k)) || k === 'magnet.emailBody' ? richBox(k, ph, true) : `<textarea class="in" data-k="${k}" rows="${rows || 3}" placeholder="${esc(ph || '')}">${esc(get(cur.page, k) || '')}</textarea>`}</div>`;
   const chk = (k, label, sub) => `<label class="chk"><input type="checkbox" data-k="${k}"${get(cur.page, k) ? ' checked' : ''}><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></label>`;
   const imgF = (k, label, hint) => { const v = get(cur.page, k) || ''; return `<div class="f"><label>${label}</label><div class="img-row"><span class="img-th" style="${v ? `background-image:url(${esc(v)})` : ''}"></span><input class="in" data-k="${k}" value="${esc(v)}" placeholder="Paste an image link, or upload"><button type="button" class="btn sm" data-up="${k}">Upload</button></div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`; };
   function videoHint() {
@@ -574,15 +583,15 @@
     return gmailOn ? `<div class="sendas ok"><b>${gmailFrom ? 'Sent from ' + esc(gmailFrom) : 'Sent from your connected Gmail'}</b><span>Your email is connected in Email settings, so the guide goes out from your own address. Replies land in your inbox.</span></div>`
       : `<div class="sendas warn"><b>Connect your email first</b><span>The guide is sent from your own email address. Connect your Gmail in <a href="email-settings.html" data-gosettings>Email settings</a>, then come back. You can’t publish the page until it’s connected.</span></div>`;
   }
-  // the guide email, exactly as the server builds it (vslPages.js guideEmailHtml)
+  // the guide email, exactly as the server builds it (vslPages.js guideEmailHtml). In Settings the message is editable right in it.
   function guideEmailHtml(design, o) {
-    const paras = esc(o.text).split(/\n{2,}/).map((p) => p.replace(/\n/g, '<br>'));
-    const F = 'font-family:Arial,Helvetica,sans-serif';
-    const button = (pad, size, radius) => o.btn ? `<a href="#" style="display:inline-block;background:${o.acc};color:#ffffff;text-decoration:none;${F};font-weight:600;font-size:${size}px;padding:${pad};border-radius:${radius}px">${esc(o.btn.label)}</a>` : '';
+    const F = 'font-family:Arial,Helvetica,sans-serif', bgc = o.bg || '';
+    const msg = (pStyle) => `<div${o.editable ? ' class="mail-msg" data-rich="1" data-mail="1" data-k="magnet.emailBody" data-ml="1" contenteditable="true" spellcheck="true"' : ''}>${o.paras.map((p) => `<p style="${pStyle}">${p || '<br>'}</p>`).join('')}</div>`;
+    const button = (pad, size, radius) => o.btn ? `<a href="#" onclick="return false" style="display:inline-block;background:${o.acc};color:#ffffff;text-decoration:none;${F};font-weight:600;font-size:${size}px;padding:${pad};border-radius:${radius}px">${esc(o.btn.label)}</a>` : '';
     const note = o.btn && o.btn.note ? `<p style="margin:12px 0 0;${F};font-size:13px;line-height:1.5;color:#8A8E99">${esc(o.btn.note)}</p>` : '';
     const why = `You get this email because you asked for ${esc(o.guide)}.`;
     if (design === 'personal') {
-      return `<div style="${F};font-size:15px;line-height:1.6;color:#22252D;max-width:600px">${paras.map((p) => `<p style="margin:0 0 14px">${p}</p>`).join('')}
+      return `<div style="${F};font-size:15px;line-height:1.6;color:#22252D;max-width:600px${bgc ? `;background:${bgc};padding:24px` : ''}">${msg('margin:0 0 14px')}
         ${o.btn ? `<p style="margin:4px 0 0">${button('11px 18px', 14, 8)}</p>${note}` : ''}
         ${o.sender ? `<p style="margin:20px 0 0">${esc(o.sender)}</p>` : ''}
         <p style="margin:26px 0 0;font-size:12px;color:#9A9EA8">${why}</p></div>`;
@@ -590,26 +599,32 @@
     if (design === 'brand') {
       const head = o.cover ? `<img src="${esc(o.cover)}" alt="" width="120" style="display:block;margin:0 auto;width:120px;max-width:40%;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.25)">`
         : `<div style="${F};font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72)">Your free guide</div><div style="${F};font-size:24px;line-height:1.25;font-weight:700;color:#ffffff;margin-top:8px">${esc(o.guide)}</div>`;
-      return `<div style="background:#F3F2EF;padding:32px 14px"><div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #E6E4DF">
+      return `<div style="background:${bgc || '#F3F2EF'};padding:32px 14px"><div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #E6E4DF">
         <div style="background:${o.acc};padding:34px 30px;text-align:center">${head}</div>
-        <div style="padding:32px 30px;${F};font-size:15px;line-height:1.65;color:#22252D">${paras.map((p) => `<p style="margin:0 0 14px">${p}</p>`).join('')}
+        <div style="padding:32px 30px;${F};font-size:15px;line-height:1.65;color:#22252D">${msg('margin:0 0 14px')}
           ${o.btn ? `<div style="text-align:center;margin-top:10px">${button('15px 28px', 16, 12)}${note}</div>` : ''}
           ${o.sender ? `<p style="margin:26px 0 0;padding-top:18px;border-top:1px solid #EEECE8;color:#22252D">${esc(o.sender)}</p>` : ''}</div></div>
         <p style="max-width:560px;margin:14px auto 0;${F};font-size:12px;color:#8A8E99;text-align:center">${why}</p></div>`;
     }
-    return `<div style="background:#F6F5F2;padding:32px 16px"><div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #E8E6E1;border-radius:16px;padding:30px;${F};font-size:15px;line-height:1.65;color:#22252D">
-      ${paras.map((p) => `<p style="margin:0 0 14px">${p}</p>`).join('')}
+    return `<div style="background:${bgc || '#F6F5F2'};padding:32px 16px"><div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #E8E6E1;border-radius:16px;padding:30px;${F};font-size:15px;line-height:1.65;color:#22252D">
+      ${msg('margin:0 0 14px')}
       ${o.btn ? `<div style="margin-top:6px">${button('13px 22px', 15, 10)}</div>${note}` : ''}
       ${o.sender ? `<p style="margin:22px 0 0;color:#22252D">${esc(o.sender)}</p>` : ''}</div>
       <p style="max-width:560px;margin:14px auto 0;${F};font-size:12px;color:#8A8E99;text-align:center">${why}</p></div>`;
   }
-  function updateMailPrev() {
-    const fr = document.getElementById('mailPrev'); if (!fr || !MAG) return;
-    const M = cur.page.magnet || {}, guide = M.guide || 'your guide', x = (t) => String(t || '').replace(/\{first_name\}/g, 'Sarah').replace(/\{guide\}/g, guide).replace(/\{name\}/g, 'Sarah Lewis');
-    const acc = /^#[0-9a-f]{6}$/i.test((cur.page.style || {}).accent || '') ? cur.page.style.accent : '#3730B3';
-    const btn = M.delivery === 'read' ? {label: 'Read ' + guide, note: 'This link is personal and made for you. It opens the guide in your browser.'} : {label: 'Download ' + guide};
-    fr.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:' + ({card: '#F6F5F2', brand: '#F3F2EF'}[M.emailDesign || 'card'] || '#fff') + ';padding:' + (M.emailDesign === 'personal' ? '18px 20px' : '0') + '}</style></head><body>' + guideEmailHtml(M.emailDesign, {text: x(M.emailBody || 'Hi {first_name},\n\nHere’s {guide}.'), sender: M.sender || myName, acc, btn, guide, cover: /^https:\/\//i.test(M.cover || '') ? M.cover : ''}) + '</body></html>';
-    const sj = document.getElementById('mpSubj'); if (sj) sj.textContent = x(M.emailSubject || 'Your free guide: {guide}');
+  // the big, editable email in Settings → Email design ({first_name} shows as an example name; while you type there it stays {first_name})
+  function updateMailPrev(force) {
+    const box = document.getElementById('mailEd'); if (!box || !MAG) return;
+    if (!force && box.contains(document.activeElement)) return;   // don't redraw under the cursor
+    const M = cur.page.magnet || {}, guide = M.guide || 'your guide';
+    const ex = (t) => String(t || '').replace(/\{first_name\}/g, 'Sarah').replace(/\{guide\}/g, guide).replace(/\{name\}/g, 'Sarah Lewis');
+    const page = /^#[0-9a-f]{6}$/i.test((cur.page.style || {}).accent || '') ? cur.page.style.accent : '#3730B3';
+    const acc = /^#[0-9a-f]{6}$/i.test(M.emailAcc || '') ? M.emailAcc : page;
+    const def = M.delivery === 'read' ? 'Read ' + guide : 'Download ' + guide;
+    const btn = {label: VslPage.plain(ex(M.emailBtnText || def)) || def, note: M.delivery === 'read' ? 'This link is personal and made for you. It opens the guide in your browser.' : ''};
+    const body = M.emailBody || 'Hi {first_name},\n\nHere’s {guide}.';
+    box.innerHTML = guideEmailHtml(M.emailDesign, {paras: body.split(/\n{2,}/).map(VslPage.rich), sender: M.sender || myName, acc, bg: /^#[0-9a-f]{6}$/i.test(M.emailBg || '') ? M.emailBg : '', btn, guide, cover: /^https:\/\//i.test(M.cover || '') ? M.cover : '', editable: true});
+    const sj = document.getElementById('mpSubj'); if (sj) sj.textContent = ex(M.emailSubject || 'Your free guide: {guide}');
     const fm = document.getElementById('mpFrom'); if (fm) fm.textContent = 'From ' + (M.sender || myName || 'you') + (gmailFrom ? ' <' + gmailFrom + '>' : '') + ' · to Sarah Lewis';
   }
   function segF(path, label, opts2) {
@@ -690,7 +705,7 @@
     const t = e.target;
     if (t.dataset.opts != null) { cur.page.form.questions[+t.dataset.opts].options = t.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 8); changed(); return; }
     const k = t.dataset.k; if (!k) return;
-    let v = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Math.max(0, Math.min(7200, parseInt(t.value, 10) || 0)) : t.value;
+    let v = t.dataset.rich ? VslPage.toRich(t, t.dataset.k === 'magnet.emailBody') : t.type === 'checkbox' ? t.checked : t.type === 'number' ? Math.max(0, Math.min(7200, parseInt(t.value, 10) || 0)) : t.value;
     set(cur.page, k, v);
     if (k === 'video.url') $('vHint').innerHTML = videoHint();
     if (k === 'magnet.peek') { changed(); rebuild(); if (v && !(cur.page.magnet.peekPages || []).length) makePeek(); return; }
@@ -917,18 +932,22 @@
       ${sInp('style.brand', 'Your brand name (shown at the top when there’s no logo)', 'Cole Consulting')}${sImg('style.logo', 'Logo (optional)')}</div>`;
     if (MAG) {
       const ED = cur.page.magnet.emailDesign || 'card';
-      h += `<div class="cardx" id="emailDesignCard"><h3>Email design</h3><div class="sub">How the email with the guide looks in their inbox. You write the message itself in Edit → Email with the guide.</div>
+      h += `<div class="cardx" id="emailDesignCard"><h3>Email design</h3><div class="sub">How the email with the guide looks in their inbox. Click the message below to change it right here.</div>
         <div class="seg" data-sseg="magnet.emailDesign">${[['personal', 'Personal'], ['card', 'Card'], ['brand', 'Branded']].map(([k, l]) => `<button type="button" data-v="${k}" class="${ED === k ? 'on' : ''}">${l}</button>`).join('')}</div>
         <div class="hint" id="edDesc" style="margin:8px 0 14px">${{personal: 'Looks like an email you typed yourself. Feels the most personal, and lands in the inbox most often.', card: 'Your message on a clean card, with a button in your colour.', brand: 'A header in your colour with your guide’s cover, then your message and a big button.'}[ED]}</div>
-        <div class="mailprev big"><div class="mp-top"><span></span><span></span><span></span><div class="mp-h"><b id="mpSubj"></b><small id="mpFrom"></small></div></div><iframe id="mailPrev" title="Email preview" sandbox=""></iframe></div>
-        <div class="hint" style="margin-top:10px">The colour comes from Look, above. In Branded, the header shows your guide’s cover (Edit → Your guide).</div></div>`;
+        <div class="mailtools">
+          <div class="f"><label>${ED === 'brand' ? 'Header and button colour' : 'Button colour'}</label><div class="swatches sm">${['', ...COLORS].map((c) => `<button type="button" data-mc="emailAcc" data-v="${c}" style="background:${c || (P.style.accent || '#3730B3')}" class="${(P.magnet.emailAcc || '') === c ? 'on' : ''}" title="${c ? c : 'Same as your page'}">${c ? '' : '<i>A</i>'}</button>`).join('')}</div></div>
+          <div class="f"><label>Background</label><div class="swatches sm">${['', '#FFFFFF', '#F6F5F2', '#EEF2FF', '#F0F7F4', '#FDF6EC', '#F4F4F5'].map((c) => `<button type="button" data-mc="emailBg" data-v="${c}" style="background:${c || '#F6F5F2'}" class="${(P.magnet.emailBg || '') === c ? 'on' : ''}" title="${c || 'Default'}">${c ? '' : '<i>A</i>'}</button>`).join('')}</div></div>
+          <div class="f"><label>Button text</label><input class="in" data-sk="magnet.emailBtnText" value="${esc(P.magnet.emailBtnText || '')}" placeholder="${esc((P.magnet.delivery === 'read' ? 'Read ' : 'Download ') + '{guide}')}"></div></div>
+        <div class="mailprev big"><div class="mp-top"><span></span><span></span><span></span><div class="mp-h"><b id="mpSubj"></b><small id="mpFrom"></small></div></div><div class="mail-ed" id="mailEd"></div></div>
+        <div class="hint" style="margin-top:10px">Click the message to change it. Select words to make them bold, underline or highlight them, or change their colour and size. {first_name} becomes each person’s first name, and {guide} your guide’s title. In Branded, the header shows your guide’s cover (Edit → Your guide).</div></div>`;
     }
     h += `<div class="cardx"><h3>A/B test the headline</h3><div class="sub">Half of your visitors see headline A, the other half headline B. Analytics shows which one gets more clicks and applications.</div>
       <label class="chk"><input type="checkbox" data-sk="ab.on"${ab.on ? ' checked' : ''}><span>Test two headlines</span></label>
-      ${ab.on ? `<div class="f"><label>Headline A (from Edit)</label><div class="hint" style="margin:0;color:var(--ink)">${esc(P.hero.headline)}</div></div><div class="f"><label>Headline B</label><textarea class="in" data-sk="hero.headlineB" rows="3" placeholder="Try another angle on the same promise">${esc(P.hero.headlineB || '')}</textarea></div>
+      ${ab.on ? `<div class="f"><label>Headline A (from Edit)</label><div class="hint" style="margin:0;color:var(--ink)">${esc(VslPage.plain(P.hero.headline))}</div></div><div class="f"><label>Headline B</label><textarea class="in" data-sk="hero.headlineB" rows="3" placeholder="Try another angle on the same promise">${esc(P.hero.headlineB || '')}</textarea></div>
       ${ab.winner ? `<div class="note" style="margin-top:12px">Everyone now sees headline ${ab.winner.toUpperCase()}. <button type="button" class="link" id="abReset">Start testing again</button></div>` : ''}` : ''}</div>`;
     h += `<div class="cardx"><h3>Search and sharing</h3><div class="sub">The title and image people see in the browser tab and when the link is shared.</div>
-      ${sInp('seo.title', 'Page title', P.hero.headline)}<div class="f"><label>Description</label><textarea class="in" data-sk="seo.description" rows="2" placeholder="${esc(P.hero.sub)}">${esc(P.seo.description || '')}</textarea></div>${sImg('seo.image', 'Share image (1200 × 630)')}</div>`;
+      ${sInp('seo.title', 'Page title', VslPage.plain(P.hero.headline))}<div class="f"><label>Description</label><textarea class="in" data-sk="seo.description" rows="2" placeholder="${esc(VslPage.plain(P.hero.sub))}">${esc(P.seo.description || '')}</textarea></div>${sImg('seo.image', 'Share image (1200 × 630)')}</div>`;
     h += `<div class="cardx"><h3>Tracking pixels</h3><div class="sub">Measure your ads. PalaTrack sends a page view, a button click and a lead to each one you fill in.</div>
       ${sInp('pixels.meta', 'Meta (Facebook) Pixel ID', '123456789012345')}${sInp('pixels.ga4', 'Google Analytics 4 measurement ID', 'G-XXXXXXXXXX')}${sInp('pixels.linkedin', 'LinkedIn Insight Tag partner ID', '1234567')}</div>`;
     const AL = P.alerts || {};
@@ -955,6 +974,8 @@
   }
   $('settings').addEventListener('input', (e) => {
     const t = e.target;
+    const mm = t.closest && t.closest('[data-mail]'); if (mm) { cur.page.magnet.emailBody = VslPage.toRich(mm, true); changed(); return; }
+    if (t.dataset && t.dataset.sk === 'magnet.emailBtnText') { set(cur.page, 'magnet.emailBtnText', t.value); changed(); clearTimeout(window.__mp); window.__mp = setTimeout(() => updateMailPrev(true), 200); return; }
     if (t.id === 'sSlug') { t.value = t.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); clearTimeout(slugT); slugT = setTimeout(checkSlugUI, 450); return; }
     if (t.id === 'sColor') { cur.page.style.accent = t.value; document.querySelectorAll('#sCol [data-c]').forEach((b) => b.classList.remove('on')); changed(); updateMailPrev(); return; }
     const k = t.dataset.sk; if (!k) return;
@@ -963,9 +984,11 @@
     changed(); if (k === 'ab.on' || k === 'alerts.watch' || k === 'external.on') buildSettings();
   });
   $('settings').addEventListener('click', async (e) => {
+    const mc = e.target.closest('[data-mc]'); if (mc) { cur.page.magnet[mc.dataset.mc] = mc.dataset.v; mc.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === mc)); changed(); updateMailPrev(true); return; }
+    if (e.target.closest('#mailEd a')) { e.preventDefault(); return; }
     const c = e.target.closest('[data-c]'); if (c) { cur.page.style.accent = c.dataset.c; document.querySelectorAll('#sCol [data-c]').forEach((b) => b.classList.toggle('on', b === c)); $('sColor').value = c.dataset.c; changed(); updateMailPrev(); return; }
     const sg = e.target.closest('[data-sseg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.sseg, sg.parentElement.dataset.sseg === 'alerts.at' ? +sg.dataset.v : sg.dataset.v); sg.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === sg)); changed();
-      if (sg.parentElement.dataset.sseg === 'magnet.emailDesign') { const d = $('edDesc'); if (d) d.textContent = {personal: 'Looks like an email you typed yourself. Feels the most personal, and lands in the inbox most often.', card: 'Your message on a clean card, with a button in your colour.', brand: 'A header in your colour with your guide’s cover, then your message and a big button.'}[sg.dataset.v]; updateMailPrev(); }
+      if (sg.parentElement.dataset.sseg === 'magnet.emailDesign') { buildSettings(); const d = $('edDesc'); if (d) d.textContent = {personal: 'Looks like an email you typed yourself. Feels the most personal, and lands in the inbox most often.', card: 'Your message on a clean card, with a button in your colour.', brand: 'A header in your colour with your guide’s cover, then your message and a big button.'}[sg.dataset.v]; updateMailPrev(); }
       return; }
     const up = e.target.closest('[data-sup]'); if (up) { upload(up.dataset.sup); return; }
     if (e.target.closest('#snipCopy')) { copyText(e.target.closest('.row').querySelector('input').value, 'Copied. Paste it on your page, just before </body>.'); return; }
@@ -1070,7 +1093,7 @@
       const A = r(T.a), B = r(T.b), enough = A.v >= 100 && B.v >= 100, best = enough ? ((B.l || B.c) > (A.l || A.c) ? (B.lr > A.lr || (!A.l && !B.l && B.cr > A.cr) ? 'b' : 'a') : 'a') : '';
       h += `<div class="cardx"><h3>A/B test: headlines</h3><div class="sub">${enough ? 'Enough visitors to compare.' : 'Wait until each headline has at least 100 visitors before you pick a winner.'}</div>
         <table class="abt"><tr><th></th><th>Headline</th><th>Visitors</th><th>Clicked</th><th>Applied</th><th></th></tr>
-        ${[['a', p.page.hero.headline, A], ['b', p.page.hero.headlineB, B]].map(([k, t, x]) => `<tr><td><b>${k.toUpperCase()}</b></td><td class="h">${esc(t)}${best === k ? '<span class="win">Doing better</span>' : ''}${AB.winner === k ? '<span class="win">Everyone sees this</span>' : ''}</td><td>${fmt(x.v)}</td><td>${x.cr}%</td><td>${x.lr}%</td><td>${AB.winner ? '' : `<button type="button" class="btn sm" data-win="${k}">Use for everyone</button>`}</td></tr>`).join('')}</table></div>`;
+        ${[['a', VslPage.plain(p.page.hero.headline), A], ['b', VslPage.plain(p.page.hero.headlineB), B]].map(([k, t, x]) => `<tr><td><b>${k.toUpperCase()}</b></td><td class="h">${esc(t)}${best === k ? '<span class="win">Doing better</span>' : ''}${AB.winner === k ? '<span class="win">Everyone sees this</span>' : ''}</td><td>${fmt(x.v)}</td><td>${x.cr}%</td><td>${x.lr}%</td><td>${AB.winner ? '' : `<button type="button" class="btn sm" data-win="${k}">Use for everyone</button>`}</td></tr>`).join('')}</table></div>`;
     }
     // ----- from visitor to revenue (all time) -----
     const ALL = sum(days), booked = pLeads.filter((l) => /call booked|won/i.test(l.status || '') || l.callBookedAt).length, won = pLeads.filter((l) => /^won$/i.test(l.status || '')), revenue = won.reduce((a, l) => a + n0(l.revenue), 0);
