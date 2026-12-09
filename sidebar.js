@@ -951,7 +951,7 @@
    --------------------------------------------------------------------------- */
 (function () {
   var STEPS = [
-    {center: true, emoji: '👋', title: 'Welcome to PalaTrack{name}!', text: 'Let me show you around. In about a minute you’ll know what everything in the side panel on the left does, and what it’s for.', next: 'Show me around'},
+    {center: true, emoji: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9.5 9-6.5 9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', title: 'Welcome to PalaTrack{name}!', text: 'Let me show you around. In about a minute you’ll know what everything in the side panel on the left does, and what it’s for.', next: 'Show me around'},
     {sel: ['#seqSidebarUser'], title: 'This is you', text: 'Your photo, name and role, the way your team sees you everywhere in PalaTrack. You can change them anytime in <b>Settings</b>.'},
     {label: '', title: 'Your daily work', items: [
       {sel: '#navHome', name: 'Home', text: 'Your start screen every day: today’s tasks, the leads that need a follow-up, and what your team has been doing.'},
@@ -963,8 +963,9 @@
       {sel: '#navCampaigns', name: 'Email campaigns', text: 'One email to many leads at once, personalised with their name and company. See who opens and who replies.'},
       {sel: '#navScheduled', name: 'Scheduled', text: 'Every email that’s waiting to go out. Change it, move it to another time, or cancel it.'}]},
     {label: 'LinkedIn', title: 'LinkedIn', items: [
-      {sel: '#navLinkedinSeq', name: 'LinkedIn Sequences', text: 'Plan your LinkedIn outreach step by step: the connection request, then your messages. PalaTrack tells you when each step is due.'},
-      {sel: '#navLinkedinPost', name: 'LinkedIn Post', text: 'Write your posts with hooks, AI help and a live preview, then schedule them or publish them straight to LinkedIn.'}]},
+      {sel: '#navLinkedinSeq', name: 'LinkedIn DM log', text: 'Every prospect conversation in one place, just like on LinkedIn. See who’s waiting on you, who needs a follow-up, and what each chat is worth.'},
+      {sel: '#navLinkedinPost', name: 'LinkedIn Post', text: 'Write your posts with hooks, AI help and a live preview, then schedule them or publish them straight to LinkedIn.'},
+      {sel: '#navContentWriter', name: 'Content writer', text: 'Tell it what happened this week. It asks the right questions and writes posts from your own stories and proof.'}]},
     {label: 'Landing pages', title: 'Landing pages', items: [
       {sel: '#navLandingTypes', name: 'Types', text: 'Pick the kind of landing page you want to make, like the Pre Call Conversion System: the page your leads see right after booking a call, so they show up ready to buy.'}]},
     {label: 'Clients', title: 'Clients', items: [
@@ -979,15 +980,15 @@
       {sel: '#ptSoundBtn', name: 'Sound', text: 'Turns the little sounds on or off, like the ones you’re hearing now.'}]},
     {title: 'Settings', items: [
       {sel: '#helpMenuToggle', name: 'Settings', text: 'Your account (profile, photo, password, notifications), billing and plans, the help center, feedback, and this tour again whenever you want it.'}]},
-    {center: true, emoji: '🎉', title: 'You’re all set!', text: 'That’s everything. A good first step: open <b>Lead boards</b> and add your first lead.', next: 'Let’s go', last: true}
+    {center: true, emoji: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>', title: 'You’re all set!', text: 'That’s everything. A good first step: open <b>Lead boards</b> and add your first lead.', next: 'Let’s go', last: true}
   ];
   var CSS = [
     '#ptTour{position:fixed;inset:0;z-index:9000;font-family:Inter,system-ui,sans-serif;}',
     '#ptTour .tt-shade{position:absolute;inset:0;background:rgba(10,14,30,.62);opacity:0;transition:opacity .35s ease;}',
     '#ptTour.center .tt-shade{opacity:1;}',
-    '#ptTour .tt-hole{position:absolute;border-radius:14px;box-shadow:0 0 0 200vmax rgba(8,12,20,.58),0 0 0 4px #FFFFFF,0 0 0 7px rgba(169,148,247,.95),0 0 30px 8px rgba(124,104,255,.35);',
+    '#ptTour .tt-hole{position:absolute;border-radius:12px;box-shadow:0 0 0 200vmax rgba(8,12,20,.55),0 0 0 2px #fff,0 0 0 5px rgba(55,48,179,.55);',
     '  transition:top .45s cubic-bezier(.4,0,.2,1),left .45s cubic-bezier(.4,0,.2,1),width .45s cubic-bezier(.4,0,.2,1),height .45s cubic-bezier(.4,0,.2,1),opacity .3s ease;pointer-events:none;}',
-    '#ptTour .tt-hole::after{content:"";position:absolute;inset:-10px;border-radius:20px;border:2px solid rgba(169,148,247,.7);animation:ttPulse 1.8s ease-out infinite;}',
+    '#ptTour .tt-hole::after{content:"";position:absolute;inset:-5px;border-radius:15px;border:2px solid rgba(124,116,230,.6);animation:ttPulse 2s ease-out infinite;}',
     '@keyframes ttPulse{0%{opacity:.9;transform:scale(1);}100%{opacity:0;transform:scale(1.06);}}',
     '#ptTour.center .tt-hole{opacity:0;}',
     '#ptTour .tt-bubble{position:absolute;width:340px;max-width:calc(100vw - 32px);background:var(--panel,#fff);color:var(--ink,#16202C);border-radius:18px;padding:18px 20px 16px;',
@@ -1000,10 +1001,10 @@
     '#ptTour .tt-item b{display:block;font-size:14.5px;color:var(--ink,#16202C);margin-bottom:2px;} #ptTour .tt-item span{display:block;font-size:13.5px;line-height:1.55;color:var(--slate,#5B6B7F);}',
     '#ptTour .tt-bubble::before{content:"";position:absolute;left:-8px;top:var(--ay,28px);width:16px;height:16px;background:inherit;transform:rotate(45deg);border-radius:3px;}',
     '#ptTour.center .tt-bubble{width:420px;text-align:center;padding:30px 28px 22px;} #ptTour.center .tt-bubble::before{display:none;}',
-    '#ptTour .tt-emoji{font-size:40px;line-height:1;margin-bottom:10px;display:block;}',
+    '#ptTour .tt-emoji{width:52px;height:52px;margin:0 auto 14px;border-radius:15px;background:#EEEDFB;color:#3730B3;display:flex;align-items:center;justify-content:center;} #ptTour .tt-emoji svg{width:26px;height:26px;}',
     '#ptTour .tt-count{display:inline-block;font-size:12px;font-weight:800;color:#4B3FCF;background:rgba(91,75,230,.1);border-radius:7px;padding:3px 9px;margin-bottom:8px;}',
     'html[data-theme="dark"] #ptTour .tt-count{color:#B9AEFF;background:rgba(160,145,255,.16);}',
-    '#ptTour h3{margin:0 0 8px;font:800 18px/1.3 Sora,Inter,sans-serif;letter-spacing:-.01em;} #ptTour.center h3{font-size:22px;}',
+    '#ptTour h3{margin:0 0 8px;font:700 19px/1.3 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;} #ptTour.center h3{font-size:22px;}',
     '#ptTour p{margin:0;font-size:14px;line-height:1.6;color:var(--slate,#5B6B7F);} #ptTour p b{color:var(--ink,#16202C);font-weight:700;}',
     '#ptTour .tt-btns{display:flex;align-items:center;gap:8px;margin-top:18px;} #ptTour.center .tt-btns{justify-content:center;}',
     '#ptTour .tt-skip{margin-right:auto;border:none;background:none;color:var(--slate-light,#8A97A8);font-size:13px;font-weight:600;cursor:pointer;padding:6px 2px;}',
@@ -1067,7 +1068,8 @@
     }
     els[0].scrollIntoView({block: 'nearest'}); els[els.length - 1].scrollIntoView({block: 'nearest'});
     var r = els.reduce(function (a, e) { var b = e.getBoundingClientRect(); return a ? {left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom)} : {left: b.left, top: b.top, right: b.right, bottom: b.bottom}; }, null);
-    return {left: r.left - 6, top: r.top - 6, width: r.right - r.left + 12, height: r.bottom - r.top + 12};
+    var L = Math.max(12, r.left - 6), T = Math.max(12, r.top - 6), R = Math.min(innerWidth - 12, r.right + 6), B = Math.min(innerHeight - 12, r.bottom + 6);
+    return {left: L, top: T, width: R - L, height: B - T};
   }
   function render(withSound) {
     var s = steps[idx], hole = root.querySelector('.tt-hole'), bub = root.querySelector('.tt-bubble');

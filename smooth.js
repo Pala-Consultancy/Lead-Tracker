@@ -421,11 +421,34 @@
       '@media (prefers-reduced-motion:reduce){#ptVerify{animation:none}}';
     document.head.appendChild(st);
   }
+  // The box waits its turn: first the welcome, the tour of the side panel and the Christmas intro,
+  // then (once the screen has been calm for a moment) the request to confirm the email address.
+  var welcomed = false, quiet = 0, waiting = null;
+  window.addEventListener('pt-welcome-dismissed', function () { welcomed = true; });
+  function vis(id) { var e = document.getElementById(id); return !!(e && e.offsetParent !== null && getComputedStyle(e).display !== 'none'); }
+  function busy() {
+    if (document.querySelector('#ptTour, #ptUnOv, .xc-ov, .xi-hatfly, .welcome-overlay.open')) return true;
+    if (vis('onboardingOverlay')) return true;
+    if (/home\.html$|\/$/.test(location.pathname)) {
+      if (!window.ptHomeChecked && document.getElementById('welcomeOverlay') && performance.now() < 15000) return true;   // still deciding on the welcome
+      if (window.ptWelcomePending && !welcomed) return true;                       // the welcome or the tour is on its way
+      if (welcomed && window.ptChristmasIntro && window.ptChristmasIntro.pending && window.ptChristmasIntro.pending()) return true;
+    }
+    return false;
+  }
   function show(u) {
-    if (document.getElementById('ptVerify')) return;
+    if (document.getElementById('ptVerify') || waiting) return;
+    quiet = 0;
+    waiting = setInterval(function () {
+      quiet = busy() ? 0 : quiet + 1;
+      if (quiet >= 6 && performance.now() > 3000) { clearInterval(waiting); waiting = null; reallyShow(u); }   // 3 calm seconds in a row
+    }, 500);
+  }
+  function reallyShow(u) {
+    if (document.getElementById('ptVerify') || u.emailVerified) return;
     css();
     var bar = document.createElement('div'); bar.id = 'ptVerify'; bar.setAttribute('role', 'status');
-    bar.innerHTML = '<div class="ic" aria-hidden="true">\u2709\uFE0F</div><div class="tx"><b>Confirm your email address</b><span>We sent a link to <strong></strong>. Click it to confirm your account.</span></div>' +
+    bar.innerHTML = '<div class="ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></div><div class="tx"><b>Confirm your email address</b><span>We sent a link to <strong></strong>. Click it to confirm your account.</span></div>' +
       '<button type="button" class="again">Send again</button><button type="button" class="done">I\u2019ve confirmed</button>';
     bar.querySelector('strong').textContent = u.email || 'your email';
     document.body.appendChild(bar);
@@ -455,7 +478,7 @@
       try { if (fb && fb.apps && fb.apps.length && fb.auth) inst = fb.auth(); } catch (e) { inst = null; }
       if (!inst) { if (++tries < 120) setTimeout(wait, 250); return; }
       inst.onAuthStateChanged(function (u) {
-        if (!u || u.emailVerified) { var b = document.getElementById('ptVerify'); if (b) b.remove(); return; }
+        if (!u || u.emailVerified) { clearInterval(waiting); waiting = null; var b = document.getElementById('ptVerify'); if (b) b.remove(); return; }
         var viaPassword = (u.providerData || []).some(function (p) { return p && p.providerId === 'password'; });
         var made = Date.parse((u.metadata && u.metadata.creationTime) || '') || 0;
         if (viaPassword && made >= SINCE) show(u);

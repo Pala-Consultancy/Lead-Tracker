@@ -955,7 +955,11 @@
     h.animate([{transform: 'translate(' + sx + 'px,' + sy + 'px) scale(1.6) rotate(0deg)'}, {transform: 'translate(' + ((sx + ex) / 2) + 'px,' + (Math.min(sy, ey) - 120) + 'px) scale(1.2) rotate(-200deg)', offset: 0.55}, {transform: 'translate(' + ex + 'px,' + ey + 'px) scale(.55) rotate(-378deg)'}],
       {duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)'}).onfinish = function () { h.remove(); introRunning = false; document.documentElement.classList.add('pt-xm-hat'); if (ac) bell(ac.currentTime, 1568, 0.12, null, 1.2); };
   }
-  window.addEventListener('pt-welcome-dismissed', function () { if (inSeason() && wanted() && !seen()) play(); });
+  // after the welcome, and never on top of the tour of the side panel: it waits until the tour is done
+  window.addEventListener('pt-welcome-dismissed', function () {
+    if (!(inSeason() && wanted() && !seen()) || introRunning) return;
+    (function go(n) { if (document.getElementById('ptTour') && n < 600) { setTimeout(function () { go(n + 1); }, 400); return; } if (!seen() && !introRunning) play(); })(0);
+  });
   // render the music into another audio context (used to make a preview file)
   function renderMusic(ctx) { var pa = ac, pm = master, pb = musicBus, pn = nbuf; ac = ctx; nbuf = null; master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
     try { startMusic(0.1, {rounds: 2}); } finally { ac = pa; master = pm; musicBus = pb; nbuf = pn; } }
@@ -1012,5 +1016,5 @@
     document.addEventListener('keydown', key, true);
     ov.addEventListener('click', function (e) { var b = e.target.closest('[data-xc]'); if (b) close(b.dataset.xc === 'off'); });
   }
-  window.ptChristmasIntro = {renderMusic: renderMusic, play: play, reset: function () { try { localStorage.removeItem(seenKey()); } catch (e) {} return 'The Christmas surprise will show again for this account.'; }};
+  window.ptChristmasIntro = {renderMusic: renderMusic, play: play, pending: function () { return introRunning || (inSeason() && wanted() && !seen()); }, reset: function () { try { localStorage.removeItem(seenKey()); } catch (e) {} return 'The Christmas surprise will show again for this account.'; }};
 })();
