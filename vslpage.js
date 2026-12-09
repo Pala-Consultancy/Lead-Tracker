@@ -375,6 +375,8 @@
     '.vsl .v-gi:hover{transform:translateY(-2px);box-shadow:0 1px 2px rgba(12,14,19,.06),0 18px 40px -16px rgba(12,14,19,.34);}',
     '.vsl .v-gi img{width:100%;height:auto;display:block;cursor:zoom-in;}',
     '.vsl .v-gal-g .v-gadd{break-inside:avoid;width:100%;}',
+    '.vsl .v-galmode{display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;margin:14px auto 0;padding:4px;border-radius:12px;background:#0F1115;box-shadow:0 10px 28px -12px rgba(0,0,0,.45);font:500 13px Inter,system-ui,sans-serif;}',
+    '.vsl .v-galmode span{color:rgba(255,255,255,.55);padding:0 8px 0 10px;} .vsl .v-galmode button{border:0;background:transparent;color:#E8EAF0;font:inherit;padding:7px 12px;border-radius:8px;cursor:pointer;} .vsl .v-galmode button:hover{background:rgba(255,255,255,.1);} .vsl .v-galmode button.on{background:#fff;color:#0C0E13;font-weight:600;}',
     /* "Logos": no box, no shadow, just the logos on the page, side by side and centred, all about the same size */
     '.vsl .v-gal-clogos .v-gal-g{columns:auto !important;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:28px 52px;margin-top:22px;}',
     '.vsl .v-gal-clogos .v-gi{margin:0;background:none;box-shadow:none;border-radius:0;overflow:visible;break-inside:auto;}',
@@ -725,7 +727,14 @@
       }
     };
     function galCols(n) { return ['2', '3', '4', 'slide', 'logos'].indexOf(String(n)) >= 0 ? String(n) : '3'; }
-    function galGrid(ims, key, mode) {
+    // in the editor: choose right above the pictures how they show (grid, sliding wall, or logos without a box)
+    function galMode(key, mode) {
+      if (!ED) return '';
+      var cur2 = mode === 'slide' ? 'slide' : mode === 'logos' ? 'logos' : 'grid';
+      return '<div class="v-galmode" contenteditable="false"><span>Show as</span>' + [['grid', 'Grid'], ['slide', 'Sliding'], ['logos', 'Logos, no box']].map(function (o) { return '<button type="button" data-galmode="' + key + '" data-v="' + o[0] + '"' + (cur2 === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>';
+    }
+    function galGrid(ims, key, mode) { return galMode(key, mode) + galGrid2(ims, key, mode); }
+    function galGrid2(ims, key, mode) {
       // "Sliding": a moving wall like the call pages: up to 3 rows (at least 4 pictures each, repeated if needed), rows going
       // opposite ways, every picture whole at the same height; hover a row to pause it, and a wall off screen stands still
       if (mode === 'slide' && ims.length) {
@@ -809,6 +818,7 @@
         var di = e.target.closest('[data-delitem]'); if (di) { e.preventDefault(); e.stopPropagation(); act('delItem', di.dataset.delitem, +di.dataset.i); return; }
         var oa = e.target.closest('[data-openadd]'); if (oa) { var bar = oa.parentElement, was = bar.classList.contains('open'); root.querySelectorAll('.v-addbar.open').forEach(function (x) { x.classList.remove('open'); }); bar.classList.toggle('open', !was); return; }
         var at = e.target.closest('[data-addtype]'); if (at) { act('addBlock', at.closest('[data-addafter]').dataset.addafter, at.dataset.addtype); return; }
+        var gm = e.target.closest('[data-galmode]'); if (gm) { e.preventDefault(); e.stopPropagation(); act('galMode', gm.dataset.galmode, gm.dataset.v); return; }
         var ga = e.target.closest('[data-galadd]'); if (ga) { e.preventDefault(); act('galAdd', ga.dataset.galadd); return; }
         var gd = e.target.closest('[data-galdel]'); if (gd) { e.preventDefault(); e.stopPropagation(); act('galDel', gd.dataset.galdel, +gd.dataset.i); return; }
       }, true);
