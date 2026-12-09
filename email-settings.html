@@ -691,7 +691,7 @@ html[data-theme="dark"] .es-switch-track:before{background:#161934}
     const connectBtn = document.getElementById('emailConnectBtn');
     const disconnectBtn = document.getElementById('emailDisconnectBtn');
     if(connected){
-      statusEl.textContent = `Connected as ${email} — emails to leads send from this address.`;
+      statusEl.textContent = email ? `Connected as ${email}. Emails to leads send from this address.` : 'Connected. Emails to leads send from your Gmail.';
       connectBtn.style.display = 'none';
       disconnectBtn.style.display = '';
     } else {
@@ -712,7 +712,12 @@ html[data-theme="dark"] .es-switch-track:before{background:#161934}
     }
 
     db.doc(`emailConnections/${user.uid}`).get().then(doc=>{
-      renderEmailConnectionStatus(doc.exists, doc.exists ? doc.data().connectedEmail : null);
+      const em = doc.exists ? doc.data().connectedEmail : null;
+      renderEmailConnectionStatus(doc.exists, em);
+      if(doc.exists && !em){   // an older connection saved without its address: look it up once and save it
+        user.getIdToken().then(tok=>fetch('https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/vslTrack?fixmail=1', {method:'POST', headers:{'Authorization':'Bearer '+tok}}))
+          .then(r=>r.json()).then(d=>{ if(d && d.ok && d.email) renderEmailConnectionStatus(true, d.email); }).catch(()=>{});
+      }
     }).catch(err=>{
       console.error('Could not load email connection status', err);
     });

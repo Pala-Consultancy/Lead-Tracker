@@ -290,7 +290,13 @@
   auth.onAuthStateChanged(async (user) => {
     if (!user) { location.href = 'home.html'; return; }
     uid = user.uid; myName = user.displayName || ''; myEmail = user.email || '';
-    db.doc('emailConnections/' + uid).get().then((d) => { gmailFrom = d.exists ? (d.data().connectedEmail || '') : ''; if (document.querySelector('[data-g=mail]')) rebuild(); }).catch(() => { gmailFrom = ''; });
+    db.doc('emailConnections/' + uid).get().then(async (d) => {
+      gmailFrom = d.exists ? (d.data().connectedEmail || '') : '';
+      if (d.exists && !gmailFrom) {   // connected, but saved without its address: look it up once
+        try { const tok = await user.getIdToken(); const r = await fetch('https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/vslTrack?fixmail=1', {method: 'POST', headers: {'Authorization': 'Bearer ' + tok}}); const x = await r.json(); if (x && x.ok && x.email) gmailFrom = x.email; } catch (e) {}
+      }
+      if (document.querySelector('[data-g=mail]')) rebuild();
+    }).catch(() => { gmailFrom = ''; });
     try {
       const dir = await db.doc(`userDirectory/${uid}`).get();
       wsId = dir.exists ? dir.data().workspaceId : null;
