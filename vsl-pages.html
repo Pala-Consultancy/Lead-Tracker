@@ -205,8 +205,12 @@
   .in.rich{min-height:44px;height:auto;line-height:1.55;white-space:pre-wrap;outline:none;cursor:text}.in.rich.ml{min-height:120px;padding-top:11px;padding-bottom:11px}
   .in.rich:empty::before{content:attr(data-ph);color:#9A9EA8}.in.rich p{margin:0 0 10px}.in.rich p:last-child{margin:0}
   .in.rich mark{background:#FEF08A;color:inherit;border-radius:3px;padding:0 .1em}
+  .gfile{display:flex;align-items:center;gap:10px;border:1px solid #D5E8DC;background:#F2F7F4;border-radius:12px;padding:10px 12px;margin:-4px 0 14px;font-size:12.5px;color:#4B6B5A}
+  .gfile .ok{width:22px;height:22px;border-radius:50%;background:#1E6B45;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+  .gfile b{display:block;font:600 13px Inter,sans-serif;color:#1E3A2C;word-break:break-all}
+  html[data-theme="dark"] .gfile{background:rgba(30,107,69,.14);border-color:rgba(30,107,69,.35);color:#A7D7BD} html[data-theme="dark"] .gfile b{color:#D1F0DF}
   .peekbox{display:flex;align-items:center;gap:14px;border:1px solid var(--line,#E7E5E1);border-radius:12px;padding:12px 14px;margin:0 0 14px}
-  .peekbox .hint{flex:1}.peekth{flex:1;display:flex;gap:8px}.peekth img{width:64px;aspect-ratio:210/297;object-fit:cover;border-radius:3px;border:1px solid var(--line,#E7E5E1);background:#fff}
+  .peekbox .hint{flex:1}.peekbtns{display:flex;flex-direction:column;gap:6px;flex:none}.btn.ghost{background:transparent}.peekth{flex:1;display:flex;gap:8px}.peekth img{width:64px;aspect-ratio:210/297;object-fit:cover;border-radius:3px;border:1px solid var(--line,#E7E5E1);background:#fff}
   .designlink{display:flex;align-items:center;gap:12px;border:1px solid var(--line,#E7E5E1);border-radius:12px;padding:12px 14px}
   .designlink span{flex:1;font-size:13px;line-height:1.5;color:var(--mute,#646978)}.designlink b{display:block;font:600 14px Inter,sans-serif;color:var(--ink,#0C0E13)}
   html[data-theme="dark"] .sendas.ok{background:rgba(30,107,69,.14);border-color:rgba(30,107,69,.35)} html[data-theme="dark"] .sendas.ok b{color:#7DD3A6}
@@ -464,6 +468,7 @@
       '<div class="hint">Promise one clear result, like “Sign your first 3 high-ticket clients from LinkedIn in 30 days”.</div>');
     h += grp('guide', IC.list, 'Your guide', inp('magnet.guide', 'The guide’s title', 'The LinkedIn Client Playbook') +
       `<div class="f"><label>The guide itself</label><div class="row"><input class="in" data-k="magnet.file" value="${esc(M.file || '')}" placeholder="https://… (a PDF, Google Drive, Dropbox or Notion link)"><button type="button" class="btn sm" data-upfile="magnet.file" style="flex:none">Upload PDF</button></div><div class="hint">${/^https:\/\//i.test(M.file || '') ? (M.delivery === 'read' ? '✓ Your guide stays private. Each person gets their own reading link by email.' : '✓ People get this link by email, and can download it straight after signing up.') : 'This is what people get after they sign up. Upload a PDF, or paste a link that anyone can open.'}</div></div>` +
+      (/^https:\/\//i.test(M.file || '') ? `<div class="gfile"><span class="ok">✓</span><span><b>${esc(M.fileName || (/firebasestorage/.test(M.file) ? 'Your guide (PDF)' : 'Your guide link'))}</b>${/firebasestorage/.test(M.file) ? 'Uploaded. People get this file.' : 'People get the file at this link.'}</span></div>` : '') +
       segF('magnet.delivery', 'How do people get the guide?', [['download', 'They download it'], ['read', 'They read it online']]) +
       (M.delivery === 'read' ? `<div class="hint" style="margin-top:12px">Everyone gets their own personal link by email and reads the guide in their browser. There’s nothing to download, you see who opened it and how far they read, and you can switch off any link that gets shared. Upload your guide as a PDF.</div>` + segF('magnet.maxDevices', 'Each link works on at most', [['1', '1 device'], ['2', '2 devices'], ['3', '3 devices'], ['5', '5 devices']])
         : `<div class="hint" style="margin-top:12px">They get a download link by email, and a download button right after they sign up.</div>`) +
@@ -504,10 +509,11 @@
     if (!M.peek) return h;
     h += `<div class="f"><label>Start at page</label><div class="row" style="align-items:center"><input class="in" type="number" min="1" max="200" data-k="magnet.peekFrom" value="${parseInt(M.peekFrom, 10) || 1}" style="max-width:90px"><span class="hint" style="margin:0">They see this page and the next one. Skip the cover or a terms page if you like.</span></div></div>`;
     h += `<div class="peekbox">${pages.length ? `<div class="peekth">${pages.map((u) => `<img src="${esc(u)}" alt="">`).join('')}</div>` : '<div class="hint" style="margin:0">No preview yet.</div>'}
-      <button type="button" class="btn sm" data-peekmake>${peekBusy ? 'Making the preview…' : pages.length ? 'Update the preview' : 'Make the preview'}</button></div>`;
+      <span class="peekbtns"><button type="button" class="btn sm" data-peekmake>${peekBusy ? 'Making the preview…' : pages.length ? 'Update the preview' : 'Make the preview'}</button><button type="button" class="btn sm ghost" data-peeklocal>Choose PDF from computer</button></span></div>
+      ${peekErr ? `<div class="hint" style="color:#B42318;margin:-6px 0 14px">${esc(peekErr)}</div>` : ''}`;
     return h;
   }
-  let peekBusy = false, pdfjsP = null;
+  let peekBusy = false, pdfjsP = null, peekErr = '';
   function loadPdfJs() {
     if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
     return pdfjsP || (pdfjsP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
@@ -519,18 +525,19 @@
     const d = await r.json().catch(() => ({})); if (!r.ok || !d.ok || !d.url) { const er = new Error(d.why || 'upload'); er.why = d.why; throw er; } return d.url;
   }
   async function makePeek(localFile) {
-    if (peekBusy || !cur) return; const M = cur.page.magnet, from = Math.max(1, parseInt(M.peekFrom, 10) || 1), pageId = cur.id;
+    if (peekBusy || !cur) return; peekErr = ''; const M = cur.page.magnet, from = Math.max(1, parseInt(M.peekFrom, 10) || 1), pageId = cur.id;
     peekBusy = true; rebuild();
     try {
-      const lib = await loadPdfJs();
+      const lib = await loadPdfJs().catch(() => { throw Object.assign(new Error('pdfjs'), {why: 'pdfjs'}); });
       let data;
       if (localFile) data = new Uint8Array(await localFile.arrayBuffer());
       else {
         await flushSave();
         const tok = await auth.currentUser.getIdToken();
         const r = await fetch('https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/vslTrack?' + new URLSearchParams({guidepdf: '1', ws: wsId, page: pageId}), {method: 'POST', headers: {'Authorization': 'Bearer ' + tok}});
-        if (!r.ok) { const d = await r.json().catch(() => ({})); throw Object.assign(new Error('pdf'), {why: d.why || 'fetch'}); }
+        if (!r.ok) { const d = await r.json().catch(() => ({})); throw Object.assign(new Error('pdf'), {why: d.why || 'fetch', step: 'read'}); }
         data = new Uint8Array(await r.arrayBuffer());
+        if (data.length < 5 || String.fromCharCode(...data.slice(0, 5)) !== '%PDF-') throw Object.assign(new Error('pdf'), {why: 'server', step: 'read'});
       }
       const pdf = await lib.getDocument({data, isEvalSupported: false}).promise;
       if (from > pdf.numPages) throw Object.assign(new Error('range'), {why: 'range', n: pdf.numPages});
@@ -541,12 +548,18 @@
         const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
         await pg.render({canvasContext: ctx, viewport: vp}).promise;
         const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.86));
-        urls.push(await serverUpload(blob, {kind: 'img', name: String(n)}, 'image/jpeg'));
+        urls.push(await serverUpload(blob, {kind: 'img', name: String(n)}, 'image/jpeg').catch((er) => { throw Object.assign(er, {step: 'save'}); }));
       }
       if (cur && cur.id === pageId) { cur.page.magnet.peekPages = urls; changed(); toast('Your preview is ready.'); }
     } catch (e) {
       console.error(e);
-      toast(e.why === 'range' ? `Your guide has ${e.n} pages. Pick a lower start page.` : e.why === 'type' || e.why === 'nofile' ? 'Upload your guide as a PDF first (Your guide → Upload), then make the preview.' : 'Couldn’t make the preview. Try again.', true);
+      const msg = e.why === 'range' ? `Your guide has ${e.n} pages. Pick a lower start page.`
+        : e.why === 'type' || e.why === 'nofile' ? 'Your guide isn’t an uploaded PDF. Upload it as a PDF (Your guide → Upload PDF), or choose the PDF from your computer below.'
+        : e.why === 'pdfjs' ? 'Couldn’t load the PDF reader. Check your connection and try again.'
+        : e.step === 'save' ? 'Couldn’t save the preview pages. Try again in a moment.'
+        : e.step === 'read' ? 'Couldn’t open your uploaded guide. Choose the PDF from your computer below to make the preview.'
+        : 'Couldn’t read that PDF. Check that it opens on your computer, then try again.';
+      peekErr = msg; toast(msg, true);
     }
     peekBusy = false; if (cur) rebuild();
   }
@@ -563,7 +576,7 @@
         let url;
         try { url = await serverUpload(f, {name: f.name}, 'application/pdf'); }
         catch (er) { toast(er.why === 'size' ? 'That file is bigger than 25 MB. Use a smaller one.' : er.why === 'type' ? 'That isn’t a PDF. Save your guide as a PDF and upload it again.' : er.why === 'access' ? 'You don’t have access to this page’s workspace.' : 'Couldn’t upload the file. Check your connection and try again.', true); return; }
-        set(cur.page, k, url); changed(); rebuild(); toast('Uploaded.');
+        set(cur.page, k, url); if (k === 'magnet.file') cur.page.magnet.fileName = f.name.slice(0, 120); changed(); rebuild(); flushSave(); toast('Your guide is uploaded.');
         if (cur.page.magnet.peek) makePeek(f);   // a new guide: a new "Look inside" preview
       } catch (e) { console.error(e); toast('Couldn’t upload the file. Check your connection and try again.', true); }
     };
@@ -722,6 +735,7 @@
   $('form').addEventListener('click', (e) => {
     const sw = e.target.closest('[data-sw]'); if (sw) { e.preventDefault(); const k = sw.dataset.sw; set(cur.page, k, !get(cur.page, k)); sw.classList.toggle('on', !!get(cur.page, k)); changed(); return; }
     if (e.target.closest('[data-peekmake]')) { e.preventDefault(); makePeek(); return; }
+    if (e.target.closest('[data-peeklocal]')) { e.preventDefault(); const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'application/pdf,.pdf'; fi.onchange = () => { const f = fi.files && fi.files[0]; if (f) makePeek(f); }; fi.click(); return; }
     const gt = e.target.closest('[data-gotab]'); if (gt) { e.preventDefault(); showTab(gt.dataset.gotab); setTimeout(() => { const c = $('emailDesignCard'); if (c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 60); return; }
     const gs = e.target.closest('[data-gosettings]'); if (gs) { e.preventDefault(); Promise.resolve().then(() => flushSave()).catch(() => {}).then(() => { location.href = 'email-settings.html'; }); return; }   // same tab: you stay signed in
     const sg = e.target.closest('[data-seg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.seg, sg.dataset.v);
@@ -868,7 +882,14 @@
       const ex = cur.page.external || {};
       if (ex.on && !/^https:\/\//i.test(ex.url || '')) { toast('Add the address of your own page first (Settings → Your own page).', true); showTab('settings'); return; }
       if ((CASE || MAG) && !String(cur.page.hero.headline || '').trim()) { toast('Write your headline first (click it in the preview).', true); return; }
-      if (MAG && !/^https:\/\//i.test(cur.page.magnet.file || '')) { toast('Add your guide first (Edit → Your guide).', true); openPanel('guide'); return; }
+      if (MAG) {   // a link pasted without https:// still counts
+        let gf = String(cur.page.magnet.file || '').trim();
+        if (gf && !/^https?:\/\//i.test(gf) && /^[\w-]+(\.[\w-]+)+(\/|$)/.test(gf)) gf = 'https://' + gf;
+        if (/^http:\/\//i.test(gf)) gf = gf.replace(/^http:/i, 'https:');
+        cur.page.magnet.file = gf;
+        if (!gf) { toast('Add your guide first: upload your PDF or paste its link (Edit → Your guide).', true); openPanel('guide'); return; }
+        if (!/^https:\/\/[^\s]+\.[^\s]+/i.test(gf)) { toast('The link to your guide doesn’t look right. Upload your PDF instead, or paste the full link (Edit → Your guide).', true); openPanel('guide'); return; }
+      }
       if (MAG && cur.page.magnet.delivery === 'read' && !/firebasestorage|\.pdf(\?|#|$)/i.test(cur.page.magnet.file || '')) { toast('To let people read it online, upload your guide as a PDF (Edit → Your guide).', true); openPanel('guide'); return; }
       if (MAG && !gmailOn) { toast('Connect your Gmail in Email settings first, so the guide is sent from your own email address.', true); openPanel('mail'); return; }
       if (MAG) cur.page.magnet.sendAs = uid;
@@ -888,7 +909,8 @@
   }
   function changed(skipPreview) { if (!skipPreview) renderPreview(); $('saved').textContent = 'Editing…'; clearTimeout(saveTimer); saveTimer = setTimeout(() => flushSave(), 900); }
   async function flushSave(force) {
-    clearTimeout(saveTimer); if (!cur || (saving && !force)) return;
+    clearTimeout(saveTimer); if (!cur) return;
+    if (saving && !force) { saveTimer = setTimeout(() => flushSave(), 500); return; }   // a save is running: save again right after it, so no change is ever dropped
     saving = true; $('saved').textContent = 'Saving…';
     const p = cur, now = FV.serverTimestamp();
     const data = {name: p.name || 'Untitled', slug: p.slug || '', live: !!p.live, page: JSON.parse(JSON.stringify(p.page)), links: JSON.parse(JSON.stringify(p.links || [])), updatedAt: now};
