@@ -433,8 +433,8 @@
     h += grp('guide', IC.list, 'Your guide', inp('magnet.guide', 'The guide’s title', 'The LinkedIn Client Playbook') +
       `<div class="f"><label>The guide itself</label><div class="row"><input class="in" data-k="magnet.file" value="${esc(M.file || '')}" placeholder="https://… (a PDF, Google Drive, Dropbox or Notion link)"><button type="button" class="btn sm" data-upfile="magnet.file" style="flex:none">Upload PDF</button></div><div class="hint">${/^https:\/\//i.test(M.file || '') ? (M.delivery === 'read' ? '✓ Your guide stays private. Each person gets their own reading link by email.' : '✓ People get this link by email, and can download it straight after signing up.') : 'This is what people get after they sign up. Upload a PDF, or paste a link that anyone can open.'}</div></div>` +
       segF('magnet.delivery', 'How do people get the guide?', [['download', 'They download it'], ['read', 'They read it online']]) +
-      (M.delivery === 'read' ? `<div class="hint" style="margin-top:10px">Everyone gets their own personal link by email and reads the guide in their browser. There’s nothing to download, you see who opened it and how far they read, and you can switch off any link that gets shared. Upload your guide as a PDF.</div>` + segF('magnet.maxDevices', 'Each link works on at most', [['1', '1 device'], ['2', '2 devices'], ['3', '3 devices'], ['5', '5 devices']])
-        : `<div class="hint" style="margin-top:10px">They get a download link by email, and a download button right after they sign up.</div>`) +
+      (M.delivery === 'read' ? `<div class="hint" style="margin-top:12px">Everyone gets their own personal link by email and reads the guide in their browser. There’s nothing to download, you see who opened it and how far they read, and you can switch off any link that gets shared. Upload your guide as a PDF.</div>` + segF('magnet.maxDevices', 'Each link works on at most', [['1', '1 device'], ['2', '2 devices'], ['3', '3 devices'], ['5', '5 devices']])
+        : `<div class="hint" style="margin-top:12px">They get a download link by email, and a download button right after they sign up.</div>`) +
       imgF('magnet.cover', 'Cover image (optional)', 'Leave it empty for a clean cover made from your title and colour. Upright images (3 by 4) look best.'));
     h += grp('form', IC.form, 'Sign-up form', inp('form.title', 'Title', 'Get the free guide') + inp('form.sub', 'Line under the title', 'Enter your name and email…') +
       fieldsEd('Fewer questions usually means more sign-ups. Answers go on the lead’s card.') +
@@ -470,10 +470,19 @@
       if (f.size > 25 * 1024 * 1024) { toast('That file is bigger than 25 MB. Use a smaller one, or paste a link.', true); return; }
       toast('Uploading…');
       try {
-        const ref = storage.ref(`workspaces/${wsId}/callPageImages/vsl-${cur.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_').slice(-60)}`);
-        await ref.put(f, {contentType: f.type || 'application/pdf'}); const url = await ref.getDownloadURL();
-        set(cur.page, k, url); changed(); rebuild(); toast('Uploaded.');
-      } catch (e) { console.error(e); toast('Couldn’t upload the file. Paste a link to your guide instead (Google Drive, Dropbox…).', true); }
+        // sent to PalaTrack's server, which stores it (so it never depends on the Storage rules)
+        const head = new Uint8Array(await f.slice(0, 5).arrayBuffer());
+        if (String.fromCharCode(...head) !== '%PDF-') { toast('That isn’t a PDF. Save your guide as a PDF and upload it again.', true); return; }
+        const tok = await auth.currentUser.getIdToken();
+        const q = new URLSearchParams({upload: '1', ws: wsId, page: cur.id, name: f.name});
+        const r = await fetch('https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/vslTrack?' + q, {method: 'POST', headers: {'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/pdf'}, body: f});
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok || !d.url) {
+          const why = d.why === 'size' ? 'That file is bigger than 25 MB. Use a smaller one.' : d.why === 'type' ? 'That isn’t a PDF. Save your guide as a PDF and upload it again.' : d.why === 'access' ? 'You don’t have access to this page’s workspace.' : 'Couldn’t upload the file. Check your connection and try again.';
+          toast(why, true); return;
+        }
+        set(cur.page, k, d.url); changed(); rebuild(); toast('Uploaded.');
+      } catch (e) { console.error(e); toast('Couldn’t upload the file. Check your connection and try again.', true); }
     };
     i.click();
   }
