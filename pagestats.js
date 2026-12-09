@@ -54,7 +54,20 @@
     '.pst .cmp2 .cr{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-top:1px solid var(--border,#E8E6E1);font-size:13.5px;} .pst .cmp2 .cr:first-of-type{border-top:0;}',
     '.pst .cmp2 .cr b{font:700 20px "Inter Tight",sans-serif;letter-spacing:-.02em;}',
     '.pst .cmp-say{margin:14px 0 0;padding:14px 16px;border-radius:12px;background:#3730B3;color:#fff;font-size:14.5px;line-height:1.5;}',
-    '@media (max-width:820px){.pst .cmp2{grid-template-columns:1fr;}}'
+    '@media (max-width:820px){.pst .cmp2{grid-template-columns:1fr;}}',
+    /* who's ready for their call */
+    '.pst .rd-sum{display:flex;gap:10px;flex-wrap:wrap;margin:-4px 0 14px;} .pst .rd-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font:600 12.5px Inter,sans-serif;background:var(--panel-alt,#F3F2EF);color:var(--ink,#0C0E13);}',
+    '.pst .rd-pill i{width:8px;height:8px;border-radius:50%;} .pst .rd-ok i{background:#16A34A;} .pst .rd-mid i{background:#D97706;} .pst .rd-no i{background:#DC2626;}',
+    '.pst .rd{display:grid;grid-template-columns:150px minmax(0,1fr) 210px 262px;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--border-soft,#EFEDE8);font-size:13.5px;} .pst .rd:last-child{border-bottom:0;}',
+    '.pst .rd-when b{display:block;font:650 13.5px Inter,sans-serif;} .pst .rd-when small{color:var(--slate,#646978);font-size:12px;}',
+    '.pst .rd-who{display:flex;align-items:center;gap:11px;min-width:0;} .pst .rd-who div{min-width:0;} .pst .rd-who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .pst .rd-who small{display:block;color:var(--slate,#646978);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.pst .rd-st{display:flex;flex-direction:column;gap:6px;} .pst .rd-badge{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:600 11.5px Inter,sans-serif;}',
+    '.pst .rd-badge.ok{background:#E7F7EE;color:#0F7A45;} .pst .rd-badge.mid{background:#FEF3E2;color:#B45309;} .pst .rd-badge.no{background:#FDECEC;color:#B42318;}',
+    '.pst .rd-bar{height:6px;border-radius:3px;background:var(--panel-alt,#F3F2EF);overflow:hidden;} .pst .rd-bar i{display:block;height:100%;border-radius:3px;background:#3730B3;}',
+    '.pst .rd-act{display:flex;gap:6px;justify-content:flex-end;} .pst .rd-act .btn{height:32px;font-size:12.5px;text-decoration:none;color:var(--ink,#0C0E13);} .pst .rd-act .btn:hover{border-color:#C9C6EE;color:#3730B3;}',
+    '.pst .rd-soon{display:inline-flex;margin-left:6px;padding:1px 7px;border-radius:999px;background:#3730B3;color:#fff;font:600 10.5px Inter,sans-serif;vertical-align:1px;}',
+    'html[data-theme="dark"] .pst .rd-badge.ok{background:rgba(22,163,74,.16);color:#6EE7A8;} html[data-theme="dark"] .pst .rd-badge.mid{background:rgba(217,119,6,.16);color:#FCC67A;} html[data-theme="dark"] .pst .rd-badge.no{background:rgba(220,38,38,.16);color:#FCA5A5;}',
+    '@media (max-width:980px){.pst .rd{grid-template-columns:1fr;gap:8px;} .pst .rd-act{justify-content:flex-start;}}'
   ].join('\n');
   // the people who booked, matched to their lead (by email, else by name): did watching make a difference?
   var normName = function (n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(); };
@@ -104,6 +117,43 @@
   function reachedPct(r) { var m = -1; Object.keys(r || {}).forEach(function (k) { var n = parseInt(k.slice(1), 10); if (r[k] && n > m) m = n; }); return m < 0 ? 0 : Math.min(100, (m + 1) * 5); }
   function ago(t) { var m = ms(t); if (!m) return ''; var s = (Date.now() - m) / 1000; return s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago'; }
   function when(iso) { try { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); } catch (e) { return ''; } }
+  // ---------- who's ready for their call: the upcoming bookings, matched to who opened this page ----------
+  function readyCard(st, mlab, url) {
+    var bk = st.bookings;
+    if (!bk) return '<div class="cardx"><h3>Who’s ready for their call</h3><div class="sub" style="margin:0">Loading your upcoming calls…</div></div>';
+    var head = '<div class="cardx"><h3>Who’s ready for their call</h3><div class="sub">Your upcoming calls from Calendly, and whether each person opened this page and watched the video before the call.</div>';
+    if (!bk.length) return head + '<div class="sub" style="margin:0">No upcoming calls for this page. Once someone books through Calendly, they show up here' + (st.calOn === false ? ' (connect Calendly under <b>Bookings &amp; reminders</b> first)' : '') + '.</div></div>';
+    var vs = st.allViewers || st.viewers || [], byMail = {}, byName = {};
+    vs.forEach(function (x) { if (x.email) byMail[String(x.email).toLowerCase()] = byMail[String(x.email).toLowerCase()] || x; var nn = normName(x.name); if (nn) byName[nn] = byName[nn] || x; });
+    var rows = bk.map(function (b) {
+      var v = (b.email && byMail[String(b.email).toLowerCase()]) || byName[normName(b.name)] || null;
+      var p0 = v ? reachedPct(v.reached) : 0, lvl = !v ? 'no' : p0 >= 50 ? 'ok' : 'mid';
+      return {b: b, v: v, p: p0, lvl: lvl};
+    });
+    var nOk = rows.filter(function (r) { return r.lvl === 'ok'; }).length, nMid = rows.filter(function (r) { return r.lvl === 'mid'; }).length, nNo = rows.length - nOk - nMid;
+    var h = head + '<div class="rd-sum"><span class="rd-pill rd-ok"><i></i>' + nOk + ' ready</span><span class="rd-pill rd-mid"><i></i>' + nMid + ' started</span><span class="rd-pill rd-no"><i></i>' + nNo + (nNo === 1 ? ' hasn’t' : ' haven’t') + ' opened the page</span></div>';
+    rows.forEach(function (r, i) {
+      var b = r.b, v = r.v, t = Date.parse(b.start), d = new Date(t), hrs = (t - Date.now()) / 36e5;
+      var day = hrs < 24 && d.getDate() === new Date().getDate() ? 'Today' : hrs < 48 && d.getDate() === new Date(Date.now() + 864e5).getDate() ? 'Tomorrow' : d.toLocaleDateString([], {weekday: 'short', day: 'numeric', month: 'short'});
+      var tm = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+      var nm = b.name || b.email || 'Someone', ini = esc(String(nm).split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase());
+      var minis = v ? Object.keys(v.minis || {}).map(function (k) { return mlab[k] || k; }) : [];
+      var badge = r.lvl === 'ok' ? '<span class="rd-badge ok">Ready · watched ' + r.p + '%</span>' : r.lvl === 'mid' ? '<span class="rd-badge mid">' + (v.played ? 'Watched ' + r.p + '%' : 'Opened, didn’t press play') + '</span>' : '<span class="rd-badge no">Hasn’t opened the page</span>';
+      var info = v ? [n0(v.visits) > 1 ? n0(v.visits) + ' visits' : '', v.lastAt ? 'last seen ' + ago(v.lastAt) : '', minis.length ? 'opened: ' + minis.slice(0, 3).join(', ') + (minis.length > 3 ? '…' : '') : ''].filter(Boolean).join(' · ') : (b.email || '');
+      var act = r.lvl === 'ok' ? '' : (b.email && url ? '<a class="btn" data-rdmail="' + i + '" href="' + esc(mailto(b, url)) + '">Send a nudge</a>' : '') + (url ? '<button type="button" class="btn" data-rdcopy="' + esc(url) + '">Copy page link</button>' : '');
+      h += '<div class="rd"><div class="rd-when"><b>' + esc(day) + (hrs >= 0 && hrs < 2 ? '<span class="rd-soon">Soon</span>' : '') + '</b><small>' + esc(tm) + (b.eventName ? ' · ' + esc(b.eventName) : '') + '</small></div>' +
+        '<div class="rd-who"><span class="av">' + ini + '</span><div><b>' + esc(nm) + '</b><small>' + esc(info) + '</small></div></div>' +
+        '<div class="rd-st">' + badge + '<div class="rd-bar"><i style="width:' + (v ? Math.max(r.p, v.played ? 3 : 0) : 0) + '%"></i></div></div>' +
+        '<div class="rd-act">' + act + '</div></div>';
+    });
+    return h + '</div>';
+  }
+  function mailto(b, url) {
+    var first = String(b.name || '').split(/\s+/)[0] || 'there', d = new Date(Date.parse(b.start));
+    var when = d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'}) + ' at ' + d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
+    var body = 'Hi ' + first + ',\n\nLooking forward to our call on ' + when + '.\n\nTo make the most of our time together, please watch the short video on your page before we talk:\n' + url + '\n\nSee you then!';
+    return 'mailto:' + encodeURIComponent(b.email) + '?subject=' + encodeURIComponent('Before our call on ' + when) + '&body=' + encodeURIComponent(body);
+  }
   function viewerRow(x, mlab) {
     var p0 = reachedPct(x.reached), heat = x.heat || {}, again = Object.keys(heat).some(function (k) { return heat[k] > 1; });
     var cells = ''; for (var i = 0; i < 20; i++) { var n = n0(heat['b' + i]), r = x.reached && x.reached['b' + i], o = n ? Math.min(1, 0.35 + 0.3 * (n - 1)) : r ? 0.28 : 0; cells += '<i style="' + (o ? 'background:rgba(55,48,179,' + o.toFixed(2) + ')' : '') + '" title="' + (i * 5) + '–' + (i * 5 + 5) + '%' + (n > 1 ? ': watched ' + n + ' times' : '') + '"></i>'; }
@@ -127,6 +177,7 @@
       var r = e.target.closest('[data-r]'); if (r) { range = +r.dataset.r; paint(); return; }
       var v = e.target.closest('[data-vw]'); if (v) { vf = v.dataset.vw; paint(); return; }
       var a = e.target.closest('[data-at]'); if (a) { ctx.alerts.at = +a.dataset.at; ctx.onAlerts(ctx.alerts); paint(); }
+      var cp = e.target.closest('[data-rdcopy]'); if (cp) { var u = cp.dataset.rdcopy; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Copy page link'; }, 1600); }, function () { cp.textContent = 'Couldn’t copy'; }); }
     });
     ov.addEventListener('change', function (e) { var k = e.target.dataset.al; if (!k) return; ctx.alerts[k] = e.target.checked; ctx.onAlerts(ctx.alerts); paint(); });
     var box = ov.querySelector('#pstBox');
@@ -135,7 +186,22 @@
     Promise.all([
       db.collection('vslStats').doc(ctx.pageId).collection('days').where('workspaceId', '==', ctx.wsId).get().then(function (s) { return s.docs.map(function (d) { return d.data(); }); }).catch(function (e) { console.error(e); return []; }),
       db.collection('vslViewers').doc(ctx.pageId).collection('v').orderBy('lastAt', 'desc').limit(80).get().then(function (s) { return s.docs.map(function (d) { return d.data(); }); }).catch(function (e) { console.error(e); return []; })
-    ]).then(function (r) { state.days = r[0]; state.viewers = r[1]; paint(); live(); loadLeads(); });
+    ]).then(function (r) { state.days = r[0]; state.viewers = r[1]; paint(); live(); loadLeads(); loadBookings(); });
+    // the upcoming calls for this page (Calendly bookings), for "Who's ready for their call"
+    function loadBookings() {
+      Promise.all([
+        db.collection('callBookings').where('wsId', '==', ctx.wsId).get().then(function (s) { return s.docs.map(function (d) { return d.data(); }); }).catch(function () { return []; }),
+        db.doc('workspaces/' + ctx.wsId + '/callSettings/main').get().then(function (d) { return d.exists ? d.data() : {}; }).catch(function () { return {}; }),
+        db.doc('workspaces/' + ctx.wsId + '/callSettings/calendly').get().then(function (d) { return d.exists; }).catch(function () { return null; })
+      ]).then(function (r) {
+        var set = r[1] || {}, ep = set.eventPages || {};
+        var pageOf = function (b) { return b.pageId || ep[b.eventType] || ep[b.eventTypeUri] || ep[b.eventUri] || ep[b.event] || set.defaultPageId || ''; };
+        state.calOn = r[2];
+        state.bookings = r[0].filter(function (b) { var pg = pageOf(b); return b.status === 'scheduled' && Date.parse(b.start) > Date.now() - 3600e3 && (!pg || pg === ctx.pageId); })
+          .sort(function (a, b) { return Date.parse(a.start) - Date.parse(b.start); }).slice(0, 25);
+        if (document.getElementById('pstOv')) paint();
+      });
+    }
     // for "Does watching make a difference?": everyone who opened the page with a name, and the leads on your lead boards
     function loadLeads() {
       Promise.all([
@@ -164,6 +230,7 @@
         '<div class="kpi"><small>Finished the video</small><b>' + Math.round(ret[19]) + '%</b><span>of people who pressed play</span></div>' +
         '<div class="kpi"><small>Clicked a button</small><b>' + pct(T.cta, T.visitors) + '%</b><span>' + fmt(T.cta) + ' clicks</span></div>' +
         '<div class="kpi"><small>Smaller videos opened</small><b>' + fmt(Object.keys(T.minis).reduce(function (a, k) { return a + T.minis[k]; }, 0)) + '</b><span>questions and client stories</span></div></div>';
+      h += readyCard(state, ALL.mlab, ctx.url || '');
       h += '<div class="cardx"><div class="row" style="align-items:flex-start"><div style="flex:1"><h3>Visitors per day</h3><div class="sub">Unique visitors, and how many clicked a button.</div></div><div class="legend"><span><i style="background:#3730B3"></i>Visitors</span><span><i style="background:#8C87E6"></i>Clicks</span></div></div>' +
         '<div class="chart">' + series.map(function (s) { return '<div class="c" title="' + s.k + ': ' + s.v + ' visitors, ' + s.c + ' clicks"><i style="height:' + (s.v / maxV * 100) + '%"></i><em style="height:' + (s.c / maxV * 100) + '%"></em></div>'; }).join('') + '</div>' +
         '<div class="chart-x"><span>' + series[0].k.slice(5) + '</span><span>' + series[Math.floor(series.length / 2)].k.slice(5) + '</span><span>Today</span></div></div>';
