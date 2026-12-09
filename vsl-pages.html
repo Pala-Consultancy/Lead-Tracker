@@ -284,14 +284,14 @@
   const n0 = (x) => Number(x) || 0;
   const pct = (a, b) => (b ? Math.round(a / b * 1000) / 10 : 0);
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
-  let uid = null, wsId = null, myName = '', myEmail = '', gmailFrom = null, pages = [], cur = null, saveTimer = null, saving = false, tab = 'edit', phone = false, boards = null, liveUnsub = null, liveTimer = null;
+  let uid = null, wsId = null, myName = '', myEmail = '', gmailFrom = null, gmailOn = false, pages = [], cur = null, saveTimer = null, saving = false, tab = 'edit', phone = false, boards = null, liveUnsub = null, liveTimer = null;
 
   // ---------- start ----------
   auth.onAuthStateChanged(async (user) => {
     if (!user) { location.href = 'home.html'; return; }
     uid = user.uid; myName = user.displayName || ''; myEmail = user.email || '';
     db.doc('emailConnections/' + uid).get().then(async (d) => {
-      gmailFrom = d.exists ? (d.data().connectedEmail || '') : '';
+      gmailOn = d.exists; gmailFrom = d.exists ? (d.data().connectedEmail || '') : '';
       if (d.exists && !gmailFrom) {   // connected, but saved without its address: look it up once
         try { const tok = await user.getIdToken(); const r = await fetch('https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/vslTrack?fixmail=1', {method: 'POST', headers: {'Authorization': 'Bearer ' + tok}}); const x = await r.json(); if (x && x.ok && x.email) gmailFrom = x.email; } catch (e) {}
       }
@@ -518,7 +518,7 @@
   // who the guide email comes from: the Gmail this user connected in Email settings
   function sendAsBox() {
     if (gmailFrom === null) return '<div class="sendas">Checking your email account…</div>';
-    return gmailFrom ? `<div class="sendas ok"><b>Sent from ${esc(gmailFrom)}</b><span>Your own Gmail, connected in Email settings. Replies land in your inbox.</span></div>`
+    return gmailOn ? `<div class="sendas ok"><b>${gmailFrom ? 'Sent from ' + esc(gmailFrom) : 'Sent from your connected Gmail'}</b><span>Your email is connected in Email settings, so the guide goes out from your own address. Replies land in your inbox.</span></div>`
       : `<div class="sendas warn"><b>Connect your email first</b><span>The guide is sent from your own email address. Connect your Gmail in <a href="email-settings.html" data-gosettings>Email settings</a>, then come back. You can’t publish the page until it’s connected.</span></div>`;
   }
   // the guide email, exactly as the server builds it (vslPages.js guideEmailHtml)
@@ -797,7 +797,7 @@
       if ((CASE || MAG) && !String(cur.page.hero.headline || '').trim()) { toast('Write your headline first (click it in the preview).', true); return; }
       if (MAG && !/^https:\/\//i.test(cur.page.magnet.file || '')) { toast('Add your guide first (Edit → Your guide).', true); openPanel('guide'); return; }
       if (MAG && cur.page.magnet.delivery === 'read' && !/firebasestorage|\.pdf(\?|#|$)/i.test(cur.page.magnet.file || '')) { toast('To let people read it online, upload your guide as a PDF (Edit → Your guide).', true); openPanel('guide'); return; }
-      if (MAG && !gmailFrom) { toast('Connect your Gmail in Email settings first, so the guide is sent from your own email address.', true); openPanel('mail'); return; }
+      if (MAG && !gmailOn) { toast('Connect your Gmail in Email settings first, so the guide is sent from your own email address.', true); openPanel('mail'); return; }
       if (MAG) cur.page.magnet.sendAs = uid;
       if (MAG && !cur.page.form.boardId) { toast('Pick the lead board for new sign-ups first (Edit → Sign-up form).', true); openPanel('form'); return; }
       if (!CASE && !MAG && !ex.on && !VslPage.parseVideo(cur.page.video.url)) { toast('Add your video link first (Edit → Video).', true); return; }
