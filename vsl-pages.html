@@ -205,7 +205,7 @@
   .in.rich{min-height:44px;height:auto;line-height:1.55;white-space:pre-wrap;outline:none;cursor:text}.in.rich.ml{min-height:120px;padding-top:11px;padding-bottom:11px}
   .in.rich:empty::before{content:attr(data-ph);color:#9A9EA8}.in.rich p{margin:0 0 10px}.in.rich p:last-child{margin:0}
   .in.rich mark{background:#FEF08A;color:inherit;border-radius:3px;padding:0 .1em}
-  .gfile{display:flex;align-items:center;gap:10px;border:1px solid #D5E8DC;background:#F2F7F4;border-radius:12px;padding:10px 12px;margin:-4px 0 14px;font-size:12.5px;color:#4B6B5A}
+  .gfile{display:flex;align-items:center;gap:12px;border:1px solid #D5E8DC;background:#F2F7F4;border-radius:12px;padding:12px 14px;margin:10px 0 22px;line-height:1.45;font-size:12.5px;color:#4B6B5A}
   .gfile .ok{width:22px;height:22px;border-radius:50%;background:#1E6B45;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:none}
   .gfile b{display:block;font:600 13px Inter,sans-serif;color:#1E3A2C;word-break:break-all}
   html[data-theme="dark"] .gfile{background:rgba(30,107,69,.14);border-color:rgba(30,107,69,.35);color:#A7D7BD} html[data-theme="dark"] .gfile b{color:#D1F0DF}
@@ -467,8 +467,8 @@
     h += grp('head', IC.head, 'Headline', inp('hero.eyebrow', 'Small line above the headline', 'Free guide') + area('hero.headline', 'Headline', 'The result your guide helps people get', 3) + area('hero.sub', 'Line under the headline', 'Who it’s for, and what they’ll be able to do after reading it', 2) +
       '<div class="hint">Promise one clear result, like “Sign your first 3 high-ticket clients from LinkedIn in 30 days”.</div>');
     h += grp('guide', IC.list, 'Your guide', inp('magnet.guide', 'The guide’s title', 'The LinkedIn Client Playbook') +
-      `<div class="f"><label>The guide itself</label><div class="row"><input class="in" data-k="magnet.file" value="${esc(M.file || '')}" placeholder="https://… (a PDF, Google Drive, Dropbox or Notion link)"><button type="button" class="btn sm" data-upfile="magnet.file" style="flex:none">Upload PDF</button></div><div class="hint">${/^https:\/\//i.test(M.file || '') ? (M.delivery === 'read' ? '✓ Your guide stays private. Each person gets their own reading link by email.' : '✓ People get this link by email, and can download it straight after signing up.') : 'This is what people get after they sign up. Upload a PDF, or paste a link that anyone can open.'}</div></div>` +
-      (/^https:\/\//i.test(M.file || '') ? `<div class="gfile"><span class="ok">✓</span><span><b>${esc(M.fileName || (/firebasestorage/.test(M.file) ? 'Your guide (PDF)' : 'Your guide link'))}</b>${/firebasestorage/.test(M.file) ? 'Uploaded. People get this file.' : 'People get the file at this link.'}</span></div>` : '') +
+      `<div class="f"><label>The guide itself</label><div class="row"><input class="in" data-k="magnet.file" value="${esc(M.file || '')}" placeholder="https://… (a PDF, Google Drive, Dropbox or Notion link)"><button type="button" class="btn sm" data-upfile="magnet.file" style="flex:none">Upload PDF</button></div>${/^https:\/\//i.test(M.file || '') ? '' : '<div class="hint">This is what people get after they sign up. Upload a PDF, or paste a link that anyone can open.</div>'}</div>` +
+      (/^https:\/\//i.test(M.file || '') ? `<div class="gfile"><span class="ok">✓</span><span><b>${esc(M.fileName || (/firebasestorage/.test(M.file) ? 'Your guide (PDF)' : 'Your guide link'))}</b>${M.delivery === 'read' ? 'Uploaded and private. Each person reads it through their own link.' : /firebasestorage/.test(M.file) ? 'Uploaded. People can download this file.' : 'People get the file at this link.'}</span></div>` : '') +
       segF('magnet.delivery', 'How do people get the guide?', [['download', 'They download it'], ['read', 'They read it online']]) +
       (M.delivery === 'read' ? `<div class="hint" style="margin-top:12px">Everyone gets their own personal link by email and reads the guide in their browser. There’s nothing to download, you see who opened it and how far they read, and you can switch off any link that gets shared. Upload your guide as a PDF.</div>` + segF('magnet.maxDevices', 'Each link works on at most', [['1', '1 device'], ['2', '2 devices'], ['3', '3 devices'], ['5', '5 devices']])
         : `<div class="hint" style="margin-top:12px">They get a download link by email, and a download button right after they sign up.</div>`) +
@@ -609,18 +609,27 @@
         ${o.sender ? `<p style="margin:20px 0 0">${esc(o.sender)}</p>` : ''}
         <p style="margin:26px 0 0;font-size:12px;color:#9A9EA8">${why}</p></div>`;
     }
+    // the guide, shown like a book on display: title on your colour, the cover rising from the bottom of the header
+    const ttl = `<div style="${F};font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.72)">Your free guide</div>
+      <div style="${F};font-size:26px;line-height:1.2;font-weight:700;color:#ffffff;margin:10px auto 0;max-width:420px;letter-spacing:-.01em">${esc(o.guide)}</div>
+      ${o.first ? `<div style="${F};font-size:14px;line-height:1.5;color:rgba(255,255,255,.8);margin-top:8px">Ready for you, ${o.first}</div>` : ''}`;
+    const brandHead = o.cover
+      ? `<div style="background:${o.acc};padding:42px 30px 0;text-align:center">${ttl}<div style="height:30px;line-height:30px;font-size:1px">&nbsp;</div><img src="${esc(o.cover)}" alt="${esc(o.guide)}" width="210" style="display:block;margin:0 auto;width:210px;max-width:64%;height:auto;border:0;border-radius:8px 8px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.30)"></div>`
+      : `<div style="background:${o.acc};padding:46px 30px;text-align:center">${ttl}</div>`;
+    // the guide as a small strip above the message (Card design)
+    const strip = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;margin:0 0 24px;background:#F7F6F3;border:1px solid #EEECE7;border-radius:12px"><tr>
+      ${o.cover ? `<td width="78" style="padding:14px 0 14px 14px;vertical-align:middle"><img src="${esc(o.cover)}" alt="" width="60" style="display:block;width:60px;height:auto;border:0;border-radius:4px;box-shadow:0 6px 16px rgba(0,0,0,.18)"></td>` : `<td width="6" style="background:${o.acc};border-radius:12px 0 0 12px;font-size:1px">&nbsp;</td>`}
+      <td style="padding:14px 16px;vertical-align:middle"><div style="${F};font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8A8E99">Your free guide</div><div style="${F};font-size:17px;line-height:1.3;font-weight:700;color:#14161B;margin-top:4px">${esc(o.guide)}</div></td></tr></table>`;
     if (design === 'brand') {
-      const head = o.cover ? `<img src="${esc(o.cover)}" alt="" width="120" style="display:block;margin:0 auto;width:120px;max-width:40%;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.25)">`
-        : `<div style="${F};font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72)">Your free guide</div><div style="${F};font-size:24px;line-height:1.25;font-weight:700;color:#ffffff;margin-top:8px">${esc(o.guide)}</div>`;
       return `<div style="background:${bgc || '#F3F2EF'};padding:32px 14px"><div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #E6E4DF">
-        <div style="background:${o.acc};padding:34px 30px;text-align:center">${head}</div>
+        ${brandHead}
         <div style="padding:32px 30px;${F};font-size:15px;line-height:1.65;color:#22252D">${msg('margin:0 0 14px')}
           ${o.btn ? `<div style="text-align:center;margin-top:10px">${button('15px 28px', 16, 12)}${note}</div>` : ''}
           ${o.sender ? `<p style="margin:26px 0 0;padding-top:18px;border-top:1px solid #EEECE8;color:#22252D">${esc(o.sender)}</p>` : ''}</div></div>
         <p style="max-width:560px;margin:14px auto 0;${F};font-size:12px;color:#8A8E99;text-align:center">${why}</p></div>`;
     }
     return `<div style="background:${bgc || '#F6F5F2'};padding:32px 16px"><div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #E8E6E1;border-radius:16px;padding:30px;${F};font-size:15px;line-height:1.65;color:#22252D">
-      ${msg('margin:0 0 14px')}
+      ${strip}${msg('margin:0 0 14px')}
       ${o.btn ? `<div style="margin-top:6px">${button('13px 22px', 15, 10)}</div>${note}` : ''}
       ${o.sender ? `<p style="margin:22px 0 0;color:#22252D">${esc(o.sender)}</p>` : ''}</div>
       <p style="max-width:560px;margin:14px auto 0;${F};font-size:12px;color:#8A8E99;text-align:center">${why}</p></div>`;
@@ -636,7 +645,7 @@
     const def = M.delivery === 'read' ? 'Read ' + guide : 'Download ' + guide;
     const btn = {label: VslPage.plain(ex(M.emailBtnText || def)) || def, note: M.delivery === 'read' ? 'This link is personal and made for you. It opens the guide in your browser.' : ''};
     const body = M.emailBody || 'Hi {first_name},\n\nHere’s {guide}.';
-    box.innerHTML = guideEmailHtml(M.emailDesign, {paras: body.split(/\n{2,}/).map(VslPage.rich), sender: M.sender || myName, acc, bg: /^#[0-9a-f]{6}$/i.test(M.emailBg || '') ? M.emailBg : '', btn, guide, cover: /^https:\/\//i.test(M.cover || '') ? M.cover : '', editable: true});
+    box.innerHTML = guideEmailHtml(M.emailDesign, {paras: body.split(/\n{2,}/).map(VslPage.rich), first: 'Sarah', sender: M.sender || myName, acc, bg: /^#[0-9a-f]{6}$/i.test(M.emailBg || '') ? M.emailBg : '', btn, guide, cover: /^https:\/\//i.test(M.cover || '') ? M.cover : '', editable: true});
     const sj = document.getElementById('mpSubj'); if (sj) sj.textContent = ex(M.emailSubject || 'Your free guide: {guide}');
     const fm = document.getElementById('mpFrom'); if (fm) fm.textContent = 'From ' + (M.sender || myName || 'you') + (gmailFrom ? ' <' + gmailFrom + '>' : '') + ' · to Sarah Lewis';
   }
