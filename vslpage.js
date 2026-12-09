@@ -302,7 +302,7 @@
     var d = vslDefaults();
     d.kind = 'magnet';
     d.hero = {layout: 'split', eyebrow: 'Free guide', headline: '', headlineB: '', sub: ''};
-    d.magnet = {guide: '', cover: '', file: '', thanksTitle: 'Check your inbox', thanksText: 'We just sent the guide to your email. You can also download it right now.', sender: '',
+    d.magnet = {guide: '', cover: '', file: '', thanksTitle: 'Check your inbox', thanksText: 'We just sent the guide to your email. You can also download it right now.', delivery: 'download', maxDevices: '3', replyTo: '', sender: '',
       emailSubject: 'Your free guide: {guide}', emailBody: 'Hi {first_name},\n\nThanks for asking for {guide}. You can download it with the button below.\n\nEnjoy the read, and just reply to this email if you have a question.',
       followups: [{wait: 2, subject: 'Did you get a chance to read it?', body: 'Hi {first_name},\n\nDid you get a chance to look at {guide}? I’m curious what stood out to you.\n\nJust reply to this email, I read every answer.'}]};
     d.bullets = {on: true, title: 'What’s inside', items: ['', '', '']};
@@ -693,8 +693,9 @@
           form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>Thanks, ' + esc(first) + '!</h2><p>Now pick a time for your call.</p></div>';
           if (/calendly\.com/.test(book)) calendar(u.href); else location.href = u.href;
         } else if (MAG) {
-          var fileU = safeUrl(P.magnet.file);
-          form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>' + esc(P.magnet.thanksTitle || 'Check your inbox') + '</h2><p>' + esc(P.magnet.thanksText || '') + '</p>' +
+          var RD = P.magnet.delivery === 'read', fileU = RD ? '' : safeUrl(P.magnet.file), DEF_T = 'We just sent the guide to your email. You can also download it right now.';
+          var tt = RD && (!P.magnet.thanksText || P.magnet.thanksText === DEF_T) ? 'Your personal link to read the guide is on its way to your inbox. It opens right in your browser.' : (P.magnet.thanksText || '');
+          form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>' + esc(P.magnet.thanksTitle || 'Check your inbox') + '</h2><p>' + esc(tt) + '</p>' +
             (fileU ? '<div class="m-dl"><a class="v-btn" href="' + esc(fileU) + '" target="_blank" rel="noopener" data-dl>Download the guide' + ICON.arrow + '</a></div>' : '') + '</div>';
           var dl = form.querySelector('[data-dl]'); if (dl) dl.addEventListener('click', function () { ev('cta'); });
         } else form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>Application received</h2><p>' + esc(P.form.thanks || 'Thanks! We’ll be in touch soon.') + '</p></div>';

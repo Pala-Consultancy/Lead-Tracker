@@ -150,7 +150,7 @@
   .fun .fs{padding:12px;border-radius:12px;background:var(--paper);border:1px solid var(--line);} .fun .fl{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--slate);} .fun .fl b{font:700 20px 'Inter Tight',sans-serif;color:var(--ink);}
   .fun .ft{height:6px;border-radius:3px;background:var(--panel2);margin:10px 0 6px;overflow:hidden;} .fun .ft i{display:block;height:100%;background:var(--ind);border-radius:3px;} .fun small{font-size:11px;color:var(--slate2);}
   .pl{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px;} .pl:last-child{border-bottom:0;} .pl small{color:var(--slate);}
-  .pl .av,.vw .av{width:32px;height:32px;border-radius:50%;background:var(--tint);color:var(--ind);display:flex;align-items:center;justify-content:center;font:700 11.5px Inter,sans-serif;flex:none;}
+  .pl .av,.vw .av,.fu .av{width:32px;height:32px;border-radius:50%;background:var(--tint);color:var(--ind);display:flex;align-items:center;justify-content:center;font:700 11.5px Inter,sans-serif;flex:none;}
   .pll{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:4px 12px;background:var(--paper);}
   .vw{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px;} .vw:last-child{border-bottom:0;}
   .vw .av.anon{background:var(--panel2);color:var(--slate2);} .vw-m{flex:1;min-width:0;} .vw-m small{color:var(--slate);}
@@ -188,6 +188,8 @@
   .fu-who{display:flex;align-items:center;gap:11px;min-width:0;} .fu-who div{min-width:0;} .fu-who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .fu-who small{display:block;color:var(--slate);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .fu-st{display:flex;flex-direction:column;gap:6px;} .fu-badge{align-self:flex-start;padding:3px 10px;border-radius:999px;font:600 11.5px Inter,sans-serif;}
   .fu-badge.hot{background:#EEEDFB;color:#3730B3;} .fu-badge.warm{background:#FEF3E2;color:#B45309;}
+  .fu-badge.rd-off{background:#F1F5F9;color:#64748B;} .fu-badge.rd-lim{background:#FDECEC;color:#B42318;} .rd-warn i{background:#B42318;}
+  html[data-theme="dark"] .fu-badge.rd-off{background:rgba(148,163,184,.14);color:#CBD5E1;} html[data-theme="dark"] .fu-badge.rd-lim{background:rgba(180,35,24,.18);color:#FCA5A5;}
   .fu-bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;} .fu-bar i{display:block;height:100%;border-radius:3px;background:var(--ind);}
   .fu-act{display:flex;gap:6px;justify-content:flex-end;} .fu-act .btn{text-decoration:none;}
   html[data-theme="dark"] .fu-badge.hot{background:rgba(124,116,230,.18);color:#C9C5F7;} html[data-theme="dark"] .fu-badge.warm{background:rgba(217,119,6,.16);color:#FCC67A;}
@@ -272,12 +274,12 @@
   const n0 = (x) => Number(x) || 0;
   const pct = (a, b) => (b ? Math.round(a / b * 1000) / 10 : 0);
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
-  let uid = null, wsId = null, myName = '', pages = [], cur = null, saveTimer = null, saving = false, tab = 'edit', phone = false, boards = null, liveUnsub = null, liveTimer = null;
+  let uid = null, wsId = null, myName = '', myEmail = '', pages = [], cur = null, saveTimer = null, saving = false, tab = 'edit', phone = false, boards = null, liveUnsub = null, liveTimer = null;
 
   // ---------- start ----------
   auth.onAuthStateChanged(async (user) => {
     if (!user) { location.href = 'home.html'; return; }
-    uid = user.uid; myName = user.displayName || '';
+    uid = user.uid; myName = user.displayName || ''; myEmail = user.email || '';
     try {
       const dir = await db.doc(`userDirectory/${uid}`).get();
       wsId = dir.exists ? dir.data().workspaceId : null;
@@ -429,15 +431,18 @@
     h += grp('head', IC.head, 'Headline', inp('hero.eyebrow', 'Small line above the headline', 'Free guide') + area('hero.headline', 'Headline', 'The result your guide helps people get', 3) + area('hero.sub', 'Line under the headline', 'Who it’s for, and what they’ll be able to do after reading it', 2) +
       '<div class="hint">Promise one clear result, like “Sign your first 3 high-ticket clients from LinkedIn in 30 days”.</div>');
     h += grp('guide', IC.list, 'Your guide', inp('magnet.guide', 'The guide’s title', 'The LinkedIn Client Playbook') +
-      `<div class="f"><label>The guide itself</label><div class="row"><input class="in" data-k="magnet.file" value="${esc(M.file || '')}" placeholder="https://… (a PDF, Google Drive, Dropbox or Notion link)"><button type="button" class="btn sm" data-upfile="magnet.file" style="flex:none">Upload PDF</button></div><div class="hint">${/^https:\/\//i.test(M.file || '') ? '✓ People get this link by email, and can download it straight after signing up.' : 'This is what people get after they sign up. Upload a PDF, or paste a link that anyone can open.'}</div></div>` +
+      `<div class="f"><label>The guide itself</label><div class="row"><input class="in" data-k="magnet.file" value="${esc(M.file || '')}" placeholder="https://… (a PDF, Google Drive, Dropbox or Notion link)"><button type="button" class="btn sm" data-upfile="magnet.file" style="flex:none">Upload PDF</button></div><div class="hint">${/^https:\/\//i.test(M.file || '') ? (M.delivery === 'read' ? '✓ Your guide stays private. Each person gets their own reading link by email.' : '✓ People get this link by email, and can download it straight after signing up.') : 'This is what people get after they sign up. Upload a PDF, or paste a link that anyone can open.'}</div></div>` +
+      segF('magnet.delivery', 'How do people get the guide?', [['download', 'They download it'], ['read', 'They read it online']]) +
+      (M.delivery === 'read' ? `<div class="hint" style="margin-top:-4px">Everyone gets their own personal link by email and reads the guide in their browser. There’s nothing to download, you see who opened it and how far they read, and you can switch off any link that gets shared. Upload your guide as a PDF.</div>` + segF('magnet.maxDevices', 'Each link works on at most', [['1', '1 device'], ['2', '2 devices'], ['3', '3 devices'], ['5', '5 devices']])
+        : `<div class="hint" style="margin-top:-4px">They get a download link by email, and a download button right after they sign up.</div>`) +
       imgF('magnet.cover', 'Cover image (optional)', 'Leave it empty for a clean cover made from your title and colour. Upright images (3 by 4) look best.'));
     h += grp('form', IC.form, 'Sign-up form', inp('form.title', 'Title', 'Get the free guide') + inp('form.sub', 'Line under the title', 'Enter your name and email…') +
       fieldsEd('Fewer questions usually means more sign-ups. Answers go on the lead’s card.') +
       inp('form.button', 'Button text', 'Send me the guide') +
       `<div class="f"><label>Add everyone who signs up to</label><select class="in" data-k="form.boardId" id="boardSel"><option value="">Pick a lead board</option>${(boards || []).map((b) => `<option value="${esc(b.id)}"${P.form.boardId === b.id ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select><div class="hint">They come in as a new lead with status New and source Website.</div></div>`);
     if (!boards) loadBoards();
-    h += grp('mail', IC.btn, 'Email with the guide', inp('magnet.sender', 'From (your name)', myName || 'Your name') + inp('magnet.emailSubject', 'Subject', 'Your free guide: {guide}') + area('magnet.emailBody', 'Message', '', 6) +
-      '<div class="hint">Sent straight after they sign up, with a button to download the guide. {first_name} becomes their first name and {guide} the guide’s title. Replies go to your own email.</div>' +
+    h += grp('mail', IC.btn, 'Email with the guide', inp('magnet.sender', 'From (your name)', myName || 'Your name') + inp('magnet.replyTo', 'Your email (replies go here)', myEmail || 'you@company.com', 'The email is sent automatically from PalaTrack with your name. When someone replies, it lands in this inbox.') + inp('magnet.emailSubject', 'Subject', 'Your free guide: {guide}') + area('magnet.emailBody', 'Message', '', 6) +
+      `<div class="hint">Sent automatically straight after they sign up, with a button to ${M.delivery === 'read' ? 'read the guide online through their personal link' : 'download the guide'}. {first_name} becomes their first name and {guide} the guide’s title.</div>` +
       inp('magnet.thanksTitle', 'On the page after they sign up: title', 'Check your inbox') + area('magnet.thanksText', 'And the text under it', '', 2));
     h += grp('follow', IC.star, 'Follow-up emails', magFollowEd());
     h += grp('bul', IC.list, 'What’s inside', inp('bullets.title', 'Title', 'What’s inside') + listEd('bullets.items', 'str', 'Point'), 'bullets.on');
@@ -571,7 +576,8 @@
   function rebuild() { const sc = $('form').scrollTop, a = document.activeElement, k = a && a.dataset ? a.dataset.k : null; buildForm(); $('form').scrollTop = sc; if (k) { const el = $('form').querySelector(`[data-k="${k}"]`); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'number') { const n = el.value.length; el.setSelectionRange(n, n); } } } }
   $('form').addEventListener('click', (e) => {
     const sw = e.target.closest('[data-sw]'); if (sw) { e.preventDefault(); const k = sw.dataset.sw; set(cur.page, k, !get(cur.page, k)); sw.classList.toggle('on', !!get(cur.page, k)); changed(); return; }
-    const sg = e.target.closest('[data-seg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.seg, sg.dataset.v); if (CASE && sg.parentElement.dataset.seg === 'cta.action' && sg.dataset.v === 'form') { cur.page.hidden = cur.page.hidden || {}; cur.page.hidden.form = false; } changed(); rebuild(); return; }
+    const sg = e.target.closest('[data-seg] [data-v]'); if (sg) { set(cur.page, sg.parentElement.dataset.seg, sg.dataset.v);
+      if (sg.parentElement.dataset.seg === 'magnet.delivery') { const RT = 'Your personal link to read the guide is on its way to your inbox. It opens right in your browser.', DT = 'We just sent the guide to your email. You can also download it right now.'; const M2 = cur.page.magnet; if (sg.dataset.v === 'read' && (!M2.thanksText || M2.thanksText === DT)) M2.thanksText = RT; if (sg.dataset.v === 'download' && M2.thanksText === RT) M2.thanksText = DT; if (!M2.maxDevices) M2.maxDevices = '3'; } if (CASE && sg.parentElement.dataset.seg === 'cta.action' && sg.dataset.v === 'form') { cur.page.hidden = cur.page.hidden || {}; cur.page.hidden.form = false; } changed(); rebuild(); return; }
     if (e.target.closest('[data-ppadd]')) { e.preventDefault(); uploadMany('__proof'); return; }
     const pd = e.target.closest('[data-ppdel]'); if (pd) { e.preventDefault(); (cur.page.proof.images || []).splice(+pd.dataset.ppdel, 1); changed(); rebuild(); return; }
     const ft = e.target.closest('[data-fftog]'); if (ft) { e.preventDefault(); const F = cur.page.form; F[ft.dataset.fftog] = !F[ft.dataset.fftog]; changed(); rebuild(); return; }
@@ -715,6 +721,7 @@
       if (ex.on && !/^https:\/\//i.test(ex.url || '')) { toast('Add the address of your own page first (Settings → Your own page).', true); showTab('settings'); return; }
       if ((CASE || MAG) && !String(cur.page.hero.headline || '').trim()) { toast('Write your headline first (click it in the preview).', true); return; }
       if (MAG && !/^https:\/\//i.test(cur.page.magnet.file || '')) { toast('Add your guide first (Edit → Your guide).', true); openPanel('guide'); return; }
+      if (MAG && cur.page.magnet.delivery === 'read' && !/firebasestorage|\.pdf(\?|#|$)/i.test(cur.page.magnet.file || '')) { toast('To let people read it online, upload your guide as a PDF (Edit → Your guide).', true); openPanel('guide'); return; }
       if (MAG && !cur.page.form.boardId) { toast('Pick the lead board for new sign-ups first (Edit → Sign-up form).', true); openPanel('form'); return; }
       if (!CASE && !MAG && !ex.on && !VslPage.parseVideo(cur.page.video.url)) { toast('Add your video link first (Edit → Video).', true); return; }
       if (!cur.slug) { cur.slug = slugify(cur.name) || (CASE ? 'case-study' : MAG ? 'free-guide' : 'my-video'); if (cur.slug.length < 3) cur.slug += '-page'; }
@@ -739,7 +746,9 @@
       await db.doc('vslPages/' + p.id).update(data);
       if (p.live) {
         if (p._publishedSlug && p._publishedSlug !== p.slug) { try { await db.doc('publicVslPages/' + p._publishedSlug).delete(); } catch (e) {} }
-        await db.doc('publicVslPages/' + p.slug).set({workspaceId: wsId, pageId: p.id, createdBy: uid, page: Object.assign({name: p.name || ''}, data.page), updatedAt: now});
+        const pubPage = Object.assign({name: p.name || ''}, JSON.parse(JSON.stringify(data.page)));
+        if (pubPage.magnet && pubPage.magnet.delivery === 'read') pubPage.magnet.file = '';   // read online: the PDF stays private, only personal links open it
+        await db.doc('publicVslPages/' + p.slug).set({workspaceId: wsId, pageId: p.id, createdBy: uid, page: pubPage, updatedAt: now});
         p._publishedSlug = p.slug;
       } else if (p._publishedSlug) { await db.doc('publicVslPages/' + p._publishedSlug).delete(); p._publishedSlug = ''; }
       const i = pages.findIndex((x) => x.id === p.id); if (i >= 0) pages[i] = {...pages[i], ...JSON.parse(JSON.stringify(data)), id: p.id};
@@ -853,7 +862,8 @@
     box.innerHTML = '<div style="padding:60px;text-align:center"><div class="spin" style="margin:0 auto"></div></div>';
     let days = [], subs = [];
     try { days = await loadDays(p.id); } catch (e) { console.error(e); }
-    let viewers = [], invites = [], pLeads = [];
+    let viewers = [], invites = [], pLeads = [], gLinks = [];
+    if (MAG) { try { const s = await db.collection('guideLinks').where('workspaceId', '==', wsId).where('pageId', '==', p.id).get(); gLinks = s.docs.map((d) => ({id: d.id, ...d.data()})).sort((a, b) => ms(b.createdAt) - ms(a.createdAt)); } catch (e) { console.error(e); } }
     try { const s = await db.collection('vslViewers').doc(p.id).collection('v').orderBy('lastAt', 'desc').limit(80).get(); viewers = s.docs.map((d) => d.data()); } catch (e) { console.error(e); }
     try { const s = await db.collection('vslInvites').where('workspaceId', '==', wsId).where('pageId', '==', p.id).get(); invites = s.docs.map((d) => ({id: d.id, ...d.data()})).filter((x) => x.from !== 'applied').sort((a, b) => ms(b.createdAt) - ms(a.createdAt)); } catch (e) { console.error(e); }
     try { if (!boards) await loadBoards(); const rs = await Promise.all((boards || []).map((b) => db.collection('workspaces').doc(wsId).collection('boards').doc(b.id).collection('leads').where('vslPageId', '==', p.id).get().catch(() => null))); rs.forEach((r) => r && r.docs.forEach((d) => { const x = d.data(); if (!x.deleted) pLeads.push(x); })); } catch (e) { console.error(e); }
@@ -930,6 +940,8 @@
     if (!own) h += sourcesCard(ALL, pLeads);
     // ----- interested, but no call yet: who to follow up -----
     h += followCard(pLeads, p);
+    // ----- read online: every reader's personal link -----
+    if (MAG && (p.page.magnet.delivery === 'read' || gLinks.length)) h += readersCard(gLinks, p);
     // ----- personal links -----
     if (!MAG) h += `<div class="cardx" id="plCard"><div class="row" style="align-items:flex-start"><div><h3>Personal links</h3><div class="sub">Send a lead their own link. When they ${CASE ? 'read it' : 'watch'}, you see their name below, their lead on your board shows how far they got, and you get an email.</div></div><button type="button" class="btn sm primary" id="plNew" style="flex:none">+ Make a personal link</button></div>
       <div id="plForm" class="hidden" style="margin-bottom:12px"></div>
@@ -952,6 +964,18 @@
   $('stats').addEventListener('click', async (e) => {
     const r = e.target.closest('[data-r]'); if (r) { range = +r.dataset.r; renderStats(); return; }
     const fc = e.target.closest('[data-fucopy]'); if (fc) { copyText(fc.dataset.fucopy, 'Page link copied.'); return; }
+    const gl = e.target.closest('[data-gl]'); if (gl) {
+      const on = gl.dataset.on === '1';
+      if (on && !(await window.ptDialog.confirm('Switch off this reader’s link? Nobody can open the guide with it anymore, until you switch it back on.', {ok: 'Switch off'}))) return;
+      gl.disabled = true;
+      try { await db.doc('guideLinks/' + gl.dataset.gl).update({active: !on}); toast(on ? 'Link switched off.' : 'Link switched back on.'); renderStats(); } catch (er) { console.error(er); toast('Couldn’t change the link. Try again.', true); gl.disabled = false; }
+      return;
+    }
+    const gr = e.target.closest('[data-glreset]'); if (gr) {
+      if (!(await window.ptDialog.confirm('Forget the devices this link was opened on? The reader can then open it again on up to the limit of new devices.', {ok: 'Reset devices'}))) return;
+      try { await db.doc('guideLinks/' + gr.dataset.glreset).update({devices: {}, deviceCount: 0}); toast('Devices reset.'); renderStats(); } catch (er) { console.error(er); toast('Couldn’t reset the devices. Try again.', true); }
+      return;
+    }
     const w = e.target.closest('[data-win]'); if (w) { if (!(await window.ptDialog.confirm('Show headline ' + w.dataset.win.toUpperCase() + ' to everyone from now on?', {ok: 'Show it to everyone'}))) return; cur.page.ab.winner = w.dataset.win; changed(); flushSave().then(renderStats); }
   });
   let vwFilter = 'all';
@@ -979,6 +1003,26 @@
       ${A.n + B.n ? `<div class="cmp2">${col(A, `${CASE ? 'Read' : 'Watched'} half or more`, true)}${col(B, `${CASE ? 'Read' : 'Watched'} less than half`)}</div>${say ? `<div class="cmp-say">${say}</div>` : ''}` : `<div class="hint">Shows up once people from this page are on your lead boards: when they apply here, or when you send them a personal link.</div>`}</div>`;
   }
 
+  // lead magnets read online: one personal link per reader; see who opened it and how far they read, and switch off a shared link
+  function readersCard(list, p) {
+    const max = parseInt(p.page.magnet.maxDevices, 10) || 3;
+    const opened = list.filter((g) => n0(g.opens) > 0).length, avg = opened ? Math.round(list.filter((g) => n0(g.opens) > 0).reduce((a, g) => a + n0(g.readPct), 0) / opened) : 0;
+    const shared = list.filter((g) => g.active && n0(g.deviceCount) >= Math.max(2, n0(g.maxDevices) || max));
+    let h = `<div class="cardx" id="rdCard"><h3>Readers</h3><div class="sub">Everyone who signed up gets their own link to read the guide in their browser. A link works on at most ${max} ${max === 1 ? 'device' : 'devices'}. If one gets shared around, switch it off.</div>`;
+    if (!list.length) return h + '<div class="hint">Shows up once someone signs up.</div></div>';
+    h += `<div class="fu-sum"><span class="fu-pill fu-hot"><i></i>${opened} of ${list.length} opened it</span><span class="fu-pill fu-warm"><i></i>${avg}% read on average</span>${shared.length ? `<span class="fu-pill rd-warn"><i></i>${shared.length} on the device limit</span>` : ''}</div>`;
+    list.slice(0, 60).forEach((g) => {
+      const nm = g.name || g.email || 'Reader', ini = esc(String(nm).split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase());
+      const pc = n0(g.readPct), dv = n0(g.deviceCount), lim = n0(g.maxDevices) || max, op = n0(g.opens);
+      const info = [g.email || '', op ? `opened ${op}×` : 'not opened yet', dv ? `${dv} of ${lim} ${lim === 1 ? 'device' : 'devices'}` : '', g.lastOpenAt ? 'last read ' + ago(g.lastOpenAt) : ''].filter(Boolean).join(' · ');
+      const badge = !g.active ? '<span class="fu-badge rd-off">Switched off</span>' : dv >= lim && lim > 1 ? '<span class="fu-badge rd-lim">Device limit reached</span>' : !op ? '<span class="fu-badge rd-off">Not opened yet</span>' : `<span class="fu-badge ${pc >= 50 ? 'hot' : 'warm'}">Read ${pc}%</span>`;
+      h += `<div class="fu"><div class="fu-who"><span class="av">${ini}</span><div><b>${esc(nm)}</b><small>${esc(info)}</small></div></div>
+        <div class="fu-st">${badge}${op ? `<div class="fu-bar"><i style="width:${Math.max(3, pc)}%"></i></div>` : ''}</div>
+        <div class="fu-act"><button type="button" class="btn sm" data-gl="${esc(g.id)}" data-on="${g.active ? 1 : 0}">${g.active ? 'Switch off' : 'Switch back on'}</button>${g.active && dv ? `<button type="button" class="btn sm" data-glreset="${esc(g.id)}" title="Forget the devices, so they can open it on new ones">Reset devices</button>` : ''}</div></div>`;
+    });
+    return h + '</div>';
+  }
+
   // the people on your lead boards who came through this page and showed interest, but haven't booked a call yet
   function followCard(leads, p) {
     const verb = MAG ? 'downloaded the guide' : CASE ? 'read' : 'watched';
@@ -986,7 +1030,7 @@
       .map((l) => ({l, w: n0(l.vslWatchedPct), t: ms(l.vslLastAt) || ms(l.updatedAt) || ms(l.createdAt) || Date.parse(l.dateAdded || '') || 0}))
       .sort((a, b) => (MAG ? b.t - a.t : (b.w >= 50) - (a.w >= 50) || b.w - a.w || b.t - a.t)).slice(0, 25);
     const hot = list.filter((x) => MAG || x.w >= 50).length, warm = list.length - hot;
-    let h = `<div class="cardx"><h3>Interested, no call yet</h3><div class="sub">Leads from this page who ${MAG ? 'downloaded your guide' : verb + ' a good part of it'}, but haven’t booked a call. Your warmest people to follow up.</div>`;
+    let h = `<div class="cardx"><h3>Interested, no call yet</h3><div class="sub">Leads from this page who ${MAG ? (p.page.magnet.delivery === 'read' ? 'got your guide' : 'downloaded your guide') : verb + ' a good part of it'}, but haven’t booked a call. Your warmest people to follow up.</div>`;
     if (!list.length) return h + `<div class="hint">${leads.length ? 'Nobody to follow up right now: everyone who showed interest has booked a call.' : 'Shows up once people from this page are on your lead boards: when they ' + (MAG ? 'sign up' : 'apply here, or when you send them a personal link') + '.'}</div></div>`;
     if (!MAG) h += `<div class="fu-sum"><span class="fu-pill fu-hot"><i></i>${hot} ${verb} half or more</span><span class="fu-pill fu-warm"><i></i>${warm} ${verb} a quarter or more</span></div>`;
     const url = p.live && p.slug ? linkFor(p.slug) : '';
@@ -994,7 +1038,7 @@
       const nm = l.name || l.email || 'Lead', ini = esc(String(nm).split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase());
       const info = [l.company || '', t ? 'last active ' + ago({toMillis: () => t}) : ''].filter(Boolean).join(' · ');
       const lvl = MAG || w >= 50 ? 'hot' : 'warm';
-      const badge = MAG ? `<span class="fu-badge hot">Downloaded the guide</span>` : `<span class="fu-badge ${lvl}">${CASE ? 'Read' : 'Watched'} ${w}%</span>`;
+      const badge = MAG ? (l.guideReadPct != null ? `<span class="fu-badge ${n0(l.guideReadPct) >= 50 ? 'hot' : 'warm'}">Read ${n0(l.guideReadPct)}% of the guide</span>` : l.guideOpens ? '<span class="fu-badge hot">Opened the guide</span>' : `<span class="fu-badge hot">${p.page.magnet.delivery === 'read' ? 'Signed up' : 'Downloaded the guide'}</span>`) : `<span class="fu-badge ${lvl}">${CASE ? 'Read' : 'Watched'} ${w}%</span>`;
       const mail = l.email ? `<a class="btn sm" href="${esc(fuMail(l, url))}">Send a follow-up</a>` : '';
       h += `<div class="fu"><div class="fu-who"><span class="av">${ini}</span><div><b>${esc(nm)}</b><small>${esc(info || l.email || '')}</small></div></div>
         <div class="fu-st">${badge}${MAG ? '' : `<div class="fu-bar"><i style="width:${Math.max(3, w)}%"></i></div>`}</div>
