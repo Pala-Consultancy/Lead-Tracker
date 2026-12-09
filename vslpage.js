@@ -302,7 +302,7 @@
     var d = vslDefaults();
     d.kind = 'magnet';
     d.hero = {layout: 'split', eyebrow: 'Free guide', headline: '', headlineB: '', sub: ''};
-    d.magnet = {guide: '', cover: '', file: '', thanksTitle: 'Check your inbox', thanksText: 'We just sent the guide to your email. You can also download it right now.', delivery: 'download', maxDevices: '3', replyTo: '', sender: '',
+    d.magnet = {guide: '', cover: '', file: '', thanksTitle: 'Check your inbox', thanksText: 'We just sent the guide to your email. You can also download it right now.', delivery: 'download', maxDevices: '3', replyTo: '', emailDesign: 'card', sender: '',
       emailSubject: 'Your free guide: {guide}', emailBody: 'Hi {first_name},\n\nThanks for asking for {guide}. You can download it with the button below.\n\nEnjoy the read, and just reply to this email if you have a question.',
       followups: [{wait: 2, subject: 'Did you get a chance to read it?', body: 'Hi {first_name},\n\nDid you get a chance to look at {guide}? I’m curious what stood out to you.\n\nJust reply to this email, I read every answer.'}]};
     d.bullets = {on: true, title: 'What’s inside', items: ['', '', '']};
