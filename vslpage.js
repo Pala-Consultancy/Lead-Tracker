@@ -375,10 +375,17 @@
     '.vsl .v-gi:hover{transform:translateY(-2px);box-shadow:0 1px 2px rgba(12,14,19,.06),0 18px 40px -16px rgba(12,14,19,.34);}',
     '.vsl .v-gi img{width:100%;height:auto;display:block;cursor:zoom-in;}',
     '.vsl .v-gal-g .v-gadd{break-inside:avoid;width:100%;}',
+    /* "Logos": no box, no shadow, just the logos on the page, side by side and centred, all about the same size */
+    '.vsl .v-gal-clogos .v-gal-g{columns:auto !important;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:28px 52px;margin-top:22px;}',
+    '.vsl .v-gal-clogos .v-gi{margin:0;background:none;box-shadow:none;border-radius:0;overflow:visible;break-inside:auto;}',
+    '.vsl .v-gal-clogos .v-gi:hover{transform:none;box-shadow:none;}',
+    '.vsl .v-gal-clogos .v-gi img{width:auto;height:auto;max-height:72px;max-width:190px;cursor:default;mix-blend-mode:multiply;}',
+    '.vsl.dark .v-gal-clogos .v-gi img{mix-blend-mode:normal;}',
+    '.vsl .v-gal-clogos .v-gadd{width:auto;aspect-ratio:auto;flex-direction:row;padding:12px 16px;}',
+    '@media (max-width:640px){.vsl .v-gal-clogos .v-gal-g{gap:20px 30px;} .vsl .v-gal-clogos .v-gi img{max-height:44px;max-width:120px;}}',
+    '.vsl.v-phone .v-gal-clogos .v-gal-g{gap:20px 30px;} .vsl.v-phone .v-gal-clogos .v-gi img{max-height:44px;max-width:120px;}',
     '.vsl .v-mq{position:relative;display:grid;gap:16px;margin:16px -24px 0;}',
     '.vsl:not(.v-prev){overflow-x:clip;} .vsl:not(.v-prev) .v-mq{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);}',   /* on the live page the wall runs edge to edge */
-    '.vsl .v-mq::before,.vsl .v-mq::after{content:"";position:absolute;top:0;bottom:0;width:10%;z-index:2;pointer-events:none;}',
-    '.vsl .v-mq::before{left:0;background:linear-gradient(90deg,var(--bg),transparent);} .vsl .v-mq::after{right:0;background:linear-gradient(270deg,var(--bg),transparent);}',
     '.vsl .v-mq-r{overflow:hidden;contain:paint;padding:4px 0 10px;}',
     '.vsl .v-mq-t{display:flex;align-items:center;gap:16px;width:max-content;animation:vmq 40s linear infinite;will-change:transform;backface-visibility:hidden;}',
     '.vsl .v-mq-r.rev .v-mq-t{animation-direction:reverse;} .vsl .v-mq-r:hover .v-mq-t,.vsl .v-mq.v-off .v-mq-t{animation-play-state:paused;}',
@@ -717,7 +724,7 @@
           '<div class="v-priv">' + (MAG ? 'The guide goes straight to your inbox. No spam.' : 'Your details are only used to prepare your call.') + (safeUrl(P.footer.privacy) ? ' <a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a>' : '') + '</div></form></section>';
       }
     };
-    function galCols(n) { return ['2', '3', '4', 'slide'].indexOf(String(n)) >= 0 ? String(n) : '3'; }
+    function galCols(n) { return ['2', '3', '4', 'slide', 'logos'].indexOf(String(n)) >= 0 ? String(n) : '3'; }
     function galGrid(ims, key, mode) {
       // "Sliding": a moving wall like the call pages: up to 3 rows (at least 4 pictures each, repeated if needed), rows going
       // opposite ways, every picture whole at the same height; hover a row to pause it, and a wall off screen stands still
@@ -846,7 +853,7 @@
 
     // ----- photos: click one to see it large (arrows and Esc work too) -----
     if (!ED) on(root, 'click', function (e) {
-      var im = e.target.closest && e.target.closest('[data-gal]'); if (!im) return;
+      var im = e.target.closest && e.target.closest('[data-gal]'); if (!im || im.closest('.v-gal-clogos')) return;
       var seen = {}, list = []; [].slice.call(im.closest('.v-gal-g, .v-mq').querySelectorAll('[data-gal]')).forEach(function (x) { var i = +x.dataset.gal; if (!seen[i]) { seen[i] = 1; list[i] = x.getAttribute('src'); } });
       list = list.filter(Boolean); var at = Math.min(+im.dataset.gal, list.length - 1);
       var lb = document.createElement('div'); lb.className = 'v-lb'; lb.innerHTML = '<img alt=""><button type="button" class="v-lb-x" aria-label="Close">×</button>' + (list.length > 1 ? '<button type="button" class="v-lb-p" aria-label="Previous">‹</button><button type="button" class="v-lb-n" aria-label="Next">›</button><span class="v-lb-c"></span>' : '');
