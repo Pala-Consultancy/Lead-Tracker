@@ -291,6 +291,9 @@
     '.vsl .v-space-small{height:24px;} .vsl .v-space-medium{height:56px;} .vsl .v-space-large{height:110px;}',
     // block backgrounds and alignment
     '.vsl .v-blk{position:relative;}',
+    '.vsl .v-bg-dark{background:#0B1120;color:#F4F5F8;--ink:#F4F5F8;--mut:rgba(244,245,248,.66);--sheet:rgba(255,255,255,.05);--line:rgba(255,255,255,.1);--soft:#111a2e;--bg:#0B1120;padding:8px 0 72px;margin-top:64px;}',
+    '.vsl .v-bg-dark > section,.vsl .v-bg-dark > header,.vsl .v-bg-dark > div > section{padding-top:64px;} .vsl .v-bg-dark .v-mi{border-color:rgba(255,255,255,.1);box-shadow:0 18px 40px -20px rgba(0,0,0,.8);} .vsl .v-bg-dark .v-gb-0 .v-mi img,.vsl .v-bg-dark .v-gb-0 .v-gi img{mix-blend-mode:normal;}',
+    '.vsl .v-bg-dark .v-q{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1);} .vsl .v-bg-dark .v-eb{background:rgba(255,255,255,.1);color:#fff;} .vsl .v-bg-dark .v-additem,.vsl .v-bg-dark .v-gadd{color:#fff;border-color:rgba(255,255,255,.25);}',
     '.vsl .v-bg-soft{background:var(--soft);padding:8px 0 64px;margin-top:48px;} .vsl .v-bg-soft > .v-sec:first-of-type,.vsl .v-bg-soft > section{padding-top:56px;}',
     '.vsl .v-bg-accent{background:var(--acc);color:var(--acc-ink);--ink:var(--acc-ink);--mut:color-mix(in srgb,var(--acc-ink) 78%,transparent);--sheet:color-mix(in srgb,var(--acc-ink) 8%,transparent);--line:color-mix(in srgb,var(--acc-ink) 18%,transparent);--soft:color-mix(in srgb,var(--acc-ink) 10%,transparent);padding:8px 0 64px;margin-top:48px;}',
     '.vsl .v-bg-accent > section,.vsl .v-bg-accent > header{padding-top:56px;} .vsl .v-bg-accent .v-btn{background:var(--acc-ink);color:var(--acc);} .vsl .v-bg-accent .v-eb,.vsl .v-bg-accent .v-q .r,.vsl .v-bg-accent .ro{color:var(--acc-ink);background:color-mix(in srgb,var(--acc-ink) 14%,transparent);}',
@@ -383,8 +386,8 @@
     '.vsl .v-gl-grid.v-gb-0 .v-gal-g{columns:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:28px 48px;margin-top:22px;max-width:none;}',
     '.vsl .v-gb-0 .v-gi{margin:0;background:none;box-shadow:none;border-radius:0;overflow:visible;break-inside:auto;} .vsl .v-gb-0 .v-gi:hover{transform:none;box-shadow:none;}',
     '.vsl .v-gl-grid.v-gb-0 .v-gi img{width:auto;height:auto;cursor:default;mix-blend-mode:multiply;}',
-    '.vsl .v-gl-grid.v-gb-0.v-gs-s .v-gi img{max-height:46px;max-width:140px;} .vsl .v-gl-grid.v-gb-0.v-gs-m .v-gi img{max-height:76px;max-width:210px;}',
-    '.vsl .v-gl-grid.v-gb-0.v-gs-l .v-gi img{max-height:120px;max-width:320px;} .vsl .v-gl-grid.v-gb-0.v-gs-xl .v-gi img{max-height:190px;max-width:480px;}',
+    '.vsl .v-gl-grid.v-gb-0.v-gs-s .v-gi img{max-height:40px;max-width:120px;} .vsl .v-gl-grid.v-gb-0.v-gs-m .v-gi img{max-height:58px;max-width:170px;}',
+    '.vsl .v-gl-grid.v-gb-0.v-gs-l .v-gi img{max-height:82px;max-width:230px;} .vsl .v-gl-grid.v-gb-0.v-gs-xl .v-gi img{max-height:120px;max-width:330px;}',
     '.vsl.dark .v-gb-0 .v-gi img,.vsl.dark .v-gb-0 .v-mi img{mix-blend-mode:normal;}',
     '.vsl .v-gl-grid.v-gb-0 .v-gadd{width:auto;aspect-ratio:auto;flex-direction:row;padding:12px 16px;}',
     /* corners */
@@ -438,6 +441,22 @@
     '.vsl .m-gen b{display:block;font:700 clamp(22px,2.4vw,28px)/1.12 var(--hf,"Inter Tight"),Inter,sans-serif;letter-spacing:-.03em;margin-top:14px;}',
     '.vsl .m-gen span{font:500 13px Inter,sans-serif;opacity:.8;}',
     '.vsl .m-form{max-width:520px;} .vsl .m-form h2{font-size:clamp(22px,2.4vw,28px);} .vsl .m-form .v-btn{width:100%;justify-content:center;}',
+    /* lead magnet pages: one column width for everything (the moving wall is the only thing that runs wider), even spacing */
+    '.vsl.m-page .m-hero{max-width:1040px;padding-top:64px;padding-bottom:40px;gap:64px;} .vsl.m-page .v-sec{padding-top:88px;}',
+    '.vsl.m-page .v-form,.vsl.m-page .m-form,.vsl.m-page .v-bul,.vsl.m-page .v-text,.vsl.m-page .v-faq,.vsl.m-page .v-proof{max-width:720px;margin-left:auto;margin-right:auto;}',
+    '.vsl.m-page .v-sec h2,.vsl.m-page .v-form h2,.vsl.m-page .m-form h2{font-size:clamp(26px,3vw,36px);text-wrap:balance;}',
+    '.vsl.m-page .v-text p{text-align:inherit;} .vsl.m-page .v-gl-grid.v-gb-0 .v-gal-g{max-width:820px;margin-left:auto;margin-right:auto;gap:34px 60px;justify-content:center !important;}',
+    /* a title (text block) right above a set of pictures reads as one section: no big gap between them */
+    '.vsl.m-page .v-blk:has(> .v-text) + .v-blk > .v-gal{padding-top:30px;} .vsl.m-page .v-blk:has(> .v-text) + .v-blk > .v-gal > .v-gal-g{margin-top:0;}',
+    '.vsl.m-page .m-cover-w .m-cover,.vsl.m-page .m-peekw{max-width:370px;}',
+    '.vsl .m-hcta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:30px;} .vsl .m-center .m-hcta{justify-content:center;}',
+    '.vsl .m-hcta span{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;color:var(--mut);} .vsl .m-hcta span svg{width:15px;height:15px;color:var(--acc);}',
+    '.vsl .m-end{display:flex;align-items:center;justify-content:center;gap:44px;text-align:left;max-width:860px;padding-top:72px;padding-bottom:24px;}',
+    '.vsl .m-end-cv{flex:none;width:150px;aspect-ratio:210/297;border-radius:2px 6px 6px 2px;overflow:hidden;box-shadow:0 24px 50px -20px rgba(12,14,19,.5),0 2px 6px rgba(12,14,19,.12);transform:rotate(-3deg);} .vsl .m-end-cv img{width:100%;height:100%;object-fit:cover;display:block;}',
+    '.vsl .m-end-t h2{font:700 clamp(26px,3vw,36px)/1.12 var(--hf,"Inter Tight"),Inter,sans-serif;letter-spacing:-.035em;margin:0 0 10px;text-wrap:balance;} .vsl .m-end-t .v-note{margin:0 0 22px;font-size:15.5px;}',
+    '@media (max-width:720px){.vsl .m-end{flex-direction:column;text-align:center;gap:26px;} .vsl .m-end-cv{width:120px;} .vsl.m-page .v-sec{padding-top:64px;}}',
+    '@media (max-width:720px){.vsl .m-hcta{justify-content:center;} .vsl.m-page .v-gl-grid.v-gb-0 .v-gal-g{gap:22px 30px;}} .vsl.v-phone.m-page .v-gl-grid.v-gb-0 .v-gal-g{gap:22px 30px;}',
+    '.vsl.v-phone .m-end{flex-direction:column;text-align:center;gap:26px;} .vsl.v-phone .m-end-cv{width:120px;} .vsl.v-phone.m-page .v-sec{padding-top:64px;} .vsl.v-phone .m-hcta{justify-content:center;}',
     '.vsl .m-dl{margin-top:22px;} .vsl .m-dl .v-btn{display:inline-flex;}',
     '.vsl .m-trust{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--mut);}',
     '@media (max-width:820px){.vsl .m-hero{grid-template-columns:1fr;text-align:center;gap:30px;padding-top:32px;} .vsl .m-hero h1,.vsl .m-hero .v-sub{margin-left:auto;} .vsl .m-cover-w .v-pick,.vsl .m-cover{max-width:200px;margin:0 auto;}}',
@@ -601,7 +620,7 @@
     var rgb = [1, 3, 5].map(function (i) { return parseInt(acc.substr(i, 2), 16); }), lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
     var font = FONTS[P.style.font] || FONTS.tight;
     if (font[1] && !document.querySelector('link[data-vslfont="' + font[1] + '"]')) { var fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=' + font[1] + '&display=swap'; fl.setAttribute('data-vslfont', font[1]); document.head.appendChild(fl); }
-    root.className = 'vsl' + (dark ? ' dark' : '') + (opts.preview ? ' v-prev' : '') + (opts.phone ? ' v-phone' : '') + (ED ? ' v-ed' : '');
+    root.className = 'vsl' + (dark ? ' dark' : '') + (MAG ? ' m-page' : '') + (opts.preview ? ' v-prev' : '') + (opts.phone ? ' v-phone' : '') + (ED ? ' v-ed' : '');
     root.style.setProperty('--acc', acc); root.style.setProperty('--acc-ink', lum > 0.7 ? '#0C0E13' : '#fff'); root.style.setProperty('--hf', font[0]);
 
     // a piece of text: plain on the page, editable in the editor's preview
@@ -639,7 +658,8 @@
           var peek = M.peek && Array.isArray(M.peekPages) && M.peekPages.filter(safeUrl).length;
           if (peek) cover = '<span class="m-peekw">' + cover + '<button type="button" class="m-peek" data-peek>' + ICON.eye + '<span>Look inside</span></button></span>';
           var mt = (P.hero.eyebrow || ED ? T('hero.eyebrow', 'span', 'v-eb', 'Small line above the headline') : '') + T(hPath, 'h1', '', 'The result your guide helps people get', true) + T('hero.sub', 'p', 'v-sub', 'Who it’s for, and what they’ll be able to do after reading it', true);
-          return '<header class="v-wrap m-hero' + (P.hero.layout === 'center' ? ' m-center' : '') + '"><div>' + mt + '</div><div class="m-cover-w">' + (ED ? pick('magnet.cover', '', cover) : cover) + '</div></header>';
+          var heroBtn = keys.indexOf('form') >= 0 ? '<div class="m-hcta"><button type="button" class="v-btn" data-cta>' + esc(plain(P.cta.text) || 'Get the free guide') + ICON.arrow + '</button><span>' + ICON.check + 'Free, straight to your inbox</span></div>' : '';
+          return '<header class="v-wrap m-hero' + (P.hero.layout === 'center' ? ' m-center' : '') + '"><div>' + mt + heroBtn + '</div><div class="m-cover-w">' + (ED ? pick('magnet.cover', '', cover) : cover) + '</div></header>';
         }
         var txt = (P.hero.eyebrow || ED ? T('hero.eyebrow', 'span', 'v-eb', 'Small line above the headline') : '') + T(hPath, 'h1', '', CASE ? 'How [client] got [result] in [time]' : 'Your headline', true) + T('hero.sub', 'p', 'v-sub', CASE ? 'One line on who they are and what changed' : 'A line under the headline', true);
         if (split) return '<header class="v-wrap v-hero v-split"><div class="v-split-t">' + txt + '</div><div class="v-split-v">' + playerHTML() + '</div></header>';
@@ -647,7 +667,11 @@
       },
       video: function () { if (CASE && !v && !ED) return ''; return split ? (ED ? '<div class="v-wrap v-ghost">The video is next to the headline. Change this under Layout.</div>' : '') : '<div class="v-wrap"><div class="v-vw v-vw-' + (P.video.size || 'large') + '">' + playerHTML() + '</div></div>'; },
       cta: function () {
-        if (MAG) return '<div class="v-wrap v-cta">' + btnHTML() + (P.cta.note || ED ? T('cta.note', 'div', 'v-note', 'A small line under the button (optional)') : '') + '</div>';
+        if (MAG) {
+          var M2 = P.magnet, cv = img(M2.cover);
+          return '<div class="v-wrap v-cta m-end">' + (cv ? '<span class="m-end-cv"><img src="' + esc(cv) + '" alt=""></span>' : '') + '<div class="m-end-t"><h2>' + (M2.guide ? 'Get ' + esc(M2.guide) + ' free' : 'Get the free guide') + '</h2>' +
+            (P.cta.note || ED ? T('cta.note', 'div', 'v-note', 'A small line under the button (optional)') : '<div class="v-note">It lands in your inbox in a minute.</div>') + btnHTML() + '</div></div>';
+        }
         return '<div class="v-wrap v-cta" data-ctablock>' + btnHTML() + (P.cta.note || ED ? T('cta.note', 'div', 'v-note', 'A small line under the button') : '') +
           (opts.preview && delay > 0 ? '<div><span class="v-later">Visitors see this button at ' + fmtTime(delay) + ' in the video</span></div>' : '') + '</div>';
       },
@@ -766,7 +790,8 @@
           var set = idx.slice(r * per, r * per + per), extra = idx.filter(function (x) { return set.indexOf(x) < 0; });
           while (set.length < 4 && extra.length) set.push(extra.shift());
           while (set.length < 4) set = set.concat(idx.slice(0, 4 - set.length));
-          var cells = function (dup) { return set.map(function (i, j) { return '<figure class="v-mi"' + (dup ? ' aria-hidden="true"' : '') + '><img src="' + esc(ims[i]) + '" alt="" loading="lazy" decoding="async" data-gal="' + i + '">' + (ED && !dup && r === Math.floor(i / per) ? '<button type="button" class="v-gdel" data-galdel="' + key + '" data-i="' + i + '" title="Remove this picture" contenteditable="false">×</button>' : '') + '</figure>'; }).join(''); };
+          var base = set.slice(); while (set.length < 8) set = set.concat(base);   // one round always wider than the screen, so the loop never shows a gap
+          var cells = function (dup) { return set.map(function (i, j) { return '<figure class="v-mi"' + (dup ? ' aria-hidden="true"' : '') + '><img src="' + esc(ims[i]) + '" alt="" decoding="async" data-gal="' + i + '">' + (ED && !dup && r === Math.floor(i / per) ? '<button type="button" class="v-gdel" data-galdel="' + key + '" data-i="' + i + '" title="Remove this picture" contenteditable="false">×</button>' : '') + '</figure>'; }).join(''); };
           rs += '<div class="v-mq-r' + (r % 2 ? ' rev' : '') + '"><div class="v-mq-t" style="animation-duration:' + (28 + set.length * 5) + 's">' + cells(false) + cells(true) + '</div></div>';
         }
         return '<div class="v-mq">' + rs + '</div>' +
@@ -812,7 +837,9 @@
       var inner = P.blocks[k] ? custom(k) : BLK[k] ? BLK[k]() : '';
       if (!inner && !ED) return;
       var lk = P.look[k] || {}, gate = gated && (k === 'cta' || (P.cta.hideBelow && ctaAt >= 0 && i > ctaAt));
-      h += '<div class="v-blk v-bg-' + (lk.bg || 'none') + (lk.align === 'left' ? ' v-al-left' : lk.align === 'center' ? ' v-al-center' : '') + (gate ? ' v-hide' : '') + '" data-blk="' + k + '"' + (gate ? ' data-gate' : '') + '>' + tools(k, i, keys.length) + (inner || '<div class="v-wrap v-ghost">' + esc(labelOf(P, k)) + ': nothing to show yet.</div>') + '</div>' + addBar(k);
+      var gobj = k === 'proof' ? P.proof : P.blocks[k] && P.blocks[k].type === 'gallery' ? P.blocks[k] : null, gc = gobj && galCfg(gobj, k === 'proof' ? 'cols' : 'size');
+      var autoBg = MAG && !lk.bg && gc && gc.layout === 'slide' && gc.box && ((k === 'proof' ? P.proof.images : gobj.images) || []).length ? 'dark' : '';
+      h += '<div class="v-blk v-bg-' + (lk.bg || autoBg || 'none') + (lk.align === 'left' ? ' v-al-left' : lk.align === 'center' ? ' v-al-center' : '') + (gate ? ' v-hide' : '') + '" data-blk="' + k + '"' + (gate ? ' data-gate' : '') + '>' + tools(k, i, keys.length) + (inner || '<div class="v-wrap v-ghost">' + esc(labelOf(P, k)) + ': nothing to show yet.</div>') + '</div>' + addBar(k);
     });
     h += '<footer class="v-wrap v-foot">' + (P.footer.text || ED ? T('footer.text', 'div', '', 'Small print (optional)', true) : '') + (safeUrl(P.footer.privacy) ? '<div><a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a></div>' : '') + '</footer>';
     // the sticky bar: its own line of text (or the line under the button), and the same button
