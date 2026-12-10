@@ -468,6 +468,54 @@
     '.vsl.v-phone .m-end{flex-direction:column;text-align:center;gap:26px;} .vsl.v-phone .m-end-cv{width:120px;} .vsl.v-phone.m-page .v-sec{padding-top:64px;} .vsl.v-phone .m-hcta{justify-content:center;}',
     '.vsl .m-dl{margin-top:22px;} .vsl .m-dl .v-btn{display:inline-flex;}',
     '.vsl .m-trust{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--mut);}',
+    /* ===== lead magnet pages, high-end: a dark hero band with the book, the form card resting on its edge, a numbered list, a dark closing card ===== */
+    '.vsl.m-dh{position:relative;}',
+    '.vsl.m-dh > .v-top{position:absolute;left:0;right:0;top:0;z-index:5;justify-content:space-between;max-width:1040px;padding-top:28px;color:#fff;}',
+    '.vsl.m-dh > .v-top img{filter:brightness(0) invert(1);opacity:.92;}',
+    '.vsl .m-topcta{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff;font:600 13px Inter,sans-serif;letter-spacing:0;height:38px;padding:0 16px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .2s ease,border-color .2s ease;}',
+    '.vsl .m-topcta:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);} .vsl .m-topcta svg{width:14px;height:14px;}',
+    '.vsl.m-dh .v-blk[data-blk="hero"]{position:relative;background-color:#0B1120;color:#F4F5F8;--ink:#F4F5F8;--mut:rgba(244,245,248,.64);overflow:hidden;',
+    '  background-image:radial-gradient(70% 60% at 78% 42%,rgba(255,255,255,.075),rgba(255,255,255,0) 70%),linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);',
+    '  background-size:auto,64px 64px,64px 64px;background-position:center,center -1px,-1px center;}',
+    /* the grid fades out towards the edges and the bottom */
+    '.vsl.m-dh .v-blk[data-blk="hero"]::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 30%,rgba(11,17,32,0) 35%,#0B1120 85%);}',
+    '.vsl.m-dh .v-blk[data-blk="hero"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.14),rgba(255,255,255,0));}',
+    '.vsl.m-dh .m-hero{position:relative;z-index:1;padding-top:150px;padding-bottom:150px;}',
+    '.vsl.m-dh .m-hero h1{color:#fff;font-size:clamp(36px,4vw,56px);line-height:1.03;letter-spacing:-.045em;}',
+    '.vsl.m-dh .m-hero .v-sub{color:rgba(244,245,248,.66);font-size:18px;line-height:1.6;max-width:540px;}',
+    '.vsl.m-dh .m-hero .v-eb{background:rgba(255,255,255,.06);color:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.12);letter-spacing:.14em;font-size:11.5px;}',
+    /* a highlight in the headline shows as coloured words on the dark band, in the colour you picked */
+    '.vsl.m-dh .m-hero h1 mark{background:none !important;color:var(--mk,#FDE68A);padding:0;}',
+    '.vsl.m-dh .m-hcta{margin-top:38px;} .vsl.m-dh .m-hcta .v-btn{box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 18px 40px -16px color-mix(in srgb,var(--acc) 70%,transparent);}',
+    '.vsl.m-dh .m-hcta span{color:rgba(244,245,248,.6);} .vsl.m-dh .m-hcta span svg{color:#7DD3A8;}',
+    /* the book on the dark band: a faint floor light under it */
+    '.vsl.m-dh .m-bk::after{background:radial-gradient(closest-side,rgba(0,0,0,.7),rgba(0,0,0,0));bottom:-24px;height:30px;}',
+    '.vsl.m-dh .m-cover-w{padding-bottom:8px;} .vsl.m-dh .m-peek{margin-top:44px;background:rgba(255,255,255,.06);color:#fff;border-color:rgba(255,255,255,.16);box-shadow:none;backdrop-filter:blur(8px);}',
+    '.vsl.m-dh .m-peek:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);} .vsl.m-dh .m-peek em{color:rgba(255,255,255,.55);border-left-color:rgba(255,255,255,.16);}',
+    /* the form card rests on the edge of the dark band */
+    '.vsl.m-dh .v-blk[data-blk="hero"] + .v-blk[data-blk="form"] > .v-sec,.vsl.m-dh .v-blk[data-blk="hero"] + .v-addbar + .v-blk[data-blk="form"] > .v-sec{padding-top:0;margin-top:-84px;position:relative;z-index:2;}',
+    '.vsl.m-page .m-form{max-width:560px;padding:40px 40px 32px;border-radius:22px;box-shadow:0 1px 2px rgba(12,14,19,.04),0 40px 80px -40px rgba(12,14,19,.45),0 0 0 1px rgba(12,14,19,.02);}',
+    '.vsl.m-page .m-form h2{font-size:clamp(24px,2.4vw,30px);letter-spacing:-.035em;} .vsl.m-page .m-form .fs{margin-bottom:26px;}',
+    '.vsl.m-page .m-form .v-f{margin-bottom:16px;} .vsl.m-page .m-form .v-f label{font-size:13px;font-weight:600;margin-bottom:8px;display:block;}',
+    '.vsl.m-page .m-form .v-btn{min-height:56px;margin-top:10px;border-radius:14px;}',
+    /* what is inside: a numbered, editorial list in two columns */
+    '.vsl.m-page .v-blk[data-blk="bullets"] .v-sec{max-width:1040px;} .vsl.m-page .v-blk[data-blk="bullets"] .v-sec > h2{margin-bottom:40px;}',
+    '.vsl.m-page .v-bul{max-width:960px;display:grid;grid-template-columns:1fr 1fr;gap:0 56px;counter-reset:mb;}',
+    '.vsl.m-page .v-bul li{counter-increment:mb;display:grid;grid-template-columns:56px 1fr;gap:0;align-items:start;padding:26px 0 28px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;font-size:16px;line-height:1.6;color:var(--ink);}',
+    '.vsl.m-page .v-bul li::before{content:counter(mb,decimal-leading-zero);font:500 15px/1.6 var(--hf,"Inter Tight"),Inter,sans-serif;letter-spacing:.02em;color:var(--acc);font-variant-numeric:tabular-nums;}',
+    '.vsl.m-page .v-bul li > i{display:none;} .vsl.m-page .v-bul li > .v-delit{top:22px;}',
+    /* logos: calm and even, in colour when you point at them */
+    '.vsl.m-page .v-gl-grid.v-gb-0 .v-gi img{filter:grayscale(1);opacity:.62;transition:filter .3s ease,opacity .3s ease;} .vsl.m-page .v-gl-grid.v-gb-0 .v-gi:hover img{filter:none;opacity:1;}',
+    /* the closing card: dark, with the book standing straight */
+    '.vsl.m-page .m-end{max-width:1000px;margin-top:40px;padding:64px 72px;gap:64px;border-radius:28px;background-color:#0B1120;color:#F4F5F8;--ink:#F4F5F8;--mut:rgba(244,245,248,.64);position:relative;overflow:hidden;',
+    '  background-image:radial-gradient(60% 80% at 18% 50%,rgba(255,255,255,.07),rgba(255,255,255,0) 70%),linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:auto,56px 56px,56px 56px;}',
+    '.vsl.m-page .m-end > *{position:relative;z-index:1;} .vsl.m-page .m-end::before{content:"";position:absolute;inset:0;background:radial-gradient(100% 100% at 30% 50%,rgba(11,17,32,0) 40%,#0B1120 90%);pointer-events:none;}',
+    '.vsl.m-page .m-end-cv{width:170px;transform:none;box-shadow:0 30px 60px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06);}',
+    '.vsl.m-page .m-end-t h2{color:#fff;font-size:clamp(28px,3.2vw,40px);} .vsl.m-page .m-end-t .v-note{color:rgba(244,245,248,.64);}',
+    '.vsl.m-page .v-blk[data-blk="cta"].v-bg-soft{background:none;}',
+    '@media (max-width:820px){.vsl.m-dh .m-hero{padding-top:104px;padding-bottom:120px;} .vsl.m-dh .m-hero .v-sub{margin-left:auto;margin-right:auto;} .vsl.m-page .v-bul{grid-template-columns:1fr;} .vsl.m-page .m-end{padding:44px 26px;margin-left:16px;margin-right:16px;border-radius:22px;} .vsl.m-dh > .v-top{padding-top:20px;} .vsl.m-page .m-cover-w .m-bk,.vsl.m-page .m-peekw{max-width:240px;}}',
+    '@media (max-width:640px){.vsl.m-dh .m-hero h1{font-size:34px;} .vsl.m-page .m-form{padding:28px 20px 22px;} .vsl .m-topcta{height:34px;padding:0 12px;font-size:12px;}}',
+    '.vsl.v-phone.m-dh .m-hero{padding-top:104px;padding-bottom:120px;} .vsl.v-phone.m-dh .m-hero h1{font-size:34px;} .vsl.v-phone.m-page .v-bul{grid-template-columns:1fr;} .vsl.v-phone.m-page .m-cover-w .m-bk,.vsl.v-phone.m-page .m-peekw{max-width:240px;} .vsl.v-phone.m-page .m-end{padding:44px 26px;margin-left:16px;margin-right:16px;} .vsl.v-phone.m-page .m-form{padding:28px 20px 22px;} .vsl.v-phone .m-topcta{height:34px;padding:0 12px;font-size:12px;}',
     '@media (max-width:820px){.vsl .m-hero{grid-template-columns:1fr;text-align:center;gap:30px;padding-top:32px;} .vsl .m-hero h1,.vsl .m-hero .v-sub{margin-left:auto;} .vsl .m-cover-w .v-pick,.vsl .m-bk,.vsl .m-peekw{max-width:220px;margin:0 auto;}}',
     '.vsl.v-phone .m-hero{grid-template-columns:1fr;text-align:center;gap:26px;padding-top:30px;} .vsl.v-phone .m-hero h1{font-size:30px;margin-left:auto;} .vsl.v-phone .m-hero .v-sub{margin-left:auto;} .vsl.v-phone .m-cover-w .v-pick,.vsl.v-phone .m-bk,.vsl.v-phone .m-peekw{max-width:210px;margin:0 auto;}'
   ].join('\n');
@@ -840,7 +888,9 @@
     var keys = orderOf(P).filter(function (k) { return shown(P, k); });
     var ctaAt = keys.indexOf('cta');
     var h = '';
-    if (img(P.style.logo) || P.style.brand) h += '<div class="v-wrap v-top">' + (img(P.style.logo) ? pick('style.logo', 'v-pick-logo', '<img src="' + esc(img(P.style.logo)) + '" alt="' + esc(P.style.brand || '') + '">') : T('style.brand', 'span', '', 'Your brand')) + '</div>';
+    var darkHero = MAG && keys[0] === 'hero', topBtn = darkHero && keys.indexOf('form') >= 0 ? '<button type="button" class="m-topcta" data-cta>' + esc(plain(P.cta.text) || 'Get the free guide') + ICON.arrow + '</button>' : '';
+    if (img(P.style.logo) || P.style.brand) h += '<div class="v-wrap v-top">' + (img(P.style.logo) ? pick('style.logo', 'v-pick-logo', '<img src="' + esc(img(P.style.logo)) + '" alt="' + esc(P.style.brand || '') + '">') : T('style.brand', 'span', '', 'Your brand')) + topBtn + '</div>';
+    else if (topBtn) h += '<div class="v-wrap v-top"><span></span>' + topBtn + '</div>';
     h += addBar('__top');
     keys.forEach(function (k, i) {
       var inner = P.blocks[k] ? custom(k) : BLK[k] ? BLK[k]() : '';
@@ -856,6 +906,9 @@
     if (P.cta.sticky && ctaAt >= 0) h += '<div class="v-sticky" data-sticky>' + (ED ? '<div class="v-tools v-tools-st" contenteditable="false"><span class="v-tl">Sticky bar</span><button type="button" data-sact="edit" title="More options">' + TI.edit + '</button><button type="button" data-sact="hide" title="Turn the sticky bar off">' + TI.hide + '</button></div>' +
       '<b data-ed="cta.stickyText" data-ph="' + esc(P.cta.note || P.cta.text || 'A short line') + '" contenteditable="plaintext-only">' + esc(P.cta.stickyText || '') + '</b>' : '<b>' + esc(stickyTxt) + '</b>') + btnHTML('sm') + '</div>';
     root.innerHTML = h;
+    root.classList.toggle('m-dh', darkHero);
+    // a highlight in the hero headline: keep its colour for the dark band
+    Array.prototype.forEach.call(root.querySelectorAll('.m-hero h1 mark'), function (m) { if (m.style.backgroundColor) m.style.setProperty('--mk', m.style.backgroundColor); });
     var reveal = !gated || ctaAt < 0;
 
     // ----- editing in the preview: text, pictures, moving and hiding blocks, adding blocks -----
