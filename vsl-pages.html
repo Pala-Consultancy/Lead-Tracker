@@ -473,6 +473,7 @@
       (M.delivery === 'read' ? `<div class="hint" style="margin-top:12px">Everyone gets their own personal link by email and reads the guide in their browser. There’s nothing to download, you see who opened it and how far they read, and you can switch off any link that gets shared. Upload your guide as a PDF.</div>` + segF('magnet.maxDevices', 'Each link works on at most', [['1', '1 device'], ['2', '2 devices'], ['3', '3 devices'], ['5', '5 devices']])
         : `<div class="hint" style="margin-top:12px">They get a download link by email, and a download button right after they sign up.</div>`) +
       imgF('magnet.cover', 'Cover image (optional)', 'Leave it empty for a clean cover made from your title and colour. Upright images (3 by 4) look best.') + peekEd());
+    h += grp('stats', IC.star, 'Results', inp('stats.title', 'Title (optional)', 'The results') + caseList('stats.items', 'stat', 'Result') + '<div class="hint">Your proof in numbers, like “$1.5M+ closed with this system”. Short numbers, short lines.</div>', 'stats.on');
     h += grp('form', IC.form, 'Sign-up form', inp('form.title', 'Title', 'Get the free guide') + inp('form.sub', 'Line under the title', 'Enter your name and email…') +
       fieldsEd('Fewer questions usually means more sign-ups. Answers go on the lead’s card.') +
       inp('form.button', 'Button text', 'Send me the guide') +
@@ -665,7 +666,7 @@
       const name = b && b.type === 'text' && b.title ? VslPage.labelOf(P, k) + ': ' + b.title : VslPage.labelOf(P, k);
       return `<div class="lrow${on ? '' : ' off'}"><span class="nm" title="${esc(name)}">${esc(name)}</span>${size}<button type="button" class="lb" data-lmove="${k}" data-d="-1"${i ? '' : ' disabled'} title="Move up">↑</button><button type="button" class="lb" data-lmove="${k}" data-d="1"${i < o.length - 1 ? '' : ' disabled'} title="Move down">↓</button><button type="button" class="sw${on ? ' on' : ''}" data-lsw="${k}" title="${on ? 'Hide' : 'Show'}"></button>${b ? `<button type="button" class="lb del" data-ldel="${k}" title="Delete">×</button>` : ''}</div>`;
     }).join('') + '</div>';
-    h += '<div class="f"><label>Add a block at the bottom</label><div class="row" style="flex-wrap:wrap;gap:6px">' + [['text', '+ Text'], ['image', '+ Image'], ['gallery', '+ Photos'], ['button', '+ Button'], ['spacer', '+ Space']].map(([t, l]) => `<button type="button" class="btn sm" data-ladd="${t}" style="flex:none">${l}</button>`).join('') + '</div><div class="hint">Or hover between two blocks in the preview and click “Add a block”.</div></div>';
+    h += '<div class="f"><label>Add a block at the bottom</label><div class="row" style="flex-wrap:wrap;gap:6px">' + [['free', '+ Free design'], ['text', '+ Text'], ['image', '+ Image'], ['gallery', '+ Photos'], ['button', '+ Button'], ['spacer', '+ Space']].map(([t, l]) => `<button type="button" class="btn sm" data-ladd="${t}" style="flex:none">${l}</button>`).join('') + '</div><div class="hint">Or hover between two blocks in the preview and click “Add a block”. A Free design section works like Wix: put text, pictures, buttons and shapes anywhere, and give it any background. On phones everything stacks neatly by itself.</div></div>';
     return h;
   }
   function proofPics() {
@@ -778,7 +779,7 @@
       try {
         const ref = storage.ref(`workspaces/${wsId}/callPageImages/vsl-${cur.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_').slice(-50)}`);
         await ref.put(f, {contentType: f.type}); const url = await ref.getDownloadURL();
-        set(cur.page, k, url); changed(); rebuild(); if (tab === 'settings') buildSettings(); toast('Uploaded.');
+        snap(); set(cur.page, k, url); if (/^look\./.test(k)) set(cur.page, k.replace(/bgi$/, 'bg'), 'custom'); changed(); rebuild(); if (tab === 'settings') buildSettings(); toast('Uploaded.');
       } catch (e) { toast('Could not upload the image.', true); }
     };
     i.click();
@@ -787,7 +788,7 @@
   // ---------- preview ----------
   let pvT = null;
   const editingInPreview = () => { const a = document.activeElement; return !!(a && a.closest && a.closest('#pv [data-ed]')); };
-  function renderPreview() {
+  function renderPreview(wait) {
     clearTimeout(pvT);
     pvT = setTimeout(() => {
       if (!cur) return;
@@ -795,7 +796,7 @@
       const sc = $('pvFrame').scrollTop;
       VslPage.render(cur.page, $('pv'), {preview: true, editable: true, phone, scroller: $('pvFrame'), onEdit: pvEdit, onEditDone: () => setTimeout(() => { if (!editingInPreview()) renderPreview(); }, 300), onAction: pvAction});
       $('pvFrame').scrollTop = sc;
-    }, 250);
+    }, wait == null ? 250 : wait);
   }
   // text typed straight into the preview
   function pvEdit(path, value) {
@@ -803,11 +804,56 @@
     const el = $('form').querySelector(`[data-k="${path}"]`); if (el && el !== document.activeElement) el.value = value;
     changed(true);
   }
+  // ---------- free design: Wix-style sections ----------
+  const newId = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const FREE_NEW = {
+    heading: (H) => ({t: 'text', ff: 'h', fs: 56, fw: 700, text: 'Your heading', x: 120, y: Math.round(H * 0.28), w: 720, h: 70, al: 'left'}),
+    text: (H) => ({t: 'text', ff: 'b', fs: 18, text: 'Your text. Double-click to type.', x: 120, y: Math.round(H * 0.5), w: 520, h: 60, al: 'left'}),
+    img: (H) => ({t: 'img', src: '', fit: 'cover', rad: 16, x: 700, y: Math.round(H * 0.18), w: 400, h: 300}),
+    btn: (H) => ({t: 'btn', text: 'Book your free call', fs: 16, rad: 12, href: '', x: 120, y: Math.round(H * 0.7), w: 260, h: 56, al: 'left'}),
+    box: (H) => ({t: 'box', bg: '#EEF2FF', rad: 24, x: 80, y: Math.round(H * 0.12), w: 520, h: Math.round(H * 0.7)}),
+    line: (H) => ({t: 'line', bg: '#0C0E13', x: 120, y: Math.round(H * 0.45), w: 240, h: 2})
+  };
+  // a new free section starts with a heading, a line of text and a button, ready to move around
+  const freeStarter = () => ({type: 'free', h: 560, els: [
+    {id: newId() + 'a', t: 'text', ff: 'h', fs: 56, fw: 700, text: 'A section you design yourself', x: 120, y: 150, w: 760, h: 140, al: 'left'},
+    {id: newId() + 'b', t: 'text', ff: 'b', fs: 19, text: 'Drag anything to move it. Pull the corners to resize. Double-click to type.', x: 120, y: 320, w: 560, h: 60, al: 'left'},
+    {id: newId() + 'c', t: 'btn', text: 'Book your free call', fs: 16, rad: 12, href: '', x: 120, y: 410, w: 260, h: 56, al: 'left'}]});
+  // undo: changes made in the preview can be taken back with Ctrl+Z
+  const undoStack = [];
+  const snap = () => { if (!cur) return; undoStack.push(JSON.stringify(cur.page)); if (undoStack.length > 60) undoStack.shift(); };
+  function undo() { if (!cur || !undoStack.length) { toast('Nothing to undo.'); return; } cur.page = JSON.parse(undoStack.pop()); changed(true); rebuild(); renderPreview(0); toast('Undone.'); }
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || (e.key !== 'z' && e.key !== 'Z')) return;
+    const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (!cur) return; e.preventDefault(); undo();
+  });
+  function freeAction(act, key, extra) {
+    const b = cur.page.blocks[key]; if (!b || b.type !== 'free') return;
+    b.els = Array.isArray(b.els) ? b.els : [];
+    const H = Math.max(120, Math.min(4000, +b.h || 560)), at = (id) => b.els.findIndex((e) => e && e.id === id);
+    snap();
+    if (act === 'freeAdd') {
+      if (b.els.length >= 80) { toast('One free section holds up to 80 elements.', true); undoStack.pop(); return; }
+      const e = Object.assign({id: extra.id || newId()}, (FREE_NEW[extra.t] || FREE_NEW.text)(H));
+      b.els.push(e);
+      if (e.t === 'img') setTimeout(() => upload('blocks.' + key + '.els.' + (b.els.length - 1) + '.src'), 60);
+    }
+    if (act === 'freeSet') { const i = at(extra.id); if (i < 0) return; const ok = ['x', 'y', 'w', 'h', 'fs', 'fw', 'ff', 'al', 'c', 'bg', 'bd', 'rad', 'op', 'sh', 'mh', 'fit', 'href', 'nt', 'arrow', 'lh']; Object.keys(extra.patch || {}).forEach((k) => { if (ok.includes(k)) b.els[i][k] = extra.patch[k]; }); }
+    if (act === 'freeDel') { const i = at(extra.id); if (i >= 0) b.els.splice(i, 1); toast('Deleted. Ctrl+Z brings it back.'); }
+    if (act === 'freeDup') { const i = at(extra.id); if (i >= 0) { const c = JSON.parse(JSON.stringify(b.els[i])); c.id = extra.nid || newId(); c.x = (+c.x || 0) + 24; c.y = (+c.y || 0) + 24; b.els.splice(i + 1, 0, c); } }
+    if (act === 'freeFront') { const i = at(extra.id); if (i >= 0) b.els.push(b.els.splice(i, 1)[0]); }
+    if (act === 'freeBack') { const i = at(extra.id); if (i >= 0) b.els.unshift(b.els.splice(i, 1)[0]); }
+    if (act === 'freeSec') { if (extra.h) b.h = Math.max(120, Math.min(4000, Math.round(extra.h))); }
+    changed(true); renderPreview(0);
+  }
   // the block toolbar, pictures and lists in the preview
   const GROUP = {hero: 'head', video: 'video', cta: 'btn', bullets: 'bul', proof: 'proof', host: 'host', faq: 'faq', client: 'client', stats: 'stats', story: 'story', quote: 'quote'};
   if (MAG) Object.assign(GROUP, {hero: 'head'});
   async function pvAction(act, key, extra) {
     const P = cur.page;
+    if (/^free/.test(act)) { freeAction(act, key, extra || {}); return; }
+    if (act === 'snap') { snap(); return; }
     if (act === 'pick') { upload(key); return; }
     if (act === 'addItem') { const list = get(P, key); list.push(key === 'bullets.items' ? '' : key === 'faq.items' ? {q: '', a: ''} : key === 'stats.items' ? {value: '', label: ''} : key === 'story.items' ? {title: '', body: ''} : {name: '', role: '', quote: '', result: '', photo: ''}); return structural(); }
     if (act === 'delItem') { get(P, key).splice(extra, 1); return structural(); }
@@ -822,8 +868,10 @@
     if (act === 'galDel') { const b = galOf(key); if (b && b.images) b.images.splice(extra, 1); return structural(); }
     if (act === 'edit') { openPanel(P.blocks[key] ? 'layout' : key === 'form' ? (P.cta.action === 'form' ? 'form' : 'btn') : GROUP[key] || 'layout'); return; }
     if (act === 'stickyOff') { P.cta.sticky = false; toast('The sticky bar is off. Turn it on again under Button.'); return structural(); }
+    if (['up', 'down', 'move', 'hide', 'del', 'align', 'addBlock', 'delItem', 'galDel', 'galSet'].includes(act)) snap();
     if (act === 'up' || act === 'down') { moveBy(key, act === 'up' ? -1 : 1); return; }
     if (act === 'move') { const o = VslPage.orderOf(P).filter((k) => k !== key); let i = o.indexOf(extra.to); if (i < 0) return; if (extra.after) i++; o.splice(i, 0, key); P.order = o; return structural(); }
+    if (act === 'bg' && extra && typeof extra === 'object') { snap(); const lk = P.look[key] = P.look[key] || {}; ['bg', 'bgc', 'bgg', 'bgi', 'ov'].forEach((k) => { if (k in extra) lk[k] = extra[k]; }); changed(true); renderPreview(0); return; }
     if (act === 'bg') { const lk = P.look[key] = P.look[key] || {}; lk.bg = {none: 'soft', soft: 'accent', accent: 'dark', dark: 'none'}[lk.bg || 'none']; toast({soft: 'Soft background', accent: 'Your colour as background', dark: 'Dark background', none: 'No background'}[lk.bg]); return structural(); }
     if (act === 'align') { const lk = P.look[key] = P.look[key] || {}; lk.align = lk.align === 'left' ? 'center' : 'left'; return structural(); }
     if (act === 'hide') { setShown(key, false); toast(VslPage.labelOf(P, key) + ' is hidden. Show it again under Layout.'); return structural(); }
@@ -841,11 +889,11 @@
     if (i < 0 || !nb) return;
     const rest = o.filter((k) => k !== key); let j = rest.indexOf(nb); if (dir > 0) j++; rest.splice(j, 0, key); P.order = rest; structural();
   }
-  const NEWBLOCK = {text: {type: 'text', title: '', body: ''}, image: {type: 'image', image: '', caption: '', size: 'large'}, gallery: {type: 'gallery', title: '', images: [], caption: '', size: '3'}, button: {type: 'button', text: 'Book your free call', note: ''}, spacer: {type: 'spacer', size: 'medium'}};
+  const NEWBLOCK = {free: null, text: {type: 'text', title: '', body: ''}, image: {type: 'image', image: '', caption: '', size: 'large'}, gallery: {type: 'gallery', title: '', images: [], caption: '', size: '3'}, button: {type: 'button', text: 'Book your free call', note: ''}, spacer: {type: 'spacer', size: 'medium'}};
   function addBlock(type, after) {
     const P = cur.page; if (Object.keys(P.blocks).length >= 60) { toast('You can add up to 60 blocks.', true); return; }
     const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    P.blocks[id] = JSON.parse(JSON.stringify(NEWBLOCK[type]));
+    P.blocks[id] = type === 'free' ? freeStarter() : JSON.parse(JSON.stringify(NEWBLOCK[type]));
     const o = VslPage.orderOf(P).filter((k) => k !== id); let i = after === '__top' ? 0 : o.indexOf(after) + 1; if (i <= 0 && after !== '__top') i = o.length; o.splice(i, 0, id); P.order = o;
     structural();
     if (type === 'image') setTimeout(() => upload('blocks.' + id + '.image'), 50);
