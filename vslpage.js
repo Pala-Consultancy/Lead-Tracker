@@ -364,13 +364,21 @@
     '.vsl .m-hero.m-center{grid-template-columns:1fr;text-align:center;gap:34px;max-width:860px;} .vsl .m-hero.m-center h1,.vsl .m-hero.m-center .v-sub{margin-left:auto;} .vsl .m-hero.m-center .m-cover-w{max-width:300px;margin:0 auto;}',
     '.vsl .m-cover-w{display:flex;justify-content:center;} .vsl .m-cover-w .v-pick{display:block;width:100%;max-width:340px;}',
     /* the cover as a premium hardcover: true A4 proportions (nothing cut off), a spine crease on the left, a thin paper edge, soft studio shadows */
-    '.vsl .m-cover-w{position:relative;padding:10px 26px 44px 10px;}',
-    '.vsl .m-cover-w::after{content:"";position:absolute;left:14%;right:8%;bottom:22px;height:30px;border-radius:50%;background:radial-gradient(closest-side,rgba(12,14,19,.34),rgba(12,14,19,0));filter:blur(6px);z-index:0;}',
-    '.vsl .m-cover{display:block;width:100%;max-width:340px;aspect-ratio:210/297;border-radius:2px 7px 7px 2px;position:relative;z-index:1;overflow:visible;background:#0D1526;',
-    '  box-shadow:1px 0 0 #F7F5F0,2px 1px 0 #E6E2D9,3px 1px 0 #F3F0EA,4px 2px 0 #DAD5CA,0 1px 2px rgba(12,14,19,.18),0 10px 18px -6px rgba(12,14,19,.28),0 34px 60px -22px rgba(12,14,19,.45),24px 40px 70px -30px rgba(12,14,19,.35);}',
-    '.vsl .m-cover img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;border-radius:2px 7px 7px 2px;}',
-    '.vsl .m-cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6%;border-radius:2px 0 0 2px;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,.12) 22%,rgba(255,255,255,.16) 40%,rgba(255,255,255,0) 55%,rgba(0,0,0,.22) 72%,rgba(0,0,0,0) 100%);}',
-    '.vsl .m-cover::after{content:"";position:absolute;inset:0;border-radius:2px 7px 7px 2px;z-index:2;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 38%),linear-gradient(180deg,rgba(255,255,255,0) 70%,rgba(0,0,0,.18) 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset -1px 0 0 rgba(0,0,0,.25);}',
+    '.vsl .m-cover-w{position:relative;padding:6px 30px 18px 8px;flex-direction:column;align-items:center;}',
+    /* the page block: a stack of paper behind the cover, visible on the right and bottom edge */
+    '.vsl .m-bk{position:relative;display:block;width:100%;max-width:340px;transition:transform .35s cubic-bezier(.2,.7,.2,1);}',
+    '.vsl .m-bk::before{content:"";position:absolute;top:4px;bottom:-5px;left:8px;right:-6px;border-radius:2px 6px 6px 2px;z-index:0;',
+    '  background:linear-gradient(180deg,rgba(0,0,0,0) 96%,rgba(12,14,19,.10) 100%),repeating-linear-gradient(90deg,#F6F3EC 0 1px,#E2DDD2 1px 2px);',
+    '  box-shadow:0 1px 1px rgba(12,14,19,.10),0 18px 30px -14px rgba(12,14,19,.42),0 46px 80px -36px rgba(12,14,19,.50),26px 54px 90px -44px rgba(12,14,19,.38);}',
+    /* the ground shadow under the book */
+    '.vsl .m-bk::after{content:"";position:absolute;left:6%;right:-2%;bottom:-20px;height:26px;border-radius:50%;z-index:-1;background:radial-gradient(closest-side,rgba(12,14,19,.30),rgba(12,14,19,0));filter:blur(5px);}',
+    '.vsl .m-cover{display:block;width:100%;aspect-ratio:210/297;border-radius:2px 6px 6px 2px;position:relative;z-index:1;overflow:hidden;background:#0D1526;box-shadow:0 1px 2px rgba(12,14,19,.25);}',
+    '.vsl .m-cover img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;}',
+    /* the spine: a hinge crease near the left edge, with a soft highlight */
+    '.vsl .m-cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7%;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.50) 0%,rgba(0,0,0,.18) 18%,rgba(255,255,255,.20) 34%,rgba(255,255,255,.04) 48%,rgba(0,0,0,.26) 62%,rgba(0,0,0,.06) 80%,rgba(0,0,0,0) 100%);}',
+    /* a soft light falling across the cover, and a fine edge */
+    '.vsl .m-cover::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 30%,rgba(255,255,255,0) 46%),linear-gradient(180deg,rgba(255,255,255,0) 78%,rgba(0,0,0,.16) 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset -1px 0 0 rgba(0,0,0,.3);}',
+    '.vsl .m-bk.m-open{cursor:pointer;} .vsl .m-bk.m-open:hover{transform:translateY(-4px);}',
     /* every picture is shown whole, at its own shape (nothing cut off) */
     '.vsl .v-gal-g{display:block;columns:3;column-gap:16px;margin-top:10px;}',
     '.vsl .v-gs-s .v-gal-g{columns:4;column-gap:14px;} .vsl .v-gs-l .v-gal-g{columns:2;} .vsl .v-gs-xl .v-gal-g{columns:1;max-width:760px;margin-left:auto;margin-right:auto;}',
@@ -415,9 +423,10 @@
     '.vsl.v-phone .v-gl-grid.v-gb-0 .v-gal-g{gap:18px 28px;} .vsl.v-phone .v-gl-grid.v-gb-0 .v-gi img{max-height:56px !important;max-width:150px !important;}',
     '@media (max-width:640px){.vsl .v-gl-grid.v-gb-0 .v-gal-g{gap:18px 28px;} .vsl .v-gl-grid.v-gb-0 .v-gi img{max-height:56px !important;max-width:150px !important;}}',
     '.vsl mark{background:#FEF08A;color:inherit;padding:0 .1em;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;} .vsl u{text-decoration-thickness:.07em;text-underline-offset:.14em;}',
-    '.vsl .m-peekw{position:relative;display:block;width:100%;max-width:340px;}',
-    '.vsl .m-peek{position:absolute;z-index:3;left:50%;bottom:18px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;background:rgba(255,255,255,.96);color:#0C0E13;font:600 13.5px Inter,system-ui,sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 10px 30px -8px rgba(12,14,19,.45),0 0 0 1px rgba(12,14,19,.06);transition:transform .2s ease,box-shadow .2s ease;white-space:nowrap;}',
-    '.vsl .m-peek:hover{transform:translateX(-50%) translateY(-2px);box-shadow:0 14px 34px -8px rgba(12,14,19,.5),0 0 0 1px rgba(12,14,19,.08);} .vsl .m-peek svg{width:16px;height:16px;}',
+    '.vsl .m-peekw{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;max-width:340px;}',
+    '.vsl .m-peek{position:relative;z-index:3;margin-top:40px;display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(12,14,19,.12);cursor:pointer;background:#fff;color:#0C0E13;font:600 13.5px Inter,system-ui,sans-serif;padding:11px 18px;border-radius:999px;box-shadow:0 1px 2px rgba(12,14,19,.06),0 8px 22px -12px rgba(12,14,19,.25);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;white-space:nowrap;}',
+    '.vsl .m-peek em{font-style:normal;font-weight:500;color:#6B7180;padding-left:9px;border-left:1px solid rgba(12,14,19,.12);}',
+    '.vsl .m-peek:hover{transform:translateY(-1px);border-color:rgba(12,14,19,.22);box-shadow:0 1px 2px rgba(12,14,19,.06),0 12px 26px -12px rgba(12,14,19,.32);} .vsl .m-peek svg{width:16px;height:16px;}',
     '.m-pk{position:fixed;inset:0;z-index:2147483000;background:rgba(10,11,15,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:28px;animation:mpkIn .25s ease;}',
     '@keyframes mpkIn{from{opacity:0}to{opacity:1}}',
     '.m-pk-in{position:relative;width:100%;max-width:1060px;max-height:100%;display:flex;flex-direction:column;align-items:center;gap:18px;}',
@@ -448,7 +457,7 @@
     '.vsl.m-page .v-text p{text-align:inherit;} .vsl.m-page .v-gl-grid.v-gb-0 .v-gal-g{max-width:820px;margin-left:auto;margin-right:auto;gap:34px 60px;justify-content:center !important;}',
     /* a title (text block) right above a set of pictures reads as one section: no big gap between them */
     '.vsl.m-page .v-blk:has(> .v-text) + .v-blk > .v-gal{padding-top:30px;} .vsl.m-page .v-blk:has(> .v-text) + .v-blk > .v-gal > .v-gal-g{margin-top:0;}',
-    '.vsl.m-page .m-cover-w .m-cover,.vsl.m-page .m-peekw{max-width:370px;}',
+    '.vsl.m-page .m-cover-w .m-bk,.vsl.m-page .m-peekw{max-width:370px;}',
     '.vsl .m-hcta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:30px;} .vsl .m-center .m-hcta{justify-content:center;}',
     '.vsl .m-hcta span{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;color:var(--mut);} .vsl .m-hcta span svg{width:15px;height:15px;color:var(--acc);}',
     '.vsl .m-end{display:flex;align-items:center;justify-content:center;gap:44px;text-align:left;max-width:860px;padding-top:72px;padding-bottom:24px;}',
@@ -459,8 +468,8 @@
     '.vsl.v-phone .m-end{flex-direction:column;text-align:center;gap:26px;} .vsl.v-phone .m-end-cv{width:120px;} .vsl.v-phone.m-page .v-sec{padding-top:64px;} .vsl.v-phone .m-hcta{justify-content:center;}',
     '.vsl .m-dl{margin-top:22px;} .vsl .m-dl .v-btn{display:inline-flex;}',
     '.vsl .m-trust{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--mut);}',
-    '@media (max-width:820px){.vsl .m-hero{grid-template-columns:1fr;text-align:center;gap:30px;padding-top:32px;} .vsl .m-hero h1,.vsl .m-hero .v-sub{margin-left:auto;} .vsl .m-cover-w .v-pick,.vsl .m-cover{max-width:200px;margin:0 auto;}}',
-    '.vsl.v-phone .m-hero{grid-template-columns:1fr;text-align:center;gap:26px;padding-top:30px;} .vsl.v-phone .m-hero h1{font-size:30px;margin-left:auto;} .vsl.v-phone .m-hero .v-sub{margin-left:auto;} .vsl.v-phone .m-cover-w .v-pick,.vsl.v-phone .m-cover{max-width:190px;margin:0 auto;}'
+    '@media (max-width:820px){.vsl .m-hero{grid-template-columns:1fr;text-align:center;gap:30px;padding-top:32px;} .vsl .m-hero h1,.vsl .m-hero .v-sub{margin-left:auto;} .vsl .m-cover-w .v-pick,.vsl .m-bk,.vsl .m-peekw{max-width:220px;margin:0 auto;}}',
+    '.vsl.v-phone .m-hero{grid-template-columns:1fr;text-align:center;gap:26px;padding-top:30px;} .vsl.v-phone .m-hero h1{font-size:30px;margin-left:auto;} .vsl.v-phone .m-hero .v-sub{margin-left:auto;} .vsl.v-phone .m-cover-w .v-pick,.vsl.v-phone .m-bk,.vsl.v-phone .m-peekw{max-width:210px;margin:0 auto;}'
   ].join('\n');
   function css() { if (document.getElementById('vslCss')) return; var s = document.createElement('style'); s.id = 'vslCss'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -654,9 +663,9 @@
         if (MAG) {
           var M = P.magnet, cov = img(M.cover);
           var gen = '<span class="m-cover m-gen"><span><small>' + esc(plain(P.hero.eyebrow) || 'Free guide') + '</small><b>' + esc(M.guide || plain(P.hero.headline) || 'Your guide') + '</b></span><span>' + esc(P.style.brand || '') + '</span></span>';
-          var cover = cov ? '<span class="m-cover"><img src="' + esc(cov) + '" alt="' + esc(M.guide || '') + '"></span>' : gen;
-          var peek = M.peek && Array.isArray(M.peekPages) && M.peekPages.filter(safeUrl).length;
-          if (peek) cover = '<span class="m-peekw">' + cover + '<button type="button" class="m-peek" data-peek>' + ICON.eye + '<span>Look inside</span></button></span>';
+          var peek = M.peek && Array.isArray(M.peekPages) && M.peekPages.filter(safeUrl).length, np = peek ? Math.min(2, M.peekPages.filter(safeUrl).length) : 0;
+          var cover = '<span class="m-bk' + (peek && !ED ? ' m-open" data-peek title="Look inside' : '') + '">' + (cov ? '<span class="m-cover"><img src="' + esc(cov) + '" alt="' + esc(M.guide || '') + '"></span>' : gen) + '</span>';
+          if (peek) cover = '<span class="m-peekw">' + cover + '<button type="button" class="m-peek" data-peek>' + ICON.eye + '<span>Look inside</span><em>' + (np === 1 ? 'First page' : 'First ' + np + ' pages') + '</em></button></span>';
           var mt = (P.hero.eyebrow || ED ? T('hero.eyebrow', 'span', 'v-eb', 'Small line above the headline') : '') + T(hPath, 'h1', '', 'The result your guide helps people get', true) + T('hero.sub', 'p', 'v-sub', 'Who it’s for, and what they’ll be able to do after reading it', true);
           var heroBtn = keys.indexOf('form') >= 0 ? '<div class="m-hcta"><button type="button" class="v-btn" data-cta>' + esc(plain(P.cta.text) || 'Get the free guide') + ICON.arrow + '</button><span>' + ICON.check + 'Free, straight to your inbox</span></div>' : '';
           return '<header class="v-wrap m-hero' + (P.hero.layout === 'center' ? ' m-center' : '') + '"><div>' + mt + heroBtn + '</div><div class="m-cover-w">' + (ED ? pick('magnet.cover', '', cover) : cover) + '</div></header>';
