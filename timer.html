@@ -633,6 +633,28 @@
   .tm-out.ok .tm-out-bar i{background:#10B981;} .tm-out.behind .tm-out-bar i{background:#F59E0B;}
   .tm-out-msg{font-size:13px;line-height:1.5;color:var(--slate);} .tm-out-msg strong{color:var(--ink);}
   .tm-out.behind .tm-out-msg strong{color:#B45309;} .tm-out.ok .tm-out-msg strong{color:#047857;}
+  .tm-out-t{display:flex;flex-direction:column;gap:3px;min-width:0;} .tm-out-t small{font-size:11.5px;color:var(--slate);}
+  .tm-out-mini b small{font-size:11.5px;font-weight:600;color:var(--slate);}
+  .tm-out-cnt{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;} .tm-out-cnt + .tm-out-mini{margin-top:20px;}
+  .tm-out-cnt button{height:36px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel);font:600 13px 'Inter',sans-serif;color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums;}
+  .tm-out-cnt button:hover{background:var(--panel-alt);} .tm-out-cnt button:disabled{opacity:.4;cursor:default;}
+  .tm-out-cnt button.pri{background:var(--tm-ind,#4F46E5);border-color:transparent;color:#fff;min-width:56px;} .tm-out-cnt button.pri:hover{filter:brightness(1.08);}
+  .tm-out-cnt button.set{margin-left:auto;border-color:transparent;background:none;color:var(--slate);padding:0 6px;} .tm-out-cnt button.set:hover{color:var(--ink);}
+  .tm-out-cnt input{width:96px;height:36px;border-radius:10px;border:1px solid var(--border);padding:0 10px;font:600 13px 'Inter',sans-serif;color:var(--ink);background:var(--panel);}
+  .tm-goal-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;}
+  .tm-goal-chips button{height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--border);background:var(--panel);font:600 12.5px 'Inter',sans-serif;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+  .tm-goal-chips button em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--slate);}
+  .tm-goal-chips button.on{border-color:var(--tm-ind,#4F46E5);background:rgba(79,70,229,.08);color:var(--tm-ind,#4F46E5);} .tm-goal-chips button.on em{color:inherit;opacity:.75;}
+  .tm-goal-f{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:600;color:var(--slate);margin-top:18px;}
+  .tm-goal-f input{height:40px;border-radius:10px;border:1px solid var(--border);padding:0 12px;font:500 14px 'Inter',sans-serif;color:var(--ink);background:var(--panel);}
+  .tm-goal-row{display:grid;grid-template-columns:130px 1fr;gap:16px;}
+  .tm-goal-seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--panel-alt);border:1px solid var(--border-soft);align-self:flex-start;}
+  .tm-goal-seg button{height:32px;padding:0 14px;border:0;border-radius:8px;background:none;font:600 12.5px 'Inter',sans-serif;color:var(--slate);cursor:pointer;}
+  .tm-goal-seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.08);}
+  .tm-goal-note{margin:16px 0 0;font-size:12.5px;line-height:1.5;color:var(--slate);}
+  .tm-goal-btns{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
+  html[data-theme="dark"] .tm-out-cnt button,html[data-theme="dark"] .tm-goal-chips button,html[data-theme="dark"] .tm-goal-f input,html[data-theme="dark"] .tm-out-cnt input{background:#1A1C40;border-color:rgba(255,255,255,.08);color:#fff;}
+  html[data-theme="dark"] .tm-goal-seg button.on{background:#262A55;color:#fff;}
   .tm-out-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;}
   .tm-out-mini div{padding:9px 10px;border-radius:11px;background:var(--panel-alt);border:1px solid var(--border-soft);} .tm-out-mini b{display:block;font-size:16px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;} .tm-out-mini span{font-size:11.5px;color:var(--slate);}
   .tm-side{display:flex;flex-direction:column;gap:18px;}
@@ -1426,7 +1448,7 @@
     <!-- your productivity, and bringing in earlier tracking -->
     <div class="tm-side">
     <!-- today's outreach: new conversations against your daily target, live -->
-    <section class="tm-card tm-out" id="tmOut" aria-label="Today's outreach"><div class="tm-empty">Loading your DM log…</div></section>
+    <section class="tm-card tm-out" id="tmOut" aria-label="Today's goal"><div class="tm-empty">Loading your goal…</div></section>
     <section class="tm-card" aria-label="Your time">
       <span class="tm-eyebrow">Your week</span>
       <div class="tm-h3"><span class="tm-wk-nav"><button type="button" id="tmWkPrev" aria-label="Previous week">‹</button><span id="tmWkTitle">This week</span><button type="button" id="tmWkNext" aria-label="Next week">›</button></span><small id="tmAvg"></small></div>
@@ -2463,44 +2485,131 @@
   const outT = () => { const o = settings.outreach || {}; return {perDay: Math.max(1, Math.min(200, +o.perDay || 20)), start: o.start || '09:00', end: o.end || '18:00'}; };
   const atTime = (hm, d) => { const [h, m] = String(hm).split(':').map(Number); const x = new Date(d || Date.now()); x.setHours(h || 0, m || 0, 0, 0); return x.getTime(); };
   const workdays = (from, to) => { let n = 0; for(let d = new Date(from); d.getTime() < to; d.setDate(d.getDate() + 1)){ const w = d.getDay(); if(w >= 1 && w <= 5) n++; } return n; };
-  let outEdit = false;
+  // ---------- today's goal: any daily goal you choose ----------
+  // Automatic goals are counted from your DM log; any other goal (emails, pages, calls…) you count yourself with + buttons.
+  const GOAL_PRESETS = [
+    {kind: 'convs', name: 'New conversations', unit: 'new conversations', auto: true, sub: 'Counted from your DM log'},
+    {kind: 'sent', name: 'Messages sent', unit: 'messages sent', auto: true, sub: 'Counted from your DM log'},
+    {kind: 'custom', name: 'Emails sent', unit: 'emails sent'},
+    {kind: 'custom', name: 'Pages read', unit: 'pages read'},
+    {kind: 'custom', name: 'Cold calls', unit: 'cold calls'},
+    {kind: 'custom', name: 'Posts written', unit: 'posts written'},
+  ];
+  const pendLog = {};   // counts you just changed, kept until Firestore has them
+  function mergeLog(L){ const out = Object.assign({}, L); for(const g in pendLog) out[g] = Object.assign({}, typeof out[g] === 'object' ? out[g] : {}, pendLog[g]); return out; }
+  function goalT(){
+    const d = settings.daily || {}, kind = ['convs', 'sent', 'custom'].includes(d.kind) ? d.kind : 'convs', o = outT();
+    const name = kind === 'convs' ? 'New conversations' : kind === 'sent' ? 'Messages sent' : (String(d.name || '').trim().slice(0, 40) || 'My goal');
+    const perDay = kind === 'convs' ? o.perDay : Math.max(1, Math.min(10000, Math.round(+d.perDay || 20)));
+    return {kind, auto: kind !== 'custom', name, id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'goal', unit: name.toLowerCase(), perDay, days: d.days === 'all' ? 'all' : (d.days === 'week' ? 'week' : (kind === 'custom' ? 'all' : 'week')), start: o.start, end: o.end};
+  }
+  const logOf = (key, G) => { G = G || goalT(); const m = (settings.dailyLog || {})[G.id]; return Math.max(0, +(m && typeof m === 'object' ? m[key] : 0) || 0); };
+  function goalCount(G, from, to){
+    if(G.kind === 'convs') return dmStats(from, to).convs;
+    if(G.kind === 'sent') return dmStats(from, to).sent;
+    let n = 0; for(let d = new Date(from); d.getTime() < to; d.setDate(d.getDate() + 1)) n += logOf(dayKey(d), G); return n;
+  }
+  const isOff = (G, d) => { const w = new Date(d).getDay(); return G.days === 'week' && (w === 0 || w === 6); };
+  let outEdit = false, goalDraft = null;
+  const fmtRate = (x) => x < 10 ? x.toFixed(1).replace(/\.0$/, '') : String(Math.ceil(x));
   function renderOutreach(){
     const box = $('tmOut'); if(!box) return;
-    if(!dmLogs){ box.innerHTML = '<div class="tm-empty">Loading your DM log…</div>'; return; }
-    const T = outT(), now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
-    const r = dmStats(d0.getTime()), wd = new Date().getDay(), weekend = wd === 0 || wd === 6;
-    const a = atTime(T.start), b = atTime(T.end), f = Math.max(0, Math.min(1, (now - a) / Math.max(1, b - a)));
-    const expect = weekend ? 0 : Math.round(T.perDay * f), left = Math.max(0, T.perDay - r.convs), hrsLeft = Math.max(0, (b - now) / 36e5);
-    const perHour = hrsLeft > .05 ? left / hrsLeft : left, pct = Math.min(100, r.convs / T.perDay * 100);
+    if(outEdit) return paintGoalEdit(box);
+    const G = goalT();
+    if(G.auto && !dmLogs){ box.innerHTML = '<div class="tm-empty">Loading your DM log…</div>'; return; }
+    const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    const done = goalCount(G, d0.getTime(), now + 1), off = isOff(G, now);
+    const a = atTime(G.start), b = atTime(G.end), f = Math.max(0, Math.min(1, (now - a) / Math.max(1, b - a)));
+    const expect = off ? 0 : Math.round(G.perDay * f), left = Math.max(0, G.perDay - done), hrsLeft = Math.max(0, (b - now) / 36e5);
+    const perHour = hrsLeft > .05 ? left / hrsLeft : left, pct = Math.min(100, done / G.perDay * 100), U = esc(G.unit);
     let cls = '', msg;
-    if(weekend) msg = `Weekend: no target today.${r.convs ? ` You still started <strong>${r.convs}</strong>.` : ''}`;
-    else if(r.convs >= T.perDay){ cls = 'ok'; msg = `<strong>Target reached.</strong> Every conversation now is extra.`; }
-    else if(now < a) msg = `Your day starts at ${T.start}. Goal: <strong>${T.perDay} new conversations</strong>.`;
-    else if(now >= b){ cls = 'behind'; msg = `Your day is over: <strong>${left} short</strong>. Tomorrow, start with outreach.`; }
-    else if(r.convs < expect){ cls = 'behind'; msg = `<strong>Behind:</strong> by now you'd be at ${expect}. Start <strong>${perHour < 10 ? perHour.toFixed(1).replace(/\.0$/, '') : Math.ceil(perHour)} an hour</strong> to still make it by ${T.end}.`; }
-    else { cls = 'ok'; msg = `<strong>On track.</strong> ${left} to go: about ${perHour < 10 ? perHour.toFixed(1).replace(/\.0$/, '') : Math.ceil(perHour)} an hour until ${T.end}.`; }
+    if(off) msg = `Weekend: no target today.${done ? ` You still did <strong>${done}</strong>.` : ''}`;
+    else if(done >= G.perDay){ cls = 'ok'; msg = `<strong>Target reached.</strong> Everything now is extra.`; }
+    else if(now < a) msg = `Your day starts at ${G.start}. Goal: <strong>${G.perDay} ${U}</strong>.`;
+    else if(now >= b){ cls = 'behind'; msg = `Your day is over: <strong>${left} short</strong>. Tomorrow, start with this.`; }
+    else if(done < expect){ cls = 'behind'; msg = `<strong>Behind:</strong> by now you'd be at ${expect}. Do <strong>${fmtRate(perHour)} an hour</strong> to still make it by ${G.end}.`; }
+    else { cls = 'ok'; msg = `<strong>On track.</strong> ${left} to go: about ${fmtRate(perHour)} an hour until ${G.end}.`; }
+    // the small numbers underneath: your DM results for LinkedIn goals, your week for any other goal
+    let mini;
+    if(G.auto){ const r = dmStats(d0.getTime());
+      mini = `<div><b>${G.kind === 'sent' ? r.convs : r.sent}</b><span>${G.kind === 'sent' ? 'new conversations' : 'messages sent'}</span></div><div><b>${r.replies}</b><span>replies</span></div><div><b>${r.calls}</b><span>calls booked</span></div>`; }
+    else { const mon = mondayOf(new Date()).getTime(); let wk = 0, hit = 0, days = 0;
+      for(let t = mon; t <= now; t += 864e5){ const k = dayKey(t), n = logOf(k, G); wk += n; if(!isOff(G, t)){ days++; if(n >= G.perDay) hit++; } }
+      let streak = 0; for(let t = d0.getTime() - (done >= G.perDay ? 0 : 864e5), g = 0; g < 400; g++, t -= 864e5){ if(isOff(G, t)) continue; if(logOf(dayKey(t), G) >= G.perDay) streak++; else break; }
+      mini = `<div><b>${wk}</b><span>this week</span></div><div><b>${hit}<small> / ${days}</small></b><span>days hit</span></div><div><b>${streak}</b><span>day streak</span></div>`; }
     box.className = 'tm-card tm-out ' + cls;
-    box.innerHTML = `<div class="tm-out-h"><h3>Today's outreach</h3>${outEdit
-        ? `<span><input type="number" id="tmOutIn" min="1" max="200" value="${T.perDay}" style="width:70px;height:30px;border-radius:8px;border:1px solid var(--border);padding:0 8px;font:600 13px Inter,sans-serif"> <button type="button" class="tm-out-edit" id="tmOutOk">Save</button></span>`
-        : `<button type="button" class="tm-out-edit" id="tmOutEd" title="Change your daily target">${T.perDay} a day <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-left:3px"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`}</div>
-      <div class="tm-out-n"><b>${r.convs}</b><span>/ ${T.perDay} new conversations</span></div>
-      <div class="tm-out-bar"><i style="width:${pct}%"></i>${!weekend && now > a && now < b && r.convs < T.perDay ? `<u style="left:calc(${Math.min(100, expect / T.perDay * 100)}% - 1px)" title="Where you'd be now on pace"></u>` : ''}</div>
+    box.setAttribute('aria-label', "Today's goal");
+    box.innerHTML = `<div class="tm-out-h"><div class="tm-out-t"><h3>${esc(G.name)}</h3><small>${G.auto ? 'Today · counted from your DM log' : 'Today · you count it yourself'}</small></div>
+        <button type="button" class="tm-out-edit" id="tmOutEd" title="Change your goal">${G.perDay} a day <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-left:3px"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
+      <div class="tm-out-n"><b>${done}</b><span>/ ${G.perDay} ${U}</span></div>
+      <div class="tm-out-bar"><i style="width:${pct}%"></i>${!off && now > a && now < b && done < G.perDay ? `<u style="left:calc(${Math.min(100, expect / G.perDay * 100)}% - 1px)" title="Where you'd be now on pace"></u>` : ''}</div>
       <div class="tm-out-msg">${msg}</div>
-      <div class="tm-out-mini"><div><b>${r.sent}</b><span>messages sent</span></div><div><b>${r.replies}</b><span>replies</span></div><div><b>${r.calls}</b><span>calls booked</span></div></div>`;
-    nudge(r.convs, expect, left, perHour, T, weekend, a, b);
+      ${G.auto ? '' : `<div class="tm-out-cnt"><button type="button" data-gadd="-1" aria-label="Remove one" ${done ? '' : 'disabled'}>−</button><button type="button" class="pri" data-gadd="1">+1</button><button type="button" data-gadd="5">+5</button><button type="button" data-gadd="10">+10</button><button type="button" class="set" id="tmOutSet">Set number</button></div>`}
+      <div class="tm-out-mini">${mini}</div>`;
+    nudge(done, expect, left, perHour, G, off, a, b);
+  }
+  // editing the goal, inside the card
+  function paintGoalEdit(box){
+    const G = goalT(), D = goalDraft || (goalDraft = {kind: G.kind, name: G.kind === 'custom' ? G.name : '', perDay: G.perDay, days: G.days});
+    const presetOn = (p) => p.kind === D.kind && (p.kind !== 'custom' || p.name === D.name);
+    const other = D.kind === 'custom' && !GOAL_PRESETS.some((p) => p.kind === 'custom' && p.name === D.name);
+    box.className = 'tm-card tm-out';
+    box.innerHTML = `<div class="tm-out-h"><div class="tm-out-t"><h3>Your daily goal</h3><small>Pick what you want to hit every day</small></div></div>
+      <div class="tm-goal-chips">${GOAL_PRESETS.map((p, i) => `<button type="button" data-gp="${i}" class="${presetOn(p) ? 'on' : ''}">${esc(p.name)}${p.auto ? '<em>auto</em>' : ''}</button>`).join('')}<button type="button" data-gp="other" class="${other || D.otherOpen ? 'on' : ''}">Something else</button></div>
+      ${other || D.otherOpen ? `<label class="tm-goal-f">What do you want to count?<input type="text" id="tmGName" maxlength="40" placeholder="For example: Proposals sent" value="${esc(other ? D.name : '')}"></label>` : ''}
+      <div class="tm-goal-row">
+        <label class="tm-goal-f">Every day<input type="number" id="tmGNum" min="1" max="${D.kind === 'convs' ? 200 : 10000}" value="${D.perDay}"></label>
+        <div class="tm-goal-f">Count on<div class="tm-goal-seg"><button type="button" data-gd="week" class="${D.days === 'week' ? 'on' : ''}">Weekdays</button><button type="button" data-gd="all" class="${D.days === 'all' ? 'on' : ''}">Every day</button></div></div>
+      </div>
+      <p class="tm-goal-note">${D.kind === 'custom' ? 'You count this yourself with the + buttons on the card.' : 'Counted for you from your DM log, as you save conversations with the Chrome extension.'}</p>
+      <div class="tm-goal-btns"><button type="button" class="tm-sec tm-small" id="tmGCancel">Cancel</button><button type="button" class="tm-pgo" id="tmGSave">Save goal</button></div>`;
+  }
+  function keepDraft(){ if(!goalDraft) return; const n = $('tmGNum'), nm = $('tmGName'); if(n) goalDraft.perDay = Math.round(+n.value || 0); if(nm) goalDraft.name = nm.value; }
+  function addToday(delta, exact){
+    const G = goalT(), k = dayKey(new Date()), n = Math.max(0, Math.min(100000, exact != null ? exact : logOf(k, G) + delta));
+    const L = Object.assign({}, settings.dailyLog); L[G.id] = Object.assign({}, typeof L[G.id] === 'object' ? L[G.id] : {}, {[k]: n}); settings.dailyLog = L;
+    pendLog[G.id] = Object.assign({}, pendLog[G.id], {[k]: n});
+    saveSettings({dailyLog: {[G.id]: {[k]: n}}}); renderOutreach();
+    setTimeout(() => { if(pendLog[G.id] && pendLog[G.id][k] === n){ delete pendLog[G.id][k]; if(!Object.keys(pendLog[G.id]).length) delete pendLog[G.id]; } }, 4000);
   }
   $('tmOut').addEventListener('click', (e) => {
-    if(e.target.id === 'tmOutEd'){ outEdit = true; renderOutreach(); setTimeout(() => { const i = $('tmOutIn'); if(i){ i.focus(); i.select(); } }, 20); }
-    if(e.target.id === 'tmOutOk'){ const n = Math.round(+$('tmOutIn').value || 0); if(n >= 1 && n <= 200){ settings.outreach = Object.assign({}, outT(), {perDay: n}); saveSettings({outreach: settings.outreach}); paintTgt(); } outEdit = false; renderOutreach(); renderFunnel(); }
+    const t = e.target.closest('button'); if(!t) return;
+    if(t.id === 'tmOutEd'){ outEdit = true; goalDraft = null; renderOutreach(); return; }
+    if(t.dataset.gadd){ addToday(+t.dataset.gadd); return; }
+    if(t.id === 'tmOutSet'){ const row = t.parentElement, k = dayKey(new Date());
+      row.innerHTML = `<input type="number" id="tmOutSetIn" min="0" max="100000" value="${logOf(k, goalT())}" aria-label="Today's number"><button type="button" class="pri" id="tmOutSetOk">Save</button><button type="button" id="tmOutSetNo">Cancel</button>`;
+      setTimeout(() => { const i = $('tmOutSetIn'); if(i){ i.focus(); i.select(); } }, 20); return; }
+    if(t.id === 'tmOutSetOk'){ const v = Math.round(+$('tmOutSetIn').value); if(!(v >= 0)){ showToast('Type a number, 0 or more.', true); return; } addToday(0, v); return; }
+    if(t.id === 'tmOutSetNo'){ renderOutreach(); return; }
+    if(t.dataset.gp){ keepDraft(); const D = goalDraft;
+      if(t.dataset.gp === 'other'){ D.otherOpen = true; if(D.kind !== 'custom' || GOAL_PRESETS.some((p) => p.kind === 'custom' && p.name === D.name)){ D.kind = 'custom'; D.name = ''; } }
+      else { const p = GOAL_PRESETS[+t.dataset.gp]; D.otherOpen = false; if(p.kind !== D.kind) D.days = p.kind === 'custom' ? 'all' : 'week'; D.kind = p.kind; D.name = p.kind === 'custom' ? p.name : '';
+        if(p.kind === 'convs') D.perDay = outT().perDay; }
+      renderOutreach(); if(D.otherOpen) setTimeout(() => { const i = $('tmGName'); if(i) i.focus(); }, 20); return; }
+    if(t.dataset.gd){ keepDraft(); goalDraft.days = t.dataset.gd; renderOutreach(); return; }
+    if(t.id === 'tmGCancel'){ outEdit = false; goalDraft = null; renderOutreach(); return; }
+    if(t.id === 'tmGSave'){ keepDraft(); const D = goalDraft, max = D.kind === 'convs' ? 200 : 10000;
+      if(D.kind === 'custom' && !String(D.name || '').trim()){ showToast('Give your goal a name, like “Proposals sent”.', true); const i = $('tmGName'); if(i) i.focus(); return; }
+      if(!(D.perDay >= 1 && D.perDay <= max)){ showToast(`Pick a daily number between 1 and ${max}.`, true); return; }
+      settings.daily = {kind: D.kind, name: D.kind === 'custom' ? String(D.name).trim().slice(0, 40) : '', perDay: D.perDay, days: D.days};
+      const patch = {daily: settings.daily};
+      if(D.kind === 'convs'){ settings.outreach = Object.assign({}, outT(), {perDay: D.perDay}); patch.outreach = settings.outreach; }
+      saveSettings(patch); try{ paintTgt(); }catch(err){}
+      outEdit = false; goalDraft = null; renderOutreach(); renderFunnel(); showToast(`Saved: ${D.perDay} ${goalT().unit} a day.`); }
   });
-  $('tmOut').addEventListener('keydown', (e) => { if(e.target.id === 'tmOutIn' && e.key === 'Enter') $('tmOutOk').click(); if(e.target.id === 'tmOutIn' && e.key === 'Escape'){ outEdit = false; renderOutreach(); } });
+  $('tmOut').addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' && e.target.id === 'tmOutSetIn') $('tmOutSetOk').click();
+    if(e.key === 'Escape' && e.target.id === 'tmOutSetIn') renderOutreach();
+    if(e.key === 'Enter' && (e.target.id === 'tmGNum' || e.target.id === 'tmGName')) $('tmGSave').click();
+    if(e.key === 'Escape' && outEdit){ outEdit = false; goalDraft = null; renderOutreach(); }
+  });
   // one nudge in the afternoon (two thirds into your day) when you're behind
-  function nudge(done, expect, left, perHour, T, weekend, a, b){
-    const now = Date.now(); if(weekend || now < a + (b - a) * 2 / 3 || now >= b || done >= expect || !left) return;
+  function nudge(done, expect, left, perHour, G, off, a, b){
+    const now = Date.now(); if(off || now < a + (b - a) * 2 / 3 || now >= b || done >= expect || !left) return;
     const k = 'ptOutNudge', today = dayKey(new Date()); try{ if(localStorage.getItem(k) === today) return; localStorage.setItem(k, today); }catch(e){ return; }
-    const text = `You're at ${done} of ${T.perDay} new conversations. ${left} to go: about ${Math.ceil(perHour)} an hour until ${T.end}.`;
+    const text = `You're at ${done} of ${G.perDay} ${G.unit}. ${left} to go: about ${Math.ceil(perHour)} an hour until ${G.end}.`;
     showToast(text);
-    try{ if('Notification' in window && Notification.permission === 'granted') new Notification('PalaTrack · Today’s outreach', {body: text, icon: 'favicon-192x192.png', tag: 'pt-out'}); }catch(e){}
+    try{ if('Notification' in window && Notification.permission === 'granted') new Notification('PalaTrack · Today’s goal', {body: text, icon: 'favicon-192x192.png', tag: 'pt-out'}); }catch(e){}
   }
   // fresh numbers while the page is open: the DM log every 5 minutes (and when you come back to the tab), the pace every minute
   setInterval(() => { if(document.visibilityState === 'visible'){ loadDmLogs(); loadBoardCalls(); } }, 5 * 60 * 1000);
@@ -3328,7 +3437,7 @@
     }, (e) => { arrived('sessions'); showToast('Couldn’t load your sessions: ' + (e.code || e.message), true); });
     setRef().onSnapshot((d) => { const x = d.exists ? d.data() : {};
       settings = {categories: x.categories || {}, plan: x.plan || [], focus: Object.assign({on: false, sites: DEFAULT_SITES.slice()}, x.focus || {}),
-        goal: x.goal || null, value: x.value || {}, reviews: x.reviews || {}, gap: x.gap || null, words: x.words || null, sound: x.sound || null, calc: x.calc || null, outreach: x.outreach || null, calsrc: x.calsrc || null};
+        goal: x.goal || null, value: x.value || {}, reviews: x.reviews || {}, gap: x.gap || null, words: x.words || null, sound: x.sound || null, calc: x.calc || null, outreach: x.outreach || null, calsrc: x.calsrc || null, daily: x.daily || null, dailyLog: mergeLog(x.dailyLog || {})};
       if(shown){ renderStats(); paintFocus(); } else arrived('settings'); paintGap(); paintWords(); if(extReady) syncWords(); try{ paintTgt(); paintCal(); }catch(e){}
       if(settings.sound && SND){ SND.set(settings.sound.id, settings.sound.vol); paintSnd(); } }, () => arrived('settings'));
     db.doc(`userDirectory/${uid}`).get().then((doc) => {
