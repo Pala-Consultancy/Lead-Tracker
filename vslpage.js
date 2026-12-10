@@ -513,6 +513,12 @@
     '.vsl.m-page .m-end-cv{width:170px;transform:none;box-shadow:0 30px 60px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06);}',
     '.vsl.m-page .m-end-t h2{color:#fff;font-size:clamp(28px,3.2vw,40px);} .vsl.m-page .m-end-t .v-note{color:rgba(244,245,248,.64);}',
     '.vsl.m-page .v-blk[data-blk="cta"].v-bg-soft{background:none;}',
+    /* a highlight in a section title shows as words in your accent colour (no marker box); on a dark band in the colour you picked */
+    '.vsl.m-page .v-sec h2 mark,.vsl.m-page .m-end h2 mark{background:none !important;color:var(--acc);padding:0;}',
+    '.vsl.m-page .v-bg-dark .v-sec h2 mark{color:var(--mk,#FDE68A);}',
+    /* a title right under the payments wall belongs to it: less space in between */
+    '.vsl.m-page .v-blk[data-blk="proof"] + .v-blk > .v-text,.vsl.m-page .v-blk[data-blk="proof"] + .v-addbar + .v-blk > .v-text{padding-top:56px;}',
+    '.vsl.m-page .v-text h2{font-size:clamp(28px,3.4vw,44px);letter-spacing:-.04em;line-height:1.08;}',
     '@media (max-width:820px){.vsl.m-dh .m-hero{padding-top:104px;padding-bottom:120px;} .vsl.m-dh .m-hero .v-sub{margin-left:auto;margin-right:auto;} .vsl.m-page .v-bul{grid-template-columns:1fr;} .vsl.m-page .m-end{padding:44px 26px;margin-left:16px;margin-right:16px;border-radius:22px;} .vsl.m-dh > .v-top{padding-top:20px;} .vsl.m-page .m-cover-w .m-bk,.vsl.m-page .m-peekw{max-width:240px;}}',
     '@media (max-width:640px){.vsl.m-dh .m-hero h1{font-size:34px;} .vsl.m-page .m-form{padding:28px 20px 22px;} .vsl .m-topcta{height:34px;padding:0 12px;font-size:12px;}}',
     '.vsl.v-phone.m-dh .m-hero{padding-top:104px;padding-bottom:120px;} .vsl.v-phone.m-dh .m-hero h1{font-size:34px;} .vsl.v-phone.m-page .v-bul{grid-template-columns:1fr;} .vsl.v-phone.m-page .m-cover-w .m-bk,.vsl.v-phone.m-page .m-peekw{max-width:240px;} .vsl.v-phone.m-page .m-end{padding:44px 26px;margin-left:16px;margin-right:16px;} .vsl.v-phone.m-page .m-form{padding:28px 20px 22px;} .vsl.v-phone .m-topcta{height:34px;padding:0 12px;font-size:12px;}',
@@ -908,7 +914,7 @@
     root.innerHTML = h;
     root.classList.toggle('m-dh', darkHero);
     // a highlight in the hero headline: keep its colour for the dark band
-    Array.prototype.forEach.call(root.querySelectorAll('.m-hero h1 mark'), function (m) { if (m.style.backgroundColor) m.style.setProperty('--mk', m.style.backgroundColor); });
+    Array.prototype.forEach.call(root.querySelectorAll('.m-hero h1 mark, .v-bg-dark h2 mark'), function (m) { if (m.style.backgroundColor) m.style.setProperty('--mk', m.style.backgroundColor); });
     var reveal = !gated || ctaAt < 0;
 
     // ----- editing in the preview: text, pictures, moving and hiding blocks, adding blocks -----
