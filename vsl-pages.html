@@ -36,6 +36,11 @@
   .fd-card:hover,.fd-card:focus-visible{border-color:var(--ind);transform:translateY(-2px);box-shadow:0 18px 36px -22px rgba(12,14,19,.35);outline:none;}
   .fd-th{display:block;aspect-ratio:16/9;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:#fff;} .fd-th svg{width:100%;height:100%;display:block;}
   .fd-nm{font-weight:600;font-size:14px;padding:0 4px;}
+  .pd-box{width:min(1080px,100%);}
+  .pd-th{position:relative;display:block;aspect-ratio:1/1;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:#fff;pointer-events:none;}
+  .pd-sc{position:absolute;left:0;top:0;width:1200px;height:1200px;overflow:hidden;transform-origin:0 0;}
+  .pd-sc .v-sticky{display:none !important;}
+  .pd-ds{display:block;color:var(--slate);font-size:12.5px;line-height:1.45;padding:0 4px;margin-top:-6px;}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 15px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:13.5px;text-decoration:none;white-space:nowrap;}
   .btn:hover{border-color:var(--slate2);} .btn:disabled{opacity:.5;cursor:default;}
   .btn.primary{border-color:var(--ind);background:var(--ind);color:#fff;} .btn.primary:hover{background:var(--ind2);}
@@ -354,8 +359,9 @@
   $('cards').addEventListener('click', (e) => { const c = e.target.closest('[data-open]'); if (c) openPage(c.dataset.open); });
   $('cards').addEventListener('keydown', (e) => { const c = e.target.closest('[data-open]'); if (c && e.key === 'Enter') openPage(c.dataset.open); });
   $('newBtn').addEventListener('click', async () => {
+    const design = await choosePageDesign(); if (!design) return;
     const id = db.collection('vslPages').doc().id, now = FV.serverTimestamp();
-    const page = VslPage.defaults(KIND);   // starts empty: nothing is filled in with your own name
+    const page = design.make();   // starts empty: nothing is filled in with your own name
     const doc = {workspaceId: wsId, createdBy: uid, name: CASE ? 'My case study' : MAG ? 'My lead magnet' : 'My VSL page', slug: '', live: false, page, createdAt: now, updatedAt: now};
     try { await db.doc('vslPages/' + id).set(doc); pages.unshift({id, ...doc, updatedAt: null}); openPage(id); }
     catch (e) { toast(e && e.code === 'permission-denied' ? (CASE ? 'Case studies' : MAG ? 'Lead magnets' : 'VSL pages') + ' are part of Premium. Upgrade in Billing & plans to make one.' : 'Could not make the page. Try again.', true); }
@@ -814,6 +820,83 @@
     const el = $('form').querySelector(`[data-k="${path}"]`); if (el && el !== document.activeElement) el.value = value;
     changed(true);
   }
+  // ---------- full page designs: what someone picks before their page exists ----------
+  const TOGG = ['bullets', 'proof', 'host', 'faq', 'client', 'stats', 'story', 'quote'];
+  const showOn = (P, k, on) => { if (TOGG.includes(k)) P[k].on = on; else { P.hidden = P.hidden || {}; P.hidden[k] = !on; } };
+  // a free section from one of the section designs, with its own words
+  const freeOf = (id, words, extra) => { const d = FREE_DESIGNS.find((x) => x.id === id), b = freeStarter(d); (words || []).forEach((w, i) => { if (w != null && b.els[i]) b.els[i].text = w; }); return Object.assign(b, extra || {}); };
+  const BUILT = {vsl: ['hero', 'video', 'cta', 'bullets', 'proof', 'host', 'faq', 'form'], case: ['hero', 'client', 'stats', 'video', 'story', 'quote', 'cta', 'form'], magnet: ['hero', 'form', 'stats', 'proof', 'bullets', 'host', 'faq', 'cta']};
+  // a page made of free sections (and the built-in parts that do the work: the video player, the form)
+  function freePage(P, plan) {
+    let n = 0; const order = [];
+    BUILT[KIND].forEach((k) => showOn(P, k, false));
+    plan.forEach((it) => {
+      if (typeof it === 'string') { showOn(P, it, true); order.push(it); return; }
+      const id = 'b' + Date.now().toString(36) + (n++) + Math.random().toString(36).slice(2, 5);
+      P.blocks[id] = it.block; if (it.look) P.look[id] = it.look; order.push(id);
+    });
+    BUILT[KIND].forEach((k) => { if (!order.includes(k)) order.push(k); });
+    P.order = order; return P;
+  }
+  // alternate a background on every other section after the headline
+  const stripes = (P, look) => { VslPage.orderOf(P).filter((k) => VslPage.shown(P, k) && k !== 'hero').forEach((k, i) => { if (i % 2 === 1) P.look[k] = Object.assign({}, look); }); return P; };
+  function pageDesigns() {
+    const base = () => VslPage.defaults(KIND);
+    const mainBtn = MAG ? 'Get the free guide' : CASE ? 'Get results like these' : 'Book your free call';
+    const freeHero = CASE ? freeOf('hero', ['CASE STUDY', 'How [client] got [result] in [time]', 'One line on who they are and what changed.', mainBtn])
+      : MAG ? freeOf('hero', ['FREE GUIDE', 'The name of your guide', 'One line on what they learn and why it matters to them.', mainBtn])
+      : freeOf('cta', ['Free training: how we help [who] get [result]', 'Watch the short video below to see the exact system, step by step.', null], {h: 380, look: null});
+    if (!CASE && !MAG) { freeHero.els = freeHero.els.slice(0, 2); freeHero.els.forEach((e, i) => { e.y = i ? 230 : 110; e.h = i ? 56 : 110; }); freeHero.els[0].fs = 52; }
+    const three = CASE ? freeOf('three', ['THE STORY', 'From where they started to where they are now', null, null, 'The challenge', 'Where they were stuck.', null, null, 'What we did', 'The steps we took together.', null, null, 'The result', 'What changed for them.'])
+      : MAG ? freeOf('three', ['WHAT’S INSIDE', 'What you’ll learn in this guide', null, null, 'First lesson', 'One line about it.', null, null, 'Second lesson', 'One line about it.', null, null, 'Third lesson', 'One line about it.'])
+      : freeOf('three', ['IN THIS VIDEO', 'What you’ll see in this video', null, null, 'The problem', 'Why most approaches don’t work.', null, null, 'The system', 'The exact steps, one by one.', null, null, 'The result', 'What it looks like when it works.']);
+    const cta = freeOf('cta', [CASE ? 'Want results like these?' : MAG ? 'Get the guide, free' : 'Ready to take the next step?', CASE ? 'Book a free call to see if we can do the same for you.' : MAG ? 'Enter your name and email and it lands in your inbox in a minute.' : 'Book a free call and leave with a clear plan, whether we work together or not.', mainBtn]);
+    cta.els[2].text = mainBtn;
+    const L = [
+      {id: 'classic', name: 'Classic', desc: 'Clean and light, every section ready to fill in.', make: () => base()},
+      {id: 'midnight', name: 'Midnight', desc: 'A dark page with ivory buttons. Calm and premium.', make: () => { const P = base(); P.style.theme = 'dark'; P.style.accent = '#F2EFE8'; return P; }},
+      {id: 'editorial', name: 'Editorial', desc: 'Elegant headings, black buttons, soft bands between sections.', make: () => { const P = base(); P.style.font = 'playfair'; P.style.accent = '#0C0E13'; if (!MAG) P.hero.layout = 'left'; return stripes(P, {bg: 'soft'}); }},
+      {id: 'warm', name: 'Warm', desc: 'Classic serif headings on warm sand, with a deep terracotta.', make: () => { const P = base(); P.style.font = 'serif'; P.style.accent = '#8A3B1E'; return stripes(P, {bg: 'custom', bgg: 'sand'}); }},
+      {id: 'free', name: 'Free design', desc: 'Every section is a canvas you design yourself, like Wix.', make: () => {
+        const P = base(), mk = (b) => { const look = b.look; delete b.look; return {block: b, look: look || undefined}; };
+        const plan = CASE ? [mk(freeHero), mk(freeOf('numbers', ['The results'])), 'video', mk(three), mk(freeOf('quote')), {block: cta, look: {bg: 'dark'}}, 'form']
+          : MAG ? [mk(freeHero), 'form', mk(three), mk(freeOf('numbers')), mk(freeOf('quote')), {block: cta, look: {bg: 'dark'}}]
+          : [mk(freeHero), 'video', mk(three), mk(freeOf('quote')), {block: cta, look: {bg: 'dark'}}, 'form'];
+        freePage(P, plan); if (!MAG) P.hidden.form = !(P.cta.action === 'form');
+        return P; }},
+      {id: 'blank', name: 'Blank canvas', desc: 'One empty canvas and your ' + (MAG ? 'sign-up form' : 'main button') + '. Build everything yourself.', make: () => {
+        const P = base(); freePage(P, [{block: freeOf('blank', [], {h: 640})}, MAG ? 'form' : 'cta']); return P; }}
+    ];
+    return L;
+  }
+  // sample words, only for the small pictures in the chooser
+  function sampleOf(P) {
+    const S = JSON.parse(JSON.stringify(P));
+    if (CASE) { Object.assign(S.hero, {headline: S.hero.headline || 'How a design studio doubled its revenue in 90 days', sub: 'From referrals only to a full calendar.'}); Object.assign(S.client, {name: 'Northline Studio', industry: 'Design', size: '12 people', location: 'Ghent, Belgium'}); S.stats.items = [{value: '+212%', label: 'more booked calls'}, {value: '11', label: 'new clients'}, {value: '€48k', label: 'new monthly revenue'}]; S.story.items = [{title: 'The challenge', body: 'All their work came from referrals, and some months were empty.'}, {title: 'What we did', body: 'A clear offer, a weekly outreach routine and a simple sales call.'}, {title: 'The result', body: 'Eleven new clients in three months, and a waiting list.'}]; Object.assign(S.quote, {text: 'For the first time we choose our clients, instead of waiting for them.', name: 'Client name', role: 'Founder'}); }
+    if (MAG) { Object.assign(S.hero, {headline: 'The Client Offer Playbook', sub: 'The exact offer that turns cold leads into booked calls.'}); S.bullets.items = ['How to name an offer people want', 'The three parts of a high-ticket offer', 'How to price it with confidence']; S.magnet.guide = 'The Client Offer Playbook'; }
+    S.cta.sticky = false; return S;
+  }
+  function choosePageDesign() {
+    const L = pageDesigns(), kindName = CASE ? 'case study' : MAG ? 'lead magnet' : 'VSL page';
+    return new Promise((done) => {
+      const ov = document.createElement('div'); ov.className = 'fd-ov';
+      ov.innerHTML = `<div class="fd-box pd-box" role="dialog" aria-label="Choose a design"><div class="fd-hd"><div><h3>Choose a design for your ${kindName}</h3><p>You can change every colour, font, section and picture afterwards. The small pictures use sample words: your page starts empty.</p></div><button type="button" class="fd-x" data-fdx aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>` +
+        `<div class="fd-grid pd-grid">${L.map((d, i) => `<button type="button" class="fd-card" data-pd="${i}"><span class="pd-th"><span class="pd-sc"></span></span><span class="fd-nm">${d.name}</span><span class="pd-ds">${d.desc}</span></button>`).join('')}</div></div>`;
+      const roots = [];
+      const close = (v) => { roots.forEach((r) => { try { r.__vslKill && r.__vslKill(); } catch (e) {} }); ov.remove(); document.removeEventListener('keydown', esc2, true); done(v); };
+      const esc2 = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } };
+      ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('[data-fdx]')) return close(null); const c = e.target.closest('[data-pd]'); if (c) close(L[+c.dataset.pd]); });
+      document.addEventListener('keydown', esc2, true);
+      document.body.appendChild(ov);
+      // the real page, drawn small
+      ov.querySelectorAll('.pd-sc').forEach((el, i) => {
+        const fit = () => { const w = el.parentElement.clientWidth; el.style.transform = 'scale(' + (w / 1200) + ')'; };
+        try { const r = document.createElement('div'); el.appendChild(r); VslPage.render(sampleOf(L[i].make()), r, {preview: true}); roots.push(r); } catch (e) { el.textContent = ''; }
+        fit(); setTimeout(fit, 60);
+      });
+      setTimeout(() => { const f = ov.querySelector('.fd-card'); if (f) f.focus(); }, 0);
+    });
+  }
   // ---------- free design: Wix-style sections ----------
   const newId = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   const FREE_NEW = {
@@ -856,8 +939,8 @@
     {id: 'numbers', name: 'Numbers', h: 440, els: [
       HD({text: 'Results that speak for themselves', fs: 40, al: 'center', x: 150, y: 80, w: 900, h: 56})]
       .concat([0, 1, 2].reduce((a, i) => a.concat([
-        HD({text: ['$90M+', '120+', '30 days'][i], fs: 64, al: 'center', x: 100 + i * 350, y: 190, w: 300, h: 80}),
-        TX({text: ['added to client revenue', 'high-ticket clients signed', 'to the first signed client'][i], fs: 16, al: 'center', x: 100 + i * 350, y: 284, w: 300, h: 24})]), []))},
+        HD({text: ['+212%', '48', '30 days'][i], fs: 64, al: 'center', x: 100 + i * 350, y: 190, w: 300, h: 80}),
+        TX({text: ['more booked calls', 'new clients signed', 'to the first result'][i], fs: 16, al: 'center', x: 100 + i * 350, y: 284, w: 300, h: 24})]), []))},
     {id: 'cta', name: 'Call-to-action band', h: 420, look: {bg: 'dark'}, els: [
       HD({text: 'Ready to fill your calendar?', fs: 48, al: 'center', x: 150, y: 110, w: 900, h: 64}),
       TX({text: 'Book a free call and leave with a clear plan, whether we work together or not.', fs: 18, al: 'center', x: 250, y: 200, w: 700, h: 56}),
