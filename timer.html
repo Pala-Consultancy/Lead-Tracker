@@ -2427,8 +2427,12 @@
       b.ref.collection('leads').where('callBookedAt', '>=', since).get().then((q) => q.docs.map((d) => { const x = d.data();
         return mine(x) ? {id: d.id, b: ms(x.callBookedAt), n: String(x.name || '').slice(0, 80)} : null; }).filter(Boolean)).catch(() => []),
       b.ref.collection('leads').where('status', '==', 'Won').get().then((q) => q.docs.map((d) => { const x = d.data();
-        return mine(x) ? {id: d.id, w: ms(x.statusChangedAt || x.updatedAt || x.createdAt)} : null; }).filter(Boolean)).catch(() => [])]))))
-      .then((lists) => { boardCalls = [].concat(...lists.map((l) => l[0])); boardWon = [].concat(...lists.map((l) => l[1]));
+        return mine(x) ? {id: d.id, w: ms(x.statusChangedAt || x.updatedAt || x.createdAt)} : null; }).filter(Boolean)).catch(() => []),
+      // leads set to "Call booked" without a booked date: a call booked on your landing page (Calendly moves the lead), or an older lead
+      b.ref.collection('leads').where('status', '==', 'Call booked').get().then((q) => q.docs.map((d) => { const x = d.data();
+        const t = ms(x.callBookedAt) || ms(x.statusChangedAt) || ms(x.updatedAt) || ms(x.createdAt);
+        return mine(x) && !x.callBookedAt && t ? {id: d.id, b: t, n: String(x.name || '').slice(0, 80)} : null; }).filter(Boolean)).catch(() => [])]))))
+      .then((lists) => { boardCalls = [].concat(...lists.map((l) => l[0]), ...lists.map((l) => l[2])); boardWon = [].concat(...lists.map((l) => l[1]));
         try{ localStorage.setItem(BC_KEY, JSON.stringify({uid, list: boardCalls, won: boardWon})); }catch(e){} renderResults(); renderValue(); })
       .catch((e) => console.warn('board calls', e));
   }
