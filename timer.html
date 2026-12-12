@@ -2413,7 +2413,7 @@
   const DM_KEY = 'ptDmLite';
   // only what the numbers need: when each message was sent and by whom, and when a call was booked
   const lite = (c) => ({m: (c.messages || []).map((x) => [x.from === 'me' ? 1 : 0, ms(x.at)]), b: ms(c.booked && c.booked.at) || ms(c.closed && c.closed.at) || ms(c.callBookedAt),   // the DM log keeps a booked call as booked.at (a won deal always had a call)
-    l: (c.prospect && c.prospect.lead && c.prospect.lead.leadId) || ''});
+    l: (c.prospect && c.prospect.lead && c.prospect.lead.leadId) || '', n: String((c.prospect && c.prospect.name) || '').toLowerCase().slice(0, 80)});
   try{ const c = JSON.parse(localStorage.getItem(DM_KEY) || 'null'); if(c && c.uid) dmLogs = c.list; }catch(e){}
   // calls you booked on your boards: every lead with a "Call booked" date, from all boards you can open
   let boardCalls = null; const BC_KEY = 'ptBoardCalls';
@@ -2454,6 +2454,26 @@
       try{ localStorage.setItem(CC_KEY, JSON.stringify({uid, list: calCalls, at: Date.now()})); }catch(e){}
     }catch(e){ console.warn('calendar calls', e); if(force) showToast('Couldn’t read your Google Calendar right now.', true); }
     paintCal(); renderResults(); renderValue();
+  }
+  // calls booked through Calendly (also on your landing pages), and calls booked on your landing pages
+  let cBooks = null, pBooks = null, cMine = false; const BK_KEY = 'ptBookings';
+  try{ const c = JSON.parse(localStorage.getItem(BK_KEY) || 'null'); if(c && c.uid){ cBooks = c.c; pBooks = c.p; cMine = !!c.m; } }catch(e){}
+  async function loadBookings(){ if(!wsId || !uid) return;
+    try{
+      // Calendly: every booking, wherever they booked (your landing page, your link, an email), when you connected it
+      let mine = false; try{ const c = await db.doc(`workspaces/${wsId}/callSettings/calendly`).get(); mine = !!(c.exists && c.data().connected && c.data().connectedBy === uid); }catch(e){}
+      let cb = [];
+      if(mine) cb = (await db.collection('callBookings').where('wsId', '==', wsId).get()).docs.map((d) => { const x = d.data();
+        if(x.status === 'canceled' || x.status === 'rescheduled') return null;   // a moved call comes in again as a new booking
+        return {id: d.id, t: ms(x.createdAt) || Date.parse(x.start || '') || 0, n: String(x.name || '').toLowerCase().slice(0, 80)}; }).filter((x) => x && x.t);
+      // your landing pages (VSL, case study, guide): calls booked in the calendar on the page
+      const pb = [], pages = await db.collection('vslPages').where('workspaceId', '==', wsId).where('createdBy', '==', uid).get();
+      await Promise.all(pages.docs.map((pg) => db.collection('vslStats').doc(pg.id).collection('days').where('workspaceId', '==', wsId).get().then((q) => q.docs.forEach((x) => {
+        const n = Math.min(50, +(x.data().booked) || 0), t = Date.parse(x.id + 'T12:00:00Z'); if(t) for(let i = 0; i < n; i++) pb.push({id: pg.id + x.id + i, t}); })).catch(() => {})));
+      cBooks = cb; pBooks = pb; cMine = mine;
+      try{ localStorage.setItem(BK_KEY, JSON.stringify({uid, c: cb, p: pb, m: mine})); }catch(e){}
+      renderResults(); renderValue();
+    }catch(e){ console.warn('bookings', e); }
   }
   function loadDmLogs(){ if(!wsId || !uid) return;
     const go = () => db.collection('linkedinDmLogs').where('workspaceId', '==', wsId).where('createdBy', '==', uid).get()
@@ -2612,7 +2632,7 @@
     try{ if('Notification' in window && Notification.permission === 'granted') new Notification('PalaTrack · Today’s goal', {body: text, icon: 'favicon-192x192.png', tag: 'pt-out'}); }catch(e){}
   }
   // fresh numbers while the page is open: the DM log every 5 minutes (and when you come back to the tab), the pace every minute
-  setInterval(() => { if(document.visibilityState === 'visible'){ loadDmLogs(); loadBoardCalls(); } }, 5 * 60 * 1000);
+  setInterval(() => { if(document.visibilityState === 'visible'){ loadDmLogs(); loadBoardCalls(); loadBookings(); } }, 5 * 60 * 1000);
   setInterval(() => { if(document.visibilityState === 'visible') renderOutreach(); }, 60 * 1000);
   let lastBack = Date.now();
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && Date.now() - lastBack > 60 * 1000){ lastBack = Date.now(); loadDmLogs(); } });
@@ -2655,7 +2675,7 @@
     box.innerHTML = `<div class="tm-fun"><div><p class="tm-fun-msgs">${r.sent} messages sent and ${r.replies} replies received ${pname}.</p><div class="tm-fun-steps">
         ${step('New conversations', need ? `${pc(r.convs, need)}% of the ${need} you needed` : 'started by you', r.convs, need ? pc(r.convs, need) + '%' : '', need ? 'of target' : '')}
         ${step('Got a reply', 'conversations that answered', r.replied, repR + '%', 'reply rate')}
-        ${step('Calls booked', 'DM log, board and calendar', r.calls, r.convs ? (r.calls ? '1 in ' + Math.max(1, Math.round(r.convs / r.calls)) : '0') : '–', 'conversations')}
+        ${step('Calls booked', 'DM log, board, Calendly, calendar and landing pages', r.calls, r.convs ? (r.calls ? '1 in ' + Math.max(1, Math.round(r.convs / r.calls)) : '0') : '–', 'conversations')}
         ${step('Clients won', 'leads moved to Won', r.won, r.calls ? winR + '%' : '–', 'of calls')}
       </div><div class="tm-fun-tip${good ? ' good' : ''}">${tip}</div></div>
       <div class="tm-fun-trend"><h4>The last 8 weeks</h4><p>New conversations per week, against your target (the dashed line). Booked calls underneath.</p><svg viewBox="0 -6 400 156" style="overflow:visible;color:var(--ink)">${bars}</svg></div></div>`;
@@ -2805,6 +2825,12 @@
     const booked = new Set(), names = [];
     (dmLogs || []).forEach((c, i) => { if(c.b >= from && c.b < to) booked.add(c.l || 'dm' + i); });
     (boardCalls || []).forEach((x) => { if(x.n && Math.abs(x.b - from) < 400 * 864e5) names.push([x.n.toLowerCase(), x.b]); if(x.b >= from && x.b < to) booked.add(x.id); });
+    // Calendly bookings: counted unless it's someone already counted from your DM log or board (same name, within 3 days)
+    const known = (dmLogs || []).filter((c) => c.b && c.n).map((c) => [c.n, c.b]).concat(names);
+    const sameAs = (n, t) => n && n.length > 2 && known.some(([k, b]) => k.length > 2 && (n.includes(k) || k.includes(n)) && Math.abs(b - t) < 3 * 864e5);
+    if(cMine) (cBooks || []).forEach((x) => { if(x.n) names.push([x.n, x.t]); if(x.t < from || x.t >= to || sameAs(x.n, x.t)) return; booked.add('c' + x.id); });
+    // calls booked on your landing pages: only when nothing else sees them (no Calendly connected, no calendar reading)
+    if(!cMine && !(calConn && calSrc().on)) (pBooks || []).forEach((x) => { if(x.t >= from && x.t < to) booked.add('p' + x.id); });
     // a calendar call counts unless it's someone already counted (their name is in the event's title, booked within 3 weeks)
     if(calSrc().on) (calCalls || []).forEach((x) => { if(x.t < from || x.t >= to) return; const t = x.n.toLowerCase();
       if(names.some(([n, b]) => n.length > 2 && t.includes(n) && Math.abs(b - x.t) < 21 * 864e5)) return; booked.add('g' + x.id); });
@@ -3442,7 +3468,7 @@
       if(settings.sound && SND){ SND.set(settings.sound.id, settings.sound.vol); paintSnd(); } }, () => arrived('settings'));
     db.doc(`userDirectory/${uid}`).get().then((doc) => {
       wsId = doc.exists ? doc.data().workspaceId : null; if(!wsId){ if(!dmLogs) dmLogs = []; renderResults(); return; }
-      loadDmLogs(); loadBoardCalls(); loadCalCalls();
+      loadDmLogs(); loadBoardCalls(); loadCalCalls(); loadBookings();
       const base = db.collection('tasks').where('workspaceId', '==', wsId);
       Promise.all([base.where('createdBy', '==', uid).get(), base.where('assignees', 'array-contains', uid).get()]).then(([a, b]) => {
         const map = new Map([...a.docs, ...b.docs].map((d) => [d.id, {id: d.id, ...d.data()}]));

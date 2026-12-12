@@ -6,7 +6,7 @@
    VslPage.render(page, root, opts)
      opts.preview   true in the editor: the delayed button shows straight away (with a note), nothing is tracked
      opts.variant   'a' or 'b' (A/B test of the headline)
-     opts.onEvent   (type, data) → 'play' | 'progress' {buckets: [0..19]} | 'cta' | 'reveal'
+     opts.onEvent   (type, data) → 'play' | 'progress' {buckets: [0..19]} | 'cta' | 'reveal' | 'booked' (a call booked in Calendly on the page)
      opts.onSubmit  (answers) → Promise: the application form (the server saves the lead)
      opts.slug      used to remember where someone stopped watching */
 (function () {
@@ -874,7 +874,8 @@
 
     function playerHTML(cls) {
       var h = '<div class="v-player ' + (cls || '') + '" data-player>';
-      if (!v) h += '<div class="v-poster" style="background:linear-gradient(135deg,' + acc + ',#0C0E13)"></div><div class="v-ov" style="cursor:default"><span class="v-paused"><span class="v-big">' + ICON.play + '</span><span>' + (opts.preview ? (CASE ? 'Optional: paste a video of your client under Client video. Without one, this block doesn’t show.' : 'Paste your video link under Video') : 'Video coming soon') + '</span></span></div>';
+      var pst = safeUrl(P.video.poster);
+      if (!v) h += '<div class="v-poster" style="background:' + (pst ? 'url(&quot;' + esc(pst) + '&quot;) center/cover' : 'linear-gradient(135deg,' + acc + ',#0C0E13)') + '"></div><div class="v-ov" style="cursor:default"><span class="v-paused"><span class="v-big">' + ICON.play + '</span><span' + (pst && !ED ? ' hidden' : '') + '>' + (opts.preview ? (CASE ? 'Optional: paste a video of your client under Client video. Without one, this block doesn’t show.' : 'Paste your video link under Video') : 'Video coming soon') + '</span></span></div>';
       else if (v.kind === 'iframe') h += '<iframe class="v-media" src="' + esc(v.src) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>';
       return h + '</div>';
     }
@@ -1617,6 +1618,11 @@
       m.innerHTML = '<div class="box"><button class="cls" type="button" aria-label="Close">' + ICON.x + '</button><iframe src="' + esc(u) + '" title="Book a call"></iframe></div>';
       m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.cls')) m.remove(); }); document.body.appendChild(m);
     };
+    // a call booked in the Calendly calendar on this page: counted for the page, and in your Time management numbers
+    if (!ED) { var bookedOnce = false; on(window, 'message', function (e) {
+      var o = String(e.origin || ''); if (bookedOnce || !/^https:\/\/([a-z0-9-]+\.)*calendly\.com$/i.test(o)) return;
+      if (e.data && e.data.event === 'calendly.event_scheduled') { bookedOnce = true; ev('booked'); }
+    }); }
     on(root, 'click', function (e) {
       var b = e.target.closest('[data-cta]'); if (!b) return;
       if (e.target.closest('[data-ed]')) { e.preventDefault(); return; }
