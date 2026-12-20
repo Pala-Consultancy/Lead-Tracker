@@ -1018,21 +1018,29 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     <div class="share" style="margin-top:10px"><span class="pin" id="dtPin"></span><button class="link" id="dtPinChange">Set a PIN</button><button class="link hidden" id="dtPinRemove">Remove PIN</button>
       <span style="margin-left:auto"></span><button class="link" id="dtNewLink">Make a new link</button></div>
     <div class="hint">Everyone with the link (and the PIN) can open it and complete steps. Making a new link turns the old one off straight away.</div>
-    <div class="hb" id="dtHome"></div>
-    <div class="hb od" id="dtOffer"></div>
   </div>
-  <div class="detail-grid">
-    <div class="sec"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0">What your client does</h3><span class="chip" id="dtChip"></span><span class="live-badge" title="Updates the moment your client does something"><i></i>Live</span></div>
+  <div class="dt-tabs" role="tablist" aria-label="Client details">
+    <button type="button" role="tab" data-dtab="steps">Steps<span class="dtn" id="dtnSteps"></span></button>
+    <button type="button" role="tab" data-dtab="files">Files<span class="dtn" id="dtnFiles"></span></button>
+    <button type="button" role="tab" data-dtab="act">Activity<span class="dtn" id="dtnAct"></span></button>
+    <button type="button" role="tab" data-dtab="access">Client access</button>
+  </div>
+  <div class="detail-grid" id="dtGrid">
+    <div class="sec" data-tabp="steps"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0">What your client does</h3><span class="chip" id="dtChip"></span><span class="live-badge" title="Updates the moment your client does something"><i></i>Live</span></div>
       <div class="dt-prog"><div class="dt-ring"><svg viewBox="0 0 64 64"><circle class="tr" cx="32" cy="32" r="27"/><circle class="vl" id="dtRing" cx="32" cy="32" r="27"/></svg><b id="dtPct">0%</b></div>
         <div style="flex:1;min-width:0"><b id="dtProg" class="dt-count"></b><div class="pbar"><i id="dtBar"></i></div><div class="meta"><span id="dtOpt"></span><span id="dtLast"></span></div></div></div>
         <div class="dt-visits" id="dtVisits"></div>
         <div class="dt-visits" id="dtVideos"></div>
       <div class="dt-call hidden" id="dtCall"></div>
       <div id="dtSteps" style="margin-top:8px"></div></div>
-    <div class="sec" id="dtInboxSec"><h3>📥 Files from your client</h3><div class="ntf" id="dtNotify"></div><div id="dtInbox"></div>
-      <h3 style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-soft)">📤 Documents you sent</h3><div id="dtOut"></div>
-      <button type="button" class="btn sm" id="dtSendDoc" style="margin-top:10px;width:100%">＋ Send a document</button><input type="file" id="dtSendFile" hidden></div>
-    <div class="sec"><h3>Activity</h3><div id="dtAct"></div></div>
+    <div class="sec" id="dtInboxSec" data-tabp="files"><div class="ntf" id="dtNotify"></div>
+      <div class="fl-cols"><div class="fl-col"><div class="fl-h"><h3>Files from your client</h3><span class="fl-sub" id="dtInSub"></span></div><div id="dtInbox"></div></div>
+      <div class="fl-col"><div class="fl-h"><h3>Documents you sent</h3><button type="button" class="btn sm" id="dtSendDoc">＋ Send a document</button></div><div id="dtOut"></div></div></div>
+      <input type="file" id="dtSendFile" hidden></div>
+    <div class="sec" data-tabp="act"><h3>Activity</h3><div id="dtAct"></div></div>
+    <div class="sec" data-tabp="access"><h3>Client access</h3><div class="hint" style="margin:-4px 0 14px">Give this client a button on their own PalaTrack home page, or access to Offer Doc.</div>
+      <div class="hb" id="dtHome"></div>
+      <div class="hb od" id="dtOffer"></div></div>
   </div>
   <div class="acts-row"><button class="btn" id="dtEdit">Edit page</button><button class="btn" id="dtCopyNew">Copy for a new client</button><button class="btn" id="dtArchive">Archive</button><span style="flex:1"></span><button class="btn danger" id="dtDelete">Delete</button></div>
 </div></div>
@@ -2253,6 +2261,21 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   ['dtSteps', 'dtInbox'].forEach((id) => { const el = $(id); if (!el) return;
     new MutationObserver(() => clampNotes(el)).observe(el, {childList: true, subtree: true});
     el.addEventListener('click', (e) => { const m = e.target.closest('[data-more-note]'); if (!m) return; e.stopPropagation(); const n = m.closest('.fc-note'), open = n.classList.toggle('clamp'); m.textContent = open ? 'Show more' : 'Show less'; }, true); });
+  // ---------- the detail page in three tabs (Steps · Files · Activity), and rows that open ----------
+  const dtOpen = new Map(); let dtActAll = false;
+  let dtTab = (() => { try { return localStorage.getItem('ptCpDtTab') || 'steps'; } catch (e) { return 'steps'; } })();
+  function paintTab() {
+    document.querySelectorAll('[data-dtab]').forEach((b) => { const on = b.dataset.dtab === dtTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    document.querySelectorAll('[data-tabp]').forEach((x) => x.classList.toggle('tab-off', x.dataset.tabp !== dtTab));
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-dtab]');
+    if (t) { dtTab = t.dataset.dtab; try { localStorage.setItem('ptCpDtTab', dtTab); } catch (err) { /* ignore */ } paintTab(); return; }
+    const h = e.target.closest('#dtOv .fold-h');
+    if (h) { const f = h.closest('.fold'), k = f.dataset.fk; dtOpen.set(k, !f.classList.contains('open')); renderDetail(); return; }
+    if (e.target.closest('[data-actmore]')) { dtActAll = !dtActAll; renderDetail(); return; }
+    const fb = e.target.closest('#dtOv .fold-b'); if (fb) { const f = fb.closest('.fold'); if (f) dtOpen.set(f.dataset.fk, true); }   // working inside a row keeps it open
+  }, true);
   function renderDetail() {
     const p = current, steps = tasksOf(p), prog = p.progress || {};
     const {done, total, pct, optional} = progressOf(p);
@@ -2319,19 +2342,41 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
         ${answer}${ups ? `<div class="flist">${ups}</div>` : ''}</div>
         ${s.type === 'todo' ? `<button class="btn sm" data-mark="${esc(s.id)}">${r.done ? 'Undo' : 'Mark done'}</button>` : ''}</div>`;
     }).join('') : '<div class="hint">This page has nothing for your client to do. Add a to-do, an upload request or a question with “Edit page”.</div>';
-    const inbox = (p.inbox || []).slice().reverse(), FI = (t) => /^video\//.test(t) ? '🎬' : /^image\//.test(t) ? '🖼️' : /^audio\//.test(t) ? '🎵' : /pdf/.test(t) ? '📕' : /zip/.test(t) ? '🗜️' : '📄';
-    $('dtInbox').innerHTML = inbox.length ? inbox.map((x, i) => `<div class="inb"><div class="inb-h"><b>${esc(x.by || 'Your client')}</b> sent ${x.files && x.files.length ? `${x.files.length} file${x.files.length === 1 ? '' : 's'}` : 'a message'}<small>${ago(x.at)}</small></div>
-      ${x.message ? `<div class="inb-msg">${esc(x.message)}</div>` : ''}
-      ${(x.files || []).length ? `<div class="flist">${x.files.map((f, j) => fileCard(f, `data-inb="${inbox.length - 1 - i}:${j}"`, `i:${inbox.length - 1 - i}:${j}`, '')).join('')}</div>` : ''}</div>`).join('')
+    const inbox = (p.inbox || []).slice().reverse();
+    const toReview = inbox.reduce((n, x) => n + (x.files || []).filter((f) => !f.review).length, 0);
+    const revLabel = (st) => st === 'yes' ? 'Approved' : st === 'edit' ? 'Approved with changes' : st === 'no' ? 'Not approved' : 'To review';
+    $('dtInbox').innerHTML = inbox.length ? inbox.map((x, i) => {
+      const idx = inbox.length - 1 - i, key = p.id + ':' + (x.id || x.at || idx), files = x.files || [];
+      const pending = files.filter((f) => !f.review).length;
+      const open = dtOpen.has(key) ? dtOpen.get(key) : pending > 0;          // files still to review start open
+      const sts = files.map((f) => f.review ? (f.review.status === 'yes' || f.review.status === 'edit' ? f.review.status : 'no') : '');
+      const st = pending ? 'todo' : sts.includes('no') ? 'no' : sts.includes('edit') ? 'edit' : sts.length ? 'yes' : '';
+      const what = files.length ? (files.length === 1 ? files[0].name : `${files.length} files`) : 'A message';
+      return `<div class="inb fold${open ? ' open' : ''}" data-fk="${esc(key)}"><button type="button" class="fold-h" aria-expanded="${open}">
+          <span class="fold-t"><b title="${esc(what)}">${esc(what)}</b><small>${esc(x.by || 'Your client')} · ${ago(x.at)}</small></span>
+          ${files.length ? `<span class="rvb ${st}">${pending ? `${pending} to review` : revLabel(st)}</span>` : ''}<span class="fold-c" aria-hidden="true"></span></button>
+        ${open ? `<div class="fold-b">${x.message ? `<div class="inb-msg">${esc(x.message)}</div>` : ''}
+        ${files.length ? `<div class="flist">${files.map((f, j) => fileCard(f, `data-inb="${idx}:${j}"`, `i:${idx}:${j}`, '')).join('')}</div>` : ''}</div>` : ''}</div>`; }).join('')
       : '<div class="hint">Nothing yet. On their page, your client can send you documents and videos with a message, under “Send us files”. You’ll see them here.</div>';
+    $('dtInSub').textContent = toReview ? `${toReview} to review` : inbox.length ? 'All reviewed' : '';
+    $('dtInSub').classList.toggle('todo', !!toReview);
     paintNotify(p);
     const out = (p.outbox || []).slice().reverse();
-    $('dtOut').innerHTML = (sendUp ? `<div class="out-up">Uploading ${esc(sendUp.name)}… ${sendUp.pct}%</div>` : '') + (out.length ? out.map((x, i) => `<div class="out-item"><div class="oh"><span class="nm">📄 ${esc(x.name)}</span><small style="margin:0">${fsize(x.size)}</small></div>
-        <small>${x.replyTo ? `New version of “${esc(x.replyTo)}” · ` : ''}sent by ${esc(x.by || 'you')} ${ago(x.at)} · your client sees it</small>${x.message ? `<q>${esc(x.message)}</q>` : ''}
-        <div class="ob"><button class="link" data-oopen="${out.length - 1 - i}">Download</button><button class="link" data-orm="${out.length - 1 - i}" style="color:var(--slate)">Remove</button></div></div>`).join('')
+    $('dtOut').innerHTML = (sendUp ? `<div class="out-up">Uploading ${esc(sendUp.name)}… ${sendUp.pct}%</div>` : '') + (out.length ? out.map((x, i) => {
+      const idx = out.length - 1 - i, key = p.id + ':o:' + (x.at || idx), open = dtOpen.get(key) === true;
+      return `<div class="out-item fold${open ? ' open' : ''}" data-fk="${esc(key)}"><button type="button" class="fold-h" aria-expanded="${open}">
+          <span class="fold-t"><b title="${esc(x.name)}">${esc(x.name)}</b><small>${x.replyTo ? 'New version · ' : ''}${esc(x.by || 'you')} · ${ago(x.at)} · ${fsize(x.size)}</small></span><span class="fold-c" aria-hidden="true"></span></button>
+        ${open ? `<div class="fold-b">${x.replyTo ? `<small>New version of “${esc(x.replyTo)}” · your client sees it</small>` : '<small>Your client sees it on their page</small>'}${x.message ? `<q>${esc(x.message)}</q>` : ''}
+        <div class="ob"><button class="link" data-oopen="${idx}">Download</button><button class="link" data-orm="${idx}" style="color:var(--slate)">Remove</button></div></div>` : ''}</div>`; }).join('')
       : (sendUp ? '' : `<div class="hint">Send your client a document, or a new version of one of their files with “↩ Send back”. They see it on their page under “Documents from ${esc((myName || 'you').split(/\s+/)[0])}”.</div>`));
-    const act = (p.activity || []).slice().reverse().slice(0, 40);
-    $('dtAct').innerHTML = act.length ? act.map((a) => `<div class="act-item"><b>${esc(a.by)}</b> ${esc(a.text)}<small>${ago(a.at)}${a.client ? '' : ' · your team'}</small></div>`).join('') : '<div class="hint">Nothing yet. Activity from your client shows up here.</div>';
+    const actAll = (p.activity || []).slice().reverse(), act = actAll.slice(0, dtActAll ? 200 : 12);
+    $('dtAct').innerHTML = act.length ? act.map((a) => `<div class="act-item"><b>${esc(a.by)}</b> ${esc(a.text)}<small>${ago(a.at)}${a.client ? '' : ' · your team'}</small></div>`).join('')
+      + (actAll.length > 12 ? `<button type="button" class="link act-more" data-actmore>${dtActAll ? 'Show less' : `Show all ${Math.min(actAll.length, 200)}`}</button>` : '') : '<div class="hint">Nothing yet. Activity from your client shows up here.</div>';
+    const stepsDone = steps.filter((s) => (prog[s.id] || {}).done).length;
+    $('dtnSteps').textContent = steps.length ? `${stepsDone}/${steps.length}` : '';
+    $('dtnFiles').textContent = toReview ? String(toReview) : ''; $('dtnFiles').classList.toggle('hot', !!toReview);
+    $('dtnAct').textContent = actAll.length ? String(Math.min(actAll.length, 200)) : '';
+    paintTab();
   }
   $('dtCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('dtLink').value); showToast('Link copied.' + (current.hasPin ? ' Send the PIN separately.' : '')); } catch (e) { $('dtLink').select(); document.execCommand('copy'); showToast('Link copied.'); } });
   // ---------- the partnership: since when, how long it's been running, and (if you set one) its length ----------
@@ -2852,5 +2897,47 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   })(0);
 })();
 </script>
+<style id="cpDetailTabs">
+/* one client: three tabs instead of three columns, and rows that open (the page got very long) */
+.dt-tabs{display:flex;gap:4px;margin:18px 0 12px;padding:4px;border-radius:12px;background:var(--panel-alt);border:1px solid var(--border-soft);width:max-content;max-width:100%;}
+.dt-tabs button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:9px;font-size:14px;font-weight:600;color:var(--slate);}
+.dt-tabs button:hover{color:var(--ink);}
+.dt-tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(15,17,21,.08),0 0 0 1px var(--border-soft);}
+.dt-tabs button:focus-visible{outline:2px solid var(--accent,#4F46E5);outline-offset:2px;}
+.dtn{font-size:12px;font-weight:600;color:var(--slate-light);font-variant-numeric:tabular-nums;}
+.dtn:empty{display:none;} .dtn.hot{color:#fff;background:#E5484D;border-radius:99px;padding:1px 7px;min-width:18px;text-align:center;}
+#dtGrid.detail-grid{display:block !important;}
+#dtGrid > .sec.tab-off{display:none !important;}
+#dtGrid > .sec{width:auto !important;max-width:none !important;}
+.fl-cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;margin-top:14px;}
+@media (max-width:980px){ .fl-cols{grid-template-columns:1fr;} }
+.fl-h{display:flex;align-items:center;gap:10px;margin-bottom:12px;min-height:32px;}
+.fl-h h3{margin:0 !important;} .fl-h .btn{margin-left:auto;}
+.fl-sub{font-size:12.5px;color:var(--slate-light);} .fl-sub.todo{color:#B42335;font-weight:600;}
+.fold{padding:0 !important;overflow:hidden;}
+.fold-h{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;}
+.fold-h:hover{background:var(--panel-alt);}
+.fold-h:focus-visible{outline:2px solid var(--accent,#4F46E5);outline-offset:-2px;}
+.fold-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.fold-t b{font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fold-t small{font-size:12px;color:var(--slate-light);margin:0 !important;display:block;}
+.fold-c{width:8px;height:8px;border-right:1.6px solid var(--slate-light);border-bottom:1.6px solid var(--slate-light);transform:rotate(45deg) translate(-2px,-2px);flex:none;transition:transform .2s;}
+.fold.open .fold-c{transform:rotate(-135deg) translate(-2px,-2px);}
+.fold-b{padding:2px 14px 14px;border-top:1px solid var(--border-soft);padding-top:12px;}
+.fold .rvb{flex:none;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel-alt);color:var(--slate);}
+.fold .rvb.todo{background:#FFF6E8;color:#9A5B0B;} .fold .rvb.yes{background:#ECF7F1;color:#1F7A55;} .fold .rvb.edit{background:#EEF3FF;color:#2647B5;} .fold .rvb.no{background:#FDF0F1;color:#B42335;}
+.inb.fold{margin-bottom:8px;}
+.out-item.fold{margin-top:0 !important;margin-bottom:8px;}
+.out-item.fold .fold-b small{display:block;color:var(--slate);}
+.act-more{display:block;margin:12px 0 0;font-size:13px;}
+html[data-theme="dark"] .fold .rvb.todo{background:rgba(245,170,70,.12);color:#F2B866;} html[data-theme="dark"] .fold .rvb.yes{background:rgba(70,192,143,.12);color:#5FD3A3;}
+html[data-theme="dark"] .fold .rvb.no{background:rgba(242,112,94,.12);color:#F2877A;} html[data-theme="dark"] .fold .rvb.edit{background:rgba(120,150,255,.12);color:#9DB4FF;}
+#dtInboxSec .ntf.add{flex-wrap:nowrap !important;} #dtInboxSec .ntf.add .btn{width:auto !important;margin:0 !important;flex:none;}
+#dtInboxSec .ntf{margin-bottom:4px !important;}
+.sec[data-tabp="access"] .hb + .hb{margin-top:12px;}
+.sec[data-tabp="steps"] > div:first-child h3{flex:none !important;} .sec[data-tabp="steps"] > div:first-child .live-badge{margin-left:auto;}
+#dtInboxSec .fc-act{display:flex !important;flex-wrap:wrap;gap:6px;grid-template-columns:none !important;}
+#dtInboxSec .fc-act .rv{flex:1 1 auto;white-space:nowrap;width:auto !important;}
+</style>
 </body>
 </html>
