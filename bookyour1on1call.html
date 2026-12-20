@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="page-version" content="2026-12-06-booking-palatrack-v1">
+<meta name="page-version" content="2026-12-06-booking-palatrack-v2">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Marketing | Pala Consultancy</title>
 <meta name="description" content="Consistently scale your client acquisition with the PALA Growth Pyramid, a pre-selling system by Pala Consultancy.">
@@ -198,11 +198,12 @@
 
   /* ---------- Booking ---------- */
   .booking .sec-head { margin-bottom: 48px; }
-  .booking-frame { max-width: 642px; margin: 0 auto; border-radius: 22px; overflow: hidden; background: #101827; border: 1px solid var(--line-2); box-shadow: 0 50px 110px -50px rgba(0,0,0,.9); color-scheme: dark; }
+  .booking-frame { position: relative; max-width: 720px; margin: 0 auto; border-radius: 24px; overflow: hidden; background: #111214; box-shadow: 0 0 0 1px rgba(255,255,255,.09), 0 60px 120px -50px rgba(0,0,0,.95), 0 30px 80px -60px rgba(242,107,29,.35); isolation: isolate; }
+  .booking-frame::before { content: ""; position: absolute; z-index: 2; left: 48px; right: 48px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(242,107,29,.6), transparent); pointer-events: none; }
   .cal-wrap { position: relative; }
-  .cal-frame { height: 760px; overflow: hidden; background: #101827; transition: height .25s ease; }
-  .cal-frame iframe { display: block; width: 100%; height: 100%; border: 0; background: #101827; color-scheme: dark; }
-  .cal-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; padding: 24px; text-align: center; color: var(--muted); background: #101827; }
+  .cal-frame { height: 760px; overflow: hidden; background: #111214; transition: height .3s var(--ease); }
+  .cal-frame iframe { display: block; width: 100%; height: 100%; border: 0; overflow: hidden; }
+  .cal-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; padding: 24px; text-align: center; color: var(--muted); background: #111214; }
   .cal-loading b { color: var(--text); font-weight: 600; }
   .cal-loading a { font-size: .86rem; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
   .cal-loading.slow span { font-size: .92rem; max-width: 32ch; }
@@ -261,7 +262,7 @@
     .pp-item.active .pp-sol { padding: 4px 20px 28px 22px; }
     .pp-sol-inner h3 { font-size: 1.35rem; margin: 14px 0 12px; }
     .pp-desc { font-size: .98rem; }
-    .booking-frame { border-radius: 16px; }
+    .booking-frame { border-radius: 18px; }
     .footer-in { flex-direction: column; gap: 8px; }
   }
 
@@ -716,15 +717,43 @@
       const f = document.createElement('iframe');
       f.title = 'Book your 1:1 call';
       f.src = box.dataset.src;
+      f.setAttribute('scrolling', 'no');
       f.addEventListener('load', () => {
         hideLoading();
-        // same website: size the frame to the calendar itself, so there is never a scrollbar inside it
+        // same website: let the booking page grow to its full height and size the frame to it,
+        // so the calendar never shows a scrollbar of its own
         try {
-          const d = f.contentDocument; if (!d) return;
-          const fit = () => setH(Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0));
+          const d = f.contentDocument, w = f.contentWindow; if (!d || !d.documentElement) return;
+          let st = d.getElementById('pala-embed-fit');
+          if (!st) {
+            st = d.createElement('style'); st.id = 'pala-embed-fit';
+            st.textContent = 'html,body{height:auto!important;max-height:none!important;overflow:visible!important}html{scrollbar-width:none!important}::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}';
+            (d.head || d.documentElement).appendChild(st);
+          }
+          const unlock = () => {
+            // a page built as a full-screen app scrolls inside a box: open that box up
+            d.querySelectorAll('body *').forEach(el => {
+              if (el.scrollHeight <= el.clientHeight + 2) return;
+              const cs = w.getComputedStyle(el);
+              if (!/(auto|scroll)/.test(cs.overflowY) || el.clientHeight < w.innerHeight * 0.5) return;
+              el.style.setProperty('overflow-y', 'visible', 'important');
+              el.style.setProperty('height', 'auto', 'important');
+              el.style.setProperty('max-height', 'none', 'important');
+            });
+          };
+          let raf = 0;
+          const fit = () => {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => {
+              unlock();
+              const b = d.body, h = Math.max(d.documentElement.scrollHeight, b ? b.scrollHeight : 0, b ? Math.ceil(b.getBoundingClientRect().height) : 0);
+              setH(h);
+            });
+          };
           fit();
           if ('ResizeObserver' in window) { const ro = new ResizeObserver(fit); ro.observe(d.documentElement); if (d.body) ro.observe(d.body); }
-          [300, 1000, 2500].forEach(t => setTimeout(fit, t));
+          if ('MutationObserver' in window && d.body) new MutationObserver(fit).observe(d.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+          [300, 1000, 2500, 5000].forEach(t => setTimeout(fit, t));
         } catch (err) { /* different website: keep the fixed height */ }
       });
       box.appendChild(f);
