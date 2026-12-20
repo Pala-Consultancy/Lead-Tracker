@@ -188,6 +188,26 @@
     .main{padding:30px 20px 24px;} .cbar{position:sticky;bottom:12px;} .wkhead{flex-wrap:wrap;} .wkhead .tzr{order:3;width:100%;}
   }
   @media (max-width:560px){ #tlist.c5 .tl,#tlist.c6 .tl{grid-template-columns:repeat(4,1fr);} .tl{grid-template-columns:repeat(3,1fr);} }
+
+  /* phone with country code */
+  .phw{position:relative;display:flex;align-items:center;}
+  .phw input{padding-left:118px !important;}
+  .ccb{position:absolute;left:6px;top:6px;bottom:6px;display:inline-flex;align-items:center;gap:7px;padding:0 10px 0 12px;border:0;border-right:1px solid var(--line2);border-radius:10px 0 0 10px;background:transparent;cursor:pointer;font-size:14.5px;color:var(--ink);z-index:1;}
+  .ccb:hover{background:var(--soft);} .ccb b{font-weight:600;font-size:12.5px;letter-spacing:.04em;} .ccb span{color:var(--ink2);font-variant-numeric:tabular-nums;}
+  .ccb svg{width:14px;height:14px;fill:none;stroke:var(--ink3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .ccb:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(14,15,18,.12);}
+  .f{position:relative;}
+  .ccpop{position:absolute;left:0;right:0;top:100%;margin-top:6px;z-index:30;background:#fff;border:1px solid var(--line2);border-radius:16px;box-shadow:0 24px 50px -24px rgba(14,15,18,.35);overflow:hidden;animation:up .16s ease-out;}
+  .ccs{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);}
+  .ccs svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--ink3);stroke-width:2;stroke-linecap:round;}
+  .ccs input{border:0 !important;box-shadow:none !important;height:48px !important;padding:0 !important;background:transparent !important;}
+  .ccl{max-height:280px;overflow:auto;padding:6px;scrollbar-width:thin;}
+  .ccl button{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer;font-size:14px;color:var(--ink);}
+  .ccl button:hover,.ccl button:focus{background:var(--soft);outline:none;} .ccl button.on{background:var(--ink);color:#fff;} .ccl button.on em{color:rgba(255,255,255,.7);}
+  .ccl b{font-size:11.5px;font-weight:600;letter-spacing:.06em;color:var(--ink3);} .ccl button.on b{color:rgba(255,255,255,.7);}
+  .ccl em{font-style:normal;color:var(--ink3);font-variant-numeric:tabular-nums;}
+  .ccl hr{border:0;border-top:1px solid var(--line);margin:6px 8px;}
+  .ccn{padding:14px;color:var(--ink3);font-size:14px;margin:0;}
 </style>
 </head>
 <body>
@@ -295,6 +315,68 @@
     try { sessionStorage.removeItem('ptBook:' + slug); } catch (x) { /* ignore */ }
   }
 
+  // ---------- phone: country code picker ----------
+  const COUNTRIES = 'AF|Afghanistan|93;AL|Albania|355;DZ|Algeria|213;AS|American Samoa|1;AD|Andorra|376;AO|Angola|244;AI|Anguilla|1;AG|Antigua and Barbuda|1;AR|Argentina|54;AM|Armenia|374;AW|Aruba|297;AU|Australia|61;AT|Austria|43;AZ|Azerbaijan|994;BS|Bahamas|1;BH|Bahrain|973;BD|Bangladesh|880;BB|Barbados|1;BY|Belarus|375;BE|Belgium|32;BZ|Belize|501;BJ|Benin|229;BM|Bermuda|1;BT|Bhutan|975;BO|Bolivia|591;BA|Bosnia and Herzegovina|387;BW|Botswana|267;BR|Brazil|55;VG|British Virgin Islands|1;BN|Brunei|673;BG|Bulgaria|359;BF|Burkina Faso|226;BI|Burundi|257;KH|Cambodia|855;CM|Cameroon|237;CA|Canada|1;CV|Cape Verde|238;KY|Cayman Islands|1;CF|Central African Republic|236;TD|Chad|235;CL|Chile|56;CN|China|86;CO|Colombia|57;KM|Comoros|269;CG|Congo|242;CD|Congo (DRC)|243;CK|Cook Islands|682;CR|Costa Rica|506;CI|Côte d’Ivoire|225;HR|Croatia|385;CU|Cuba|53;CW|Curaçao|599;CY|Cyprus|357;CZ|Czechia|420;DK|Denmark|45;DJ|Djibouti|253;DM|Dominica|1;DO|Dominican Republic|1;EC|Ecuador|593;EG|Egypt|20;SV|El Salvador|503;GQ|Equatorial Guinea|240;ER|Eritrea|291;EE|Estonia|372;SZ|Eswatini|268;ET|Ethiopia|251;FO|Faroe Islands|298;FJ|Fiji|679;FI|Finland|358;FR|France|33;GF|French Guiana|594;PF|French Polynesia|689;GA|Gabon|241;GM|Gambia|220;GE|Georgia|995;DE|Germany|49;GH|Ghana|233;GI|Gibraltar|350;GR|Greece|30;GL|Greenland|299;GD|Grenada|1;GP|Guadeloupe|590;GU|Guam|1;GT|Guatemala|502;GG|Guernsey|44;GN|Guinea|224;GW|Guinea-Bissau|245;GY|Guyana|592;HT|Haiti|509;HN|Honduras|504;HK|Hong Kong|852;HU|Hungary|36;IS|Iceland|354;IN|India|91;ID|Indonesia|62;IR|Iran|98;IQ|Iraq|964;IE|Ireland|353;IM|Isle of Man|44;IL|Israel|972;IT|Italy|39;JM|Jamaica|1;JP|Japan|81;JE|Jersey|44;JO|Jordan|962;KZ|Kazakhstan|7;KE|Kenya|254;KI|Kiribati|686;XK|Kosovo|383;KW|Kuwait|965;KG|Kyrgyzstan|996;LA|Laos|856;LV|Latvia|371;LB|Lebanon|961;LS|Lesotho|266;LR|Liberia|231;LY|Libya|218;LI|Liechtenstein|423;LT|Lithuania|370;LU|Luxembourg|352;MO|Macao|853;MG|Madagascar|261;MW|Malawi|265;MY|Malaysia|60;MV|Maldives|960;ML|Mali|223;MT|Malta|356;MH|Marshall Islands|692;MQ|Martinique|596;MR|Mauritania|222;MU|Mauritius|230;YT|Mayotte|262;MX|Mexico|52;FM|Micronesia|691;MD|Moldova|373;MC|Monaco|377;MN|Mongolia|976;ME|Montenegro|382;MS|Montserrat|1;MA|Morocco|212;MZ|Mozambique|258;MM|Myanmar|95;NA|Namibia|264;NR|Nauru|674;NP|Nepal|977;NL|Netherlands|31;NC|New Caledonia|687;NZ|New Zealand|64;NI|Nicaragua|505;NE|Niger|227;NG|Nigeria|234;KP|North Korea|850;MK|North Macedonia|389;NO|Norway|47;OM|Oman|968;PK|Pakistan|92;PW|Palau|680;PS|Palestine|970;PA|Panama|507;PG|Papua New Guinea|675;PY|Paraguay|595;PE|Peru|51;PH|Philippines|63;PL|Poland|48;PT|Portugal|351;PR|Puerto Rico|1;QA|Qatar|974;RE|Réunion|262;RO|Romania|40;RU|Russia|7;RW|Rwanda|250;KN|Saint Kitts and Nevis|1;LC|Saint Lucia|1;VC|Saint Vincent and the Grenadines|1;WS|Samoa|685;SM|San Marino|378;ST|São Tomé and Príncipe|239;SA|Saudi Arabia|966;SN|Senegal|221;RS|Serbia|381;SC|Seychelles|248;SL|Sierra Leone|232;SG|Singapore|65;SX|Sint Maarten|1;SK|Slovakia|421;SI|Slovenia|386;SB|Solomon Islands|677;SO|Somalia|252;ZA|South Africa|27;KR|South Korea|82;SS|South Sudan|211;ES|Spain|34;LK|Sri Lanka|94;SD|Sudan|249;SR|Suriname|597;SE|Sweden|46;CH|Switzerland|41;SY|Syria|963;TW|Taiwan|886;TJ|Tajikistan|992;TZ|Tanzania|255;TH|Thailand|66;TL|Timor-Leste|670;TG|Togo|228;TO|Tonga|676;TT|Trinidad and Tobago|1;TN|Tunisia|216;TR|Türkiye|90;TM|Turkmenistan|993;TC|Turks and Caicos Islands|1;TV|Tuvalu|688;UG|Uganda|256;UA|Ukraine|380;AE|United Arab Emirates|971;GB|United Kingdom|44;US|United States|1;VI|U.S. Virgin Islands|1;UY|Uruguay|598;UZ|Uzbekistan|998;VU|Vanuatu|678;VA|Vatican City|39;VE|Venezuela|58;VN|Vietnam|84;YE|Yemen|967;ZM|Zambia|260;ZW|Zimbabwe|263'.split(';').map((x) => { const [iso, name, code] = x.split('|'); return {iso, name, code}; });
+  const byIso = (i) => COUNTRIES.find((c) => c.iso === i);
+  const TZC = {'Europe/Brussels': 'BE', 'Europe/Amsterdam': 'NL', 'Europe/Paris': 'FR', 'Europe/Berlin': 'DE', 'Europe/London': 'GB', 'Europe/Madrid': 'ES', 'Europe/Rome': 'IT', 'Europe/Lisbon': 'PT',
+    'Europe/Zurich': 'CH', 'Europe/Vienna': 'AT', 'Europe/Luxembourg': 'LU', 'Europe/Dublin': 'IE', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO', 'Europe/Copenhagen': 'DK', 'Europe/Helsinki': 'FI',
+    'Europe/Warsaw': 'PL', 'Europe/Prague': 'CZ', 'Europe/Athens': 'GR', 'Europe/Bucharest': 'RO', 'Europe/Istanbul': 'TR', 'Europe/Budapest': 'HU', 'Europe/Sofia': 'BG', 'Europe/Kyiv': 'UA', 'Europe/Kiev': 'UA',
+    'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Phoenix': 'US', 'America/Los_Angeles': 'US', 'America/Toronto': 'CA', 'America/Vancouver': 'CA', 'America/Mexico_City': 'MX',
+    'America/Sao_Paulo': 'BR', 'America/Argentina/Buenos_Aires': 'AR', 'America/Bogota': 'CO', 'Asia/Dubai': 'AE', 'Asia/Singapore': 'SG', 'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN', 'Asia/Tokyo': 'JP',
+    'Asia/Shanghai': 'CN', 'Asia/Hong_Kong': 'HK', 'Asia/Riyadh': 'SA', 'Asia/Qatar': 'QA', 'Asia/Jerusalem': 'IL', 'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU', 'Australia/Brisbane': 'AU', 'Australia/Perth': 'AU',
+    'Pacific/Auckland': 'NZ', 'Africa/Johannesburg': 'ZA', 'Africa/Lagos': 'NG', 'Africa/Casablanca': 'MA', 'Africa/Cairo': 'EG', 'Africa/Nairobi': 'KE'};
+  function guessCountry() {
+    if (TZC[tz]) return TZC[tz];
+    for (const l of navigator.languages || [navigator.language || '']) { const m = /-([A-Z]{2})$/i.exec(l || ''); if (m && byIso(m[1].toUpperCase())) return m[1].toUpperCase(); }
+    return (page && TZC[page.tz]) || 'BE';
+  }
+  let cc = null;
+  // a saved +32 470… number back into country + local part
+  function splitPhone(v) {
+    v = String(v || '').trim(); if (!/^\+/.test(v)) return {iso: cc || guessCountry(), local: v};
+    const digits = v.replace(/[^\d]/g, ''), pref = cc || guessCountry();
+    const hits = COUNTRIES.filter((c) => digits.startsWith(c.code)).sort((a, b) => b.code.length - a.code.length || (b.iso === pref) - (a.iso === pref));
+    if (!hits.length) return {iso: pref, local: v};
+    const h = hits.find((c) => c.code === hits[0].code && c.iso === pref) || hits[0];
+    return {iso: h.iso, local: v.replace(/^\+\s*/, '').replace(new RegExp('^' + h.code.split('').join('\\s*') + '\\s*'), '')};
+  }
+  // what is saved: always international
+  function fullPhone() {
+    const i = $('iPhone'); if (!i) return '';
+    let v = i.value.trim(); if (!v) return '';
+    if (/^(\+|00)/.test(v)) return '+' + v.replace(/^(\+|00)\s*/, '');
+    const c = byIso(cc) || byIso('BE');
+    if (!['IT', 'SM', 'VA'].includes(c.iso)) v = v.replace(/^0+\s*/, '');
+    return `+${c.code} ${v}`;
+  }
+  const phoneHtml = (ph, val) => { const sp = splitPhone(val); cc = sp.iso; const c = byIso(cc);
+    return `<div class="f"><label for="iPhone">Phone number ${ph === 'optional' ? '<small>(optional)</small>' : ''}</label>
+      <div class="phw"><button type="button" class="ccb" id="ccBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Country code: ${esc(c.name)} +${c.code}"><b>${c.iso}</b><span>+${c.code}</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
+      <input type="tel" id="iPhone" autocomplete="tel-national" maxlength="30" value="${esc(sp.local)}" placeholder="${c.iso === 'BE' ? '470 12 34 56' : c.iso === 'NL' ? '6 12345678' : c.iso === 'US' || c.iso === 'CA' ? '(555) 123-4567' : c.iso === 'GB' ? '7700 900123' : 'Your number'}"></div>
+      <div class="ccpop hidden" id="ccPop"><div class="ccs"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="text" id="ccSearch" placeholder="Search a country or code" autocomplete="off" aria-label="Search a country"></div><div class="ccl" id="ccList" role="listbox"></div></div></div>`; };
+  function wirePhone() {
+    const btn = $('ccBtn'); if (!btn) return;
+    const pop = $('ccPop'), list = $('ccList'), q = $('ccSearch');
+    const draw = () => { const t = q.value.trim().toLowerCase().replace(/^\+/, '');
+      const top = [cc, 'BE', 'NL', 'FR', 'DE', 'GB', 'US'].filter((x, i, a) => a.indexOf(x) === i);
+      const rows = (t ? COUNTRIES.filter((c) => c.name.toLowerCase().includes(t) || c.iso.toLowerCase() === t || c.code.startsWith(t))
+        : top.map(byIso).filter(Boolean).concat([null], COUNTRIES.filter((c) => !top.includes(c.iso))));
+      list.innerHTML = rows.map((c) => c ? `<button type="button" role="option" data-iso="${c.iso}" class="${c.iso === cc ? 'on' : ''}"><b>${c.iso}</b><span>${esc(c.name)}</span><em>+${c.code}</em></button>` : '<hr>').join('') || '<p class="ccn">No country found</p>'; };
+    const open = () => { pop.classList.remove('hidden'); btn.setAttribute('aria-expanded', 'true'); q.value = ''; draw(); q.focus(); const on = list.querySelector('.on'); if (on) on.scrollIntoView({block: 'nearest'}); };
+    const close = (focusInput) => { pop.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); if (focusInput) $('iPhone').focus(); };
+    const pick = (iso) => { const c = byIso(iso); if (!c) return; cc = iso; btn.innerHTML = `<b>${c.iso}</b><span>+${c.code}</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>`; btn.setAttribute('aria-label', `Country code: ${c.name} +${c.code}`); close(true); };
+    btn.onclick = () => pop.classList.contains('hidden') ? open() : close();
+    q.oninput = draw;
+    q.onkeydown = (e) => { const items = [...list.querySelectorAll('button')], i = items.indexOf(document.activeElement);
+      if (e.key === 'Enter') { e.preventDefault(); const f = items[0]; if (f) pick(f.dataset.iso); } else if (e.key === 'Escape') close(true); else if (e.key === 'ArrowDown') { e.preventDefault(); if (items[0]) items[0].focus(); } };
+    list.onkeydown = (e) => { const items = [...list.querySelectorAll('button')], i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); (items[i + 1] || items[i]).focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0) q.focus(); else items[i - 1].focus(); } else if (e.key === 'Escape') close(true); };
+    list.onclick = (e) => { const b = e.target.closest('[data-iso]'); if (b) pick(b.dataset.iso); };
+    document.addEventListener('mousedown', (e) => { if (!pop.classList.contains('hidden') && !e.target.closest('#ccPop') && !e.target.closest('#ccBtn')) close(); });
+    // pasted a full +44… number: pick that country
+    $('iPhone').addEventListener('change', () => { const v = $('iPhone').value.trim(); if (/^(\+|00)/.test(v)) { const sp = splitPhone('+' + v.replace(/^(\+|00)\s*/, '')); if (byIso(sp.iso)) { pick(sp.iso); $('iPhone').value = sp.local; } } });
+  }
+
   // ---------- step 1a: name and email (saved as soon as they click Continue) ----------
   const hasQuestions = () => (page.questions || []).length > 0 || page.noteField !== false;
   let note = '';
@@ -307,20 +389,21 @@
       <form id="fDet" novalidate>
         <div class="f half"><label for="iName">Name</label><input type="text" id="iName" autocomplete="name" maxlength="120" value="${esc(v.name || '')}" required></div>
         <div class="f half"><label for="iEmail">Email</label><input type="email" id="iEmail" autocomplete="email" maxlength="200" value="${esc(v.email || '')}" required></div>
-        ${ph !== 'hidden' ? `<div class="f"><label for="iPhone">Phone number ${ph === 'optional' ? '<small>(optional)</small>' : ''}</label><input type="tel" id="iPhone" autocomplete="tel" maxlength="40" value="${esc(v.phone || '')}"></div>` : ''}
+        ${ph !== 'hidden' ? phoneHtml(ph, v.phone) : ''}
         <input class="hp" id="iWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
         <button class="btn wide" id="bNext" type="submit">Continue ${IC.right}</button>
         <div class="err" id="eDet" role="alert"></div>
         <p class="note">When you continue, your details are saved so ${esc(who)} can follow up with you, even if you don’t finish booking.</p>
       </form></div>`;
+    wirePhone();
     if (!v.name) setTimeout(() => { const n = $('iName'); if (n && window.innerWidth > 980) n.focus(); }, 50);
     $('fDet').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = $('iName').value.trim(), email = $('iEmail').value.trim(), phone = $('iPhone') ? $('iPhone').value.trim() : '';
+      const name = $('iName').value.trim(), email = $('iEmail').value.trim(), phone = fullPhone();
       const err = (t) => { $('eDet').textContent = t; };
       if (!name) { err('Fill in your name.'); $('iName').focus(); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err('Fill in a valid email address.'); $('iEmail').focus(); return; }
-      if (ph === 'required' && phone.replace(/\D/g, '').length < 6) { err('Fill in your phone number.'); $('iPhone').focus(); return; }
+      if ((ph === 'required' || $('iPhone') && $('iPhone').value.trim()) && ($('iPhone') ? $('iPhone').value : '').replace(/\D/g, '').length < 6) { err('Fill in your phone number.'); $('iPhone').focus(); return; }
       err('');
       // saved in the background: with questions they go on right away (answering saves everything again)
       const saving = call({a: 'start', p: slug, name, email, phone, tz, partial: true, website: $('iWeb').value}).catch(() => ({}));
