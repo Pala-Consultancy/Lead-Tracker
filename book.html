@@ -285,39 +285,68 @@
     try { sessionStorage.removeItem('ptBook:' + slug); } catch (x) { /* ignore */ }
   }
 
-  // ---------- step 1: details (saved as soon as they click Next) ----------
+  // ---------- step 1a: name and email (saved as soon as they click Continue) ----------
+  const hasQuestions = () => (page.questions || []).length > 0 || page.noteField !== false;
+  let note = '';
+  const busy = (b, on, label) => { b.disabled = on; b.innerHTML = on ? '<span class="spin" style="width:16px;height:16px;border-color:rgba(255,255,255,.3);border-top-color:#fff"></span>' : `${label} ${IC.right}`; };
   function details() {
     mode = 'details'; side();
     const ph = page.askPhone, who = (page.host && page.host.name) || 'we';
     const v = me || {};
-    $('main').innerHTML = `${stepsBar(1)}<div class="fade"><h2>Tell us about you</h2><p class="lead">A few details first, then you choose a time that suits you.</p>
+    $('main').innerHTML = `${stepsBar(1)}<div class="fade"><h2>Tell us about you</h2><p class="lead">Start with your name and email${hasQuestions() ? ', then a few quick questions' : ''}.</p>
       <form id="fDet" novalidate>
         <div class="f half"><label for="iName">Name</label><input type="text" id="iName" autocomplete="name" maxlength="120" value="${esc(v.name || '')}" required></div>
         <div class="f half"><label for="iEmail">Email</label><input type="email" id="iEmail" autocomplete="email" maxlength="200" value="${esc(v.email || '')}" required></div>
         ${ph !== 'hidden' ? `<div class="f"><label for="iPhone">Phone number ${ph === 'optional' ? '<small>(optional)</small>' : ''}</label><input type="tel" id="iPhone" autocomplete="tel" maxlength="40" value="${esc(v.phone || '')}"></div>` : ''}
-        ${(page.questions || []).map(qHtml).join('')}
-        ${page.noteField !== false ? `<div class="f"><label for="iNote">Anything you’d like to share before the call? <small>(optional)</small></label><textarea id="iNote" maxlength="1500"></textarea></div>` : ''}
         <input class="hp" id="iWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button class="btn wide" id="bNext" type="submit">Continue to pick a time ${IC.right}</button>
+        <button class="btn wide" id="bNext" type="submit">Continue ${IC.right}</button>
         <div class="err" id="eDet" role="alert"></div>
         <p class="note">When you continue, your details are saved so ${esc(who)} can follow up with you, even if you don’t finish booking.</p>
       </form></div>`;
-    wireQuestions();
+    if (!v.name) setTimeout(() => { const n = $('iName'); if (n && window.innerWidth > 980) n.focus(); }, 50);
     $('fDet').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = $('iName').value.trim(), email = $('iEmail').value.trim(), phone = $('iPhone') ? $('iPhone').value.trim() : '', note = $('iNote') ? $('iNote').value.trim() : '';
+      const name = $('iName').value.trim(), email = $('iEmail').value.trim(), phone = $('iPhone') ? $('iPhone').value.trim() : '';
       const err = (t) => { $('eDet').textContent = t; };
       if (!name) { err('Fill in your name.'); $('iName').focus(); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err('Fill in a valid email address.'); $('iEmail').focus(); return; }
       if (ph === 'required' && phone.replace(/\D/g, '').length < 6) { err('Fill in your phone number.'); $('iPhone').focus(); return; }
-      const miss = missingQuestion();
-      if (miss) { err('Answer this question: ' + miss.label); const el = document.querySelector(`.q[data-qid="${CSS.escape(miss.id)}"]`); if (el) { el.classList.add('bad'); el.scrollIntoView({block: 'center', behavior: 'smooth'}); const f = el.querySelector('input,textarea,button'); if (f) f.focus({preventScroll: true}); } return; }
-      err(''); $('bNext').disabled = true; $('bNext').innerHTML = '<span class="spin" style="width:16px;height:16px;border-top-color:#fff"></span>';
-      const r = await call({a: 'start', p: slug, name, email, phone, note, tz, answers: ans, website: $('iWeb').value}).catch(() => ({}));
-      if (r.ok && r.disqualified) { me = {name, email, phone}; turnedAway(r.outcome); window.scrollTo(0, 0); return; }
-      if (!r.ok) { $('bNext').disabled = false; $('bNext').innerHTML = `Continue to pick a time ${IC.right}`; err(r.error || 'Something went wrong. Try again.'); return; }
+      err(''); busy($('bNext'), true);
+      const r = await call({a: 'start', p: slug, name, email, phone, tz, partial: true, website: $('iWeb').value}).catch(() => ({}));
+      if (!r.ok) { busy($('bNext'), false, 'Continue'); err(r.error || 'Something went wrong. Try again.'); return; }
       sid = r.s; me = {name, email, phone};
       try { sessionStorage.setItem('ptBook:' + slug, JSON.stringify({s: sid, me})); } catch (x) { /* ignore */ }
+      if (hasQuestions()) questions(); else pickTime();
+      window.scrollTo(0, 0);
+    });
+  }
+
+  // ---------- step 1b: your questions ----------
+  function questions() {
+    mode = 'questions'; side();
+    const who = (page.host && page.host.name) || '', first = me && me.name ? me.name.split(/\s+/)[0] : '';
+    $('main').innerHTML = `${stepsBar(1)}<div class="fade"><button class="back" id="bBack">${IC.left}Change your name or email</button>
+      <h2>${first ? `Thanks, ${esc(first)}` : 'A few quick questions'}</h2><p class="lead">${(page.questions || []).length ? `A few quick questions, so ${who ? esc(who) : 'we'} can prepare for your call.` : 'Anything to add before you pick a time?'}</p>
+      <form id="fQ" novalidate>
+        ${(page.questions || []).map(qHtml).join('')}
+        ${page.noteField !== false ? `<div class="f"><label for="iNote">Anything you’d like to share before the call? <small>(optional)</small></label><textarea id="iNote" maxlength="1500">${esc(note)}</textarea></div>` : ''}
+        <button class="btn wide" id="bQ" type="submit">Continue and pick your time ${IC.right}</button>
+        <div class="err" id="eQ" role="alert"></div>
+      </form></div>`;
+    $('bBack').onclick = () => { details(); window.scrollTo(0, 0); };
+    wireQuestions();
+    const nt = $('iNote'); if (nt) nt.addEventListener('input', () => { note = nt.value; });
+    $('fQ').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = (t) => { $('eQ').textContent = t; };
+      const miss = missingQuestion();
+      if (miss) { err('Answer this question: ' + miss.label); const el = document.querySelector(`.q[data-qid="${CSS.escape(miss.id)}"]`); if (el) { el.classList.add('bad'); el.scrollIntoView({block: 'center', behavior: 'smooth'}); const f = el.querySelector('input,textarea,button'); if (f) f.focus({preventScroll: true}); } return; }
+      err(''); busy($('bQ'), true);
+      const r = await call({a: 'start', p: slug, name: me.name, email: me.email, phone: me.phone, note: note.trim(), tz, answers: ans}).catch(() => ({}));
+      if (r.ok && r.disqualified) { turnedAway(r.outcome); window.scrollTo(0, 0); return; }
+      if (!r.ok) { busy($('bQ'), false, 'Continue and pick your time'); err(r.error || 'Something went wrong. Try again.'); return; }
+      sid = r.s;
+      try { sessionStorage.setItem('ptBook:' + slug, JSON.stringify({s: sid, me, answered: true})); } catch (x) { /* ignore */ }
       pickTime(); window.scrollTo(0, 0);
     });
   }
@@ -343,14 +372,14 @@
     const groups = [['Morning', (h) => h < 12], ['Afternoon', (h) => h >= 12 && h < 17], ['Evening', (h) => h >= 17]].map(([n, f]) => [n, (days[day] || []).filter((t) => f(hourOf(t)))]).filter((g) => g[1].length);
     const tzs = (() => { try { return Intl.supportedValuesOf('timeZone'); } catch (e) { return [tz, 'Europe/Brussels', 'Europe/London', 'America/New_York', 'America/Los_Angeles', 'Asia/Dubai']; } })();
     if (!tzs.includes(tz)) tzs.unshift(tz);
-    $('main').innerHTML = `${mode === 'move' ? '' : stepsBar(2)}<div class="fade">${mode === 'move' ? `<button class="back" id="bBack">${IC.left}Back</button>` : (manage ? '' : `<button class="back" id="bBack">${IC.left}Change your details</button>`)}
+    $('main').innerHTML = `${mode === 'move' ? '' : stepsBar(2)}<div class="fade">${mode === 'move' ? `<button class="back" id="bBack">${IC.left}Back</button>` : (manage ? '' : `<button class="back" id="bBack">${IC.left}${hasQuestions() ? 'Change your answers' : 'Change your details'}</button>`)}
       <h2>${mode === 'move' ? 'Choose a new time' : 'Choose your time'}</h2><p class="lead">${esc(dayFmt(day, {weekday: 'long', day: 'numeric', month: 'long'}))} · ${(days[day] || []).length} open ${(days[day] || []).length === 1 ? 'time' : 'times'}</p>
       <div class="wkhead"><b>${esc(span)}</b><span class="tzr">${IC.globe}<select id="tzSel" aria-label="Time zone">${tzs.map((z) => `<option value="${esc(z)}"${z === tz ? ' selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`).join('')}</select></span><div class="mnav"><button type="button" id="mPrev" aria-label="Previous week" ${wk <= firstWk ? 'disabled' : ''}>${IC.left}</button><button type="button" id="mNext" aria-label="Next week" ${wk >= lastWk ? 'disabled' : ''}>${IC.right}</button></div></div>
       <div class="week">${tiles}</div>
       <div id="tlist" class="${(days[day] || []).length > 20 ? 'c6' : (days[day] || []).length > 12 ? 'c5' : ''}">${groups.map(([n, ts]) => `<div class="tg"><h4>${n}<span>${ts.length}</span></h4><div class="tl">${ts.map((t) => `<button type="button" data-t="${t}">${esc(timeOf(t))}</button>`).join('')}</div></div>`).join('') || '<div class="empty">No free times this day.</div>'}</div>
       <div class="err" id="eTime" role="alert"></div></div>
       <div class="cbar"><div><div class="tx" id="cTx"><small>Nothing chosen yet</small><b>Pick a time above</b></div><button class="btn" id="bGo" disabled>${mode === 'move' ? 'Move my call' : 'Confirm'} ${IC.right}</button></div></div>`;
-    const bb = $('bBack'); if (bb) bb.onclick = () => { if (mode === 'move') { mode = 'manage'; manageView(); } else details(); };
+    const bb = $('bBack'); if (bb) bb.onclick = () => { if (mode === 'move') { mode = 'manage'; manageView(); } else if (hasQuestions()) questions(); else details(); };
     const goWeek = (n) => { const w = addDays(wk, n * 7); day = keys.find((k) => k >= w && k < addDays(w, 7)) || day; month = w; pickTime(); };
     $('mPrev').onclick = () => goWeek(-1); $('mNext').onclick = () => goWeek(1);
     $('tzSel').onchange = (e) => { tz = e.target.value; day = null; month = null; pickTime(); };
@@ -367,6 +396,7 @@
   async function confirmTime(t) {
     const go = $('bGo'), label = go ? go.innerHTML : ''; if (go) { go.disabled = true; go.innerHTML = '<span class="spin" style="width:16px;height:16px;border-color:rgba(255,255,255,.3);border-top-color:#fff"></span>'; }
     const r = mode === 'move' ? await call({a: 'move', m: manage, start: t, tz}).catch(() => ({})) : await call({a: 'book', p: slug, s: sid, start: t, tz}).catch(() => ({}));
+    if (r.needAnswers) { questions(); window.scrollTo(0, 0); return; }
     if (r.status === 409 && r.slots) { slots = r.slots; chosen = null; pickTime(); $('eTime').textContent = r.error; return; }
     if (!r.ok) { if (go) { go.disabled = false; go.innerHTML = label; } $('eTime').textContent = r.error || 'Something went wrong. Try again.'; return; }
     try { sessionStorage.removeItem('ptBook:' + slug); } catch (x) { /* ignore */ }
@@ -421,14 +451,15 @@
   // ---------- start ----------
   async function load() {
     if (!slug && !manage) { $('side').innerHTML = ''; $('main').innerHTML = '<h2>This booking link isn’t complete</h2><p class="lead">Check the link you were sent.</p>'; return; }
-    try { const saved = JSON.parse(sessionStorage.getItem('ptBook:' + slug) || 'null'); if (saved && !sid) { sid = saved.s; me = saved.me; } } catch (e) { /* ignore */ }
+    let answered = true;
+    try { const saved = JSON.parse(sessionStorage.getItem('ptBook:' + slug) || 'null'); if (saved && !sid) { sid = saved.s; me = saved.me; answered = saved.answered === true; } } catch (e) { /* ignore */ }
     const r = await call(manage ? {a: 'page', m: manage} : {a: 'page', p: slug, s: sid}).catch(() => ({}));
     if (!r.ok) { $('card').style.gridTemplateColumns = '1fr'; $('side').classList.add('hidden'); $('main').innerHTML = `<h2>${esc(r.error || 'This page couldn’t load')}</h2><p class="lead">${r.status ? '' : 'Check your connection and try again.'}</p>`; return; }
     page = r.page; slots = r.slots || []; booking = r.booking || null;
     if (r.me) me = r.me;
     if (page.accent) document.documentElement.style.setProperty('--accent', page.accent);
     if (booking) { manageView(); return; }
-    if (sid && me) pickTime(); else details();
+    if (sid && me) { if (!answered && hasQuestions()) questions(); else pickTime(); } else details();
   }
   load();
 })();
