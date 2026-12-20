@@ -154,6 +154,30 @@
     .tl{grid-template-columns:repeat(3,1fr);} .week .wl{display:none;} .ticket{grid-template-columns:1fr;} .ticket .td{flex-direction:row;align-items:baseline;gap:12px;padding:18px 20px;} .ticket .td b{font-size:38px;margin:0;}
     .cbar > div{padding-left:16px;gap:12px;} .cbar .btn{padding:0 18px;}
   }
+
+  /* ---------- fit the time step on one screen ---------- */
+  .main{padding:36px clamp(28px,5vw,88px) 28px;}
+  .steps{margin-bottom:34px;}
+  .back{margin-bottom:14px;}
+  h2{font-size:30px;margin-bottom:6px;} .lead{margin-bottom:24px;font-size:15px;}
+  .wkhead{gap:14px;margin-bottom:12px;} .wkhead b{margin-right:auto;}
+  .wkhead .tzr{margin:0;font-size:12.5px;} .wkhead .tzr select{font-size:12.5px;font-weight:500;color:var(--ink2);}
+  .week{margin-bottom:24px;gap:6px;}
+  .week button{padding:10px 0 9px;border-radius:14px;gap:2px;} .week button b{font-size:21px;}
+  .tg{margin-bottom:16px;} .tg h4{margin-bottom:8px;}
+  .tl{grid-template-columns:repeat(4,1fr);gap:7px;} #tlist.c5 .tl{grid-template-columns:repeat(5,1fr);} #tlist.c6 .tl{grid-template-columns:repeat(6,1fr);}
+  .tl button{height:42px;border-radius:11px;font-size:14px;}
+  .cbar{position:sticky;left:auto;right:auto;bottom:16px;margin-top:8px;padding:0;display:block;pointer-events:auto;}
+  .main > .cbar{width:100% !important;max-width:620px !important;}
+  .cbar > div{max-width:none;box-shadow:0 14px 34px -20px rgba(14,15,18,.3);}
+  @media (max-height:860px) and (min-width:981px){
+    .main{padding-top:24px;} .steps{margin-bottom:22px;} .steps span{padding-top:9px;} h2{font-size:26px;} .lead{margin-bottom:16px;}
+    .week{margin-bottom:16px;} .week button{padding:8px 0 7px;} .week button b{font-size:19px;} .tg{margin-bottom:12px;} .tl button{height:38px;} .cbar .btn{height:44px;}
+  }
+  @media (max-width:980px){
+    .main{padding:30px 20px 24px;} .cbar{position:sticky;bottom:12px;} .wkhead{flex-wrap:wrap;} .wkhead .tzr{order:3;width:100%;}
+  }
+  @media (max-width:560px){ #tlist.c5 .tl,#tlist.c6 .tl{grid-template-columns:repeat(4,1fr);} .tl{grid-template-columns:repeat(3,1fr);} }
 </style>
 </head>
 <body>
@@ -312,10 +336,9 @@
     if (!tzs.includes(tz)) tzs.unshift(tz);
     $('main').innerHTML = `${mode === 'move' ? '' : stepsBar(2)}<div class="fade">${mode === 'move' ? `<button class="back" id="bBack">${IC.left}Back</button>` : (manage ? '' : `<button class="back" id="bBack">${IC.left}Change your details</button>`)}
       <h2>${mode === 'move' ? 'Choose a new time' : 'Choose your time'}</h2><p class="lead">${esc(dayFmt(day, {weekday: 'long', day: 'numeric', month: 'long'}))} · ${(days[day] || []).length} open ${(days[day] || []).length === 1 ? 'time' : 'times'}</p>
-      <div class="wkhead"><b>${esc(span)}</b><div class="mnav"><button type="button" id="mPrev" aria-label="Previous week" ${wk <= firstWk ? 'disabled' : ''}>${IC.left}</button><button type="button" id="mNext" aria-label="Next week" ${wk >= lastWk ? 'disabled' : ''}>${IC.right}</button></div></div>
+      <div class="wkhead"><b>${esc(span)}</b><span class="tzr">${IC.globe}<select id="tzSel" aria-label="Time zone">${tzs.map((z) => `<option value="${esc(z)}"${z === tz ? ' selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`).join('')}</select></span><div class="mnav"><button type="button" id="mPrev" aria-label="Previous week" ${wk <= firstWk ? 'disabled' : ''}>${IC.left}</button><button type="button" id="mNext" aria-label="Next week" ${wk >= lastWk ? 'disabled' : ''}>${IC.right}</button></div></div>
       <div class="week">${tiles}</div>
-      <div id="tlist">${groups.map(([n, ts]) => `<div class="tg"><h4>${n}<span>${ts.length}</span></h4><div class="tl">${ts.map((t) => `<button type="button" data-t="${t}">${esc(timeOf(t))}</button>`).join('')}</div></div>`).join('') || '<div class="empty">No free times this day.</div>'}</div>
-      <div class="tzr">${IC.globe}Times in <select id="tzSel" aria-label="Time zone">${tzs.map((z) => `<option value="${esc(z)}"${z === tz ? ' selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`).join('')}</select></div>
+      <div id="tlist" class="${(days[day] || []).length > 20 ? 'c6' : (days[day] || []).length > 12 ? 'c5' : ''}">${groups.map(([n, ts]) => `<div class="tg"><h4>${n}<span>${ts.length}</span></h4><div class="tl">${ts.map((t) => `<button type="button" data-t="${t}">${esc(timeOf(t))}</button>`).join('')}</div></div>`).join('') || '<div class="empty">No free times this day.</div>'}</div>
       <div class="err" id="eTime" role="alert"></div></div>
       <div class="cbar"><div><div class="tx" id="cTx"><small>Nothing chosen yet</small><b>Pick a time above</b></div><button class="btn" id="bGo" disabled>${mode === 'move' ? 'Move my call' : 'Confirm'} ${IC.right}</button></div></div>`;
     const bb = $('bBack'); if (bb) bb.onclick = () => { if (mode === 'move') { mode = 'manage'; manageView(); } else details(); };
