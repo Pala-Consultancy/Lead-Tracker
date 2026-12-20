@@ -296,6 +296,10 @@
   .as.ok::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none;}
   .as.warn{color:var(--fail);white-space:normal;}
   .st.draft{background:var(--panel-alt) !important;color:var(--slate) !important;}
+  .redir{margin-top:18px;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--panel-alt);animation:apIn .2s ease-out;}
+  .redir .opt{border-top:1px solid var(--border-soft);margin-top:16px;}
+  .exu{margin-top:14px;font-size:12.5px;color:var(--slate);display:flex;flex-direction:column;gap:6px;}
+  .exu code{display:block;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--border);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);word-break:break-all;}
   .segc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
   .cnum{display:inline-flex;align-items:center;gap:8px;animation:apIn .2s ease-out;}
   .cnum .in{width:96px;height:38px;text-align:center;font-weight:600;-moz-appearance:textfield;}
@@ -540,7 +544,7 @@
     return {title: 'Strategy call', slug: '', duration: 30, location: 'meet', place: '', description: '', hostName: profile.name || '', hostRole: [profile.jobTitle || profile.role || '', profile.company || ''].filter(Boolean).join(' · '),
       showPhoto: true, tz: myTz, hours, step: 30, bufferBefore: 0, bufferAfter: 0, noticeHours: 4, horizonDays: 30, maxPerDay: 0, daysOff: [], boardId: boards[0] ? boards[0].id : '',
       askPhone: 'optional', askNote: true, questions: [], notifyUnbooked: true, notifyBooked: true, notifyDq: false, nudge: false, remind24: true, remind1: true, thanks: '', active: true,
-      dqTitle: 'Thanks for your interest', dqText: 'Based on your answers, this call isn’t the right fit right now. We’ll keep your details and reach out if that changes.', dqButtonLabel: '', dqButtonUrl: '', dqKeepLead: true};
+      dqTitle: 'Thanks for your interest', dqText: 'Based on your answers, this call isn’t the right fit right now. We’ll keep your details and reach out if that changes.', dqButtonLabel: '', dqButtonUrl: '', dqKeepLead: true, afterMode: 'palatrack', afterUrl: '', afterPass: true, dqMode: 'message', dqRedirectUrl: ''};
   }
   function openEditor(p){
     const d = defaults(), v = Object.assign(d, p ? JSON.parse(JSON.stringify(p)) : {});
@@ -667,16 +671,24 @@
           ${qs.map(qcard).join('') || '<div class="qempty">No questions yet. Add one below, for example their monthly revenue, to only talk to people you can help.</div>'}
           ${qs.length < 15 ? `<div class="qadd"><span>Add a question:</span>${TEMPLATES.map(([n], i)=> `<button type="button" class="chipb" data-tpl="${i}">${esc(n)}</button>`).join('')}<button type="button" class="chipb pri" data-tpl="-1">＋ Your own question</button></div>` : ''}</div>`; },
 
-    outcomes: (v)=> `<div class="sec"><h2>When someone doesn’t fit</h2><p class="hint">Shown instead of your times when one of their answers turns them away. Keep it kind: they may fit later.</p>
-        <div class="oc-grid"><div>${field('eDqT', 'Title', `<input class="in" id="eDqT" maxlength="140" value="${esc(v.dqTitle)}">`)}
+    outcomes: (v)=> { const exUrl = (()=> { try { const u = new URL(v.afterUrl || 'https://yoursite.com/thank-you'); if(v.afterPass !== false) { u.searchParams.set('name', 'Mia Laurent'); u.searchParams.set('email', 'mia@example.com'); u.searchParams.set('date', 'Tuesday 22 December'); u.searchParams.set('time', '09:00'); } return u.toString(); } catch(e){ return ''; } })();
+      return `<div class="sec"><h2>After booking</h2><p class="hint">Where people land after they confirm their time. Your confirmation email, calendar invitation and reminders are sent either way.</p>
+        ${seg('afterMode', [['palatrack', 'Show the confirmation screen'], ['redirect', 'Send them to your own page']], v.afterMode || 'palatrack')}
+        ${v.afterMode === 'redirect' ? `<div class="redir">${field('eAfterUrl', 'Your page', `<input class="in" id="eAfterUrl" maxlength="500" value="${esc(v.afterUrl || '')}" placeholder="https://yoursite.com/thank-you">`, 'For example a thank-you page with a video to watch before the call. Must start with https://.')}
+          ${sw('afterPass', v.afterPass !== false, 'Add their details to the link', 'Their name, email, phone, date and time are added to the link, so your page can greet them by name or show their call time.')}
+          ${exUrl ? `<div class="exu"><span>They’ll go to</span><code>${esc(exUrl)}</code></div>` : ''}</div>` : ''}
+        <div class="fl" style="margin-top:20px"><label for="eThanks">Message in their confirmation email <span class="opt-l">optional</span></label><textarea class="in" id="eThanks" maxlength="600" placeholder="Before our call, watch this 5-minute video: …">${esc(v.thanks)}</textarea>
+          <div class="fh">${v.afterMode === 'redirect' ? 'Also used in the confirmation email.' : 'Also shown on the confirmation screen.'}</div></div></div>
+      <div class="sec"><h2>When someone doesn’t fit</h2><p class="hint">What happens when one of their answers turns them away. Keep it kind: they may fit later.</p>
+        ${seg('dqMode', [['message', 'Show a message'], ['redirect', 'Send them to a page']], v.dqMode || 'message')}
+        ${v.dqMode === 'redirect' ? `<div class="redir">${field('eDqUrl', 'Page to send them to', `<input class="in" id="eDqUrl" maxlength="500" value="${esc(v.dqRedirectUrl || '')}" placeholder="https://yoursite.com/free-guide">`, 'For example a free guide, a course or your YouTube channel. Their name and email are added to the link. Must start with https://.')}</div>`
+        : `<div class="oc-grid" style="margin-top:18px"><div>${field('eDqT', 'Title', `<input class="in" id="eDqT" maxlength="140" value="${esc(v.dqTitle)}">`)}
           ${field('eDqX', 'Message', `<textarea class="in" id="eDqX" maxlength="1500" style="min-height:120px">${esc(v.dqText)}</textarea>`)}
           <div class="fr">${field('eDqBL', 'Button <span class="opt-l">optional</span>', `<input class="in" id="eDqBL" maxlength="60" value="${esc(v.dqButtonLabel)}" placeholder="Get the free guide">`)}${field('eDqBU', 'Button link', `<input class="in" id="eDqBU" maxlength="500" value="${esc(v.dqButtonUrl)}" placeholder="https://…">`)}</div></div>
-          <div class="oc-prev"><div class="kick">Preview</div><div class="oc-card"><b>${esc(v.dqTitle || 'Thanks for your interest')}</b><p>${esc(v.dqText || '')}</p>${v.dqButtonLabel && /^https?:\/\//i.test(v.dqButtonUrl || '') ? `<span class="oc-btn">${esc(v.dqButtonLabel)}</span>` : ''}</div></div></div>
+          <div class="oc-prev"><div class="kick">Preview</div><div class="oc-card"><b>${esc(v.dqTitle || 'Thanks for your interest')}</b><p>${esc(v.dqText || '')}</p>${v.dqButtonLabel && /^https?:\/\//i.test(v.dqButtonUrl || '') ? `<span class="oc-btn">${esc(v.dqButtonLabel)}</span>` : ''}</div></div></div>`}
         ${sw('dqKeepLead', v.dqKeepLead !== false, 'Still put them on my lead board', 'As “Lost”, with their answers and why they were turned away. You also see them under Booking pages → Turned away.')}</div>
       <div class="sec"><h2>Leads</h2><p class="hint">Everyone who fills in their details becomes a lead, also when they don’t book.</p>
-        <div class="fl" style="max-width:420px"><label for="eBoard">Put new leads on</label><select class="in" id="eBoard">${opts([['', 'No board (only in this page’s lists)']].concat(boards.map((b)=> [b.id, b.name || 'Board'])), v.boardId)}</select></div></div>
-      <div class="sec"><h2>After booking</h2><p class="hint">Shown on the confirmation screen and in their confirmation email.</p>
-        <textarea class="in" id="eThanks" maxlength="600" placeholder="Before our call, watch this 5-minute video: …">${esc(v.thanks)}</textarea></div>`,
+        <div class="fl" style="max-width:420px"><label for="eBoard">Put new leads on</label><select class="in" id="eBoard">${opts([['', 'No board (only in this page’s lists)']].concat(boards.map((b)=> [b.id, b.name || 'Board'])), v.boardId)}</select></div></div>`; },
 
     notifications: (v)=> `<div class="sec"><h2>To your guest</h2><p class="hint">Sent from info@palatrack.com with your name; replies go to you. Click “Customize email” to write your own text or add a button, like a video to watch before the call.</p>
         ${mailRow('confirm', '', true, 'Confirmation right after booking', 'With the time in their time zone, the Meet link and a link to reschedule or cancel. Plus a Google Calendar invitation when your calendar is connected.', true)}
@@ -714,6 +726,7 @@
     const set = (k, id, f)=> { const x = g(id); if(x !== null) v[k] = f ? f(x) : x; };
     set('title', 'eTitle', (x)=> x.trim()); set('slug', 'eSlug', (x)=> x.trim().toLowerCase()); set('place', 'ePlace', (x)=> x.trim()); set('description', 'eDesc');
     set('hostName', 'eHost', (x)=> x.trim()); set('hostRole', 'eRole', (x)=> x.trim()); set('tz', 'eTz'); set('maxPerDay', 'eMax', Number); set('boardId', 'eBoard'); set('thanks', 'eThanks');
+    set('afterUrl', 'eAfterUrl', (x)=> x.trim()); set('dqRedirectUrl', 'eDqUrl', (x)=> x.trim());
     set('dqTitle', 'eDqT', (x)=> x.trim()); set('dqText', 'eDqX', (x)=> x.trim()); set('dqButtonLabel', 'eDqBL', (x)=> x.trim()); set('dqButtonUrl', 'eDqBU', (x)=> x.trim());
     document.querySelectorAll('[data-cnum]').forEach((i)=> { const k = i.dataset.cnum, [lo, hi] = LIM[k], n = Math.round(Number(i.value)); if(i.value !== '' && Number.isFinite(n)) v[k] = Math.max(lo, Math.min(hi, n)); });
     document.querySelectorAll('[data-h]').forEach((i)=> { const [k, n, f] = i.dataset.h.split(':'); if(v.hours[k] && v.hours[k][+n]) v.hours[k][+n][f] = i.value; });
@@ -787,7 +800,7 @@
     document.querySelectorAll('[data-odq]').forEach((b)=> b.onclick = ()=> { collect(); const [i, j] = b.dataset.odq.split(':').map(Number); Q[i].options[j].dq = !Q[i].options[j].dq; renderEditor(); });
     document.querySelectorAll('[data-orm]').forEach((b)=> b.onclick = ()=> { collect(); const [i, j] = b.dataset.orm.split(':').map(Number); Q[i].options.splice(j, 1); renderEditor(); });
     document.querySelectorAll('[data-oadd]').forEach((b)=> b.onclick = ()=> { collect(); const q = Q[+b.dataset.oadd]; q.options = q.options || []; q.options.push({id: uid(), label: '', dq: false}); renderEditor(); const ins = document.querySelectorAll(`[data-q="${q.id}"] [data-of]`); if(ins.length) ins[ins.length - 1].focus(); });
-    ['eDqT', 'eDqX', 'eDqBL', 'eDqBU'].forEach((id)=> { const x = $(id); if(x) x.addEventListener('change', R); });
+    ['eDqT', 'eDqX', 'eDqBL', 'eDqBU', 'eAfterUrl'].forEach((id)=> { const x = $(id); if(x) x.addEventListener('change', ()=> later(()=> { if(document.body.contains(x)) R(); })); });
   }
   const addT = (hhmm, mins)=> { const [h, m] = hhmm.split(':').map(Number), t = Math.min(23 * 60 + 45, h * 60 + m + mins); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
   // ---------- saving: automatic while you edit, plus "Create booking page" for a new one ----------
@@ -806,6 +819,8 @@
     if(bad) { editing.open = bad.id; return {error: !bad.label ? 'One of your questions has no text yet.' : 'A pick-one or pick-several question needs at least two answers.', step: 3}; }
     for(const [k, n] of [['confirm', 'confirmation'], ['r24', 'day-before reminder'], ['r1', 'hour-before reminder'], ['nudge', 'reminder for people who didn’t finish']]) { const m = (v.emails || {})[k] || {};
       if(String(m.btnLabel || '').trim() && !/^https?:\/\/\S+$/i.test(String(m.btnUrl || '').trim())) { editing.openMail = k; return {error: `The button in your ${n} email needs a link that starts with https://.`, step: 5}; } }
+    if(v.afterMode === 'redirect' && !/^https:\/\/\S+\.\S+/i.test(String(v.afterUrl || '').trim())) return {error: 'Add the page to send people to after booking. It must start with https://.', step: 4};
+    if(v.dqMode === 'redirect' && !/^https:\/\/\S+\.\S+/i.test(String(v.dqRedirectUrl || '').trim())) return {error: 'Add the page to send people who don’t fit to. It must start with https://.', step: 4};
     if(v.dqButtonLabel && !/^https?:\/\//i.test(v.dqButtonUrl || '')) return {error: 'The button under “When someone doesn’t fit” needs a link that starts with https://.', step: 4};
     return null;
   }
@@ -823,6 +838,8 @@
         if(x.subject || x.text || x.btnLabel) o[k] = x; }); return o; })(),
       notifyUnbooked: v.notifyUnbooked !== false, notifyBooked: v.notifyBooked !== false, notifyDq: v.notifyDq === true, nudge: v.nudge === true, remind24: v.remind24 !== false, remind1: v.remind1 !== false,
       thanks: (v.thanks || '').slice(0, 600), dqTitle: (v.dqTitle || '').slice(0, 140), dqText: (v.dqText || '').slice(0, 1500), dqButtonLabel: (v.dqButtonLabel || '').slice(0, 60), dqButtonUrl: (v.dqButtonUrl || '').slice(0, 500), dqKeepLead: v.dqKeepLead !== false,
+      afterMode: v.afterMode === 'redirect' ? 'redirect' : 'palatrack', afterUrl: String(v.afterUrl || '').trim().slice(0, 500), afterPass: v.afterPass !== false,
+      dqMode: v.dqMode === 'redirect' ? 'redirect' : 'message', dqRedirectUrl: String(v.dqRedirectUrl || '').trim().slice(0, 500),
       active: v.active !== false};
   }
   function setSaveState(t, cls){ if(!editing) return; editing.saveState = [t, cls || '']; const el = $('eAuto'); if(el) { el.textContent = t; el.className = 'as ' + (cls || ''); } }

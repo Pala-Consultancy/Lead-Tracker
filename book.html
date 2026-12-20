@@ -269,8 +269,17 @@
   }
 
   // ---------- turned away ----------
+  // to the owner's own page, with the details when they want them
+  function goTo(url, data) {
+    try { const u = new URL(url); if (u.protocol !== 'https:') throw 0; if (data) Object.entries(data).forEach(([k, v]) => { if (v) u.searchParams.set(k, v); }); url = u.toString(); } catch (e) { return false; }
+    $('main').innerHTML = `<div class="fade" style="padding-top:84px"><div class="ok">${IC.check}${mode === 'dq' ? 'Thank you' : 'Confirmed'}</div><h2>One moment…</h2><p class="lead">Taking you to the next page.</p><span class="spin"></span></div>`;
+    try { sessionStorage.removeItem('ptBook:' + slug); } catch (x) { /* ignore */ }
+    setTimeout(() => { location.href = url; }, 700);
+    return true;
+  }
   function turnedAway(o) {
     mode = 'dq'; chosen = null; side(); o = o || {};
+    if (o.redirect && goTo(o.redirect, me ? {name: me.name, email: me.email} : null)) return;
     $('main').innerHTML = `<div class="dqv fade"><span class="dqi">${IC.check}</span><h2>${esc(o.title || 'Thanks for your interest')}</h2><p class="lead" style="white-space:pre-line">${esc(o.text || '')}</p>
       ${o.button && /^https?:\/\//i.test(o.button.url || '') ? `<a class="btn" href="${esc(o.button.url)}" target="_blank" rel="noopener">${esc(o.button.label)} ${IC.right}</a>` : ''}</div>`;
     try { sessionStorage.removeItem('ptBook:' + slug); } catch (x) { /* ignore */ }
@@ -362,6 +371,8 @@
     if (!r.ok) { if (go) { go.disabled = false; go.innerHTML = label; } $('eTime').textContent = r.error || 'Something went wrong. Try again.'; return; }
     try { sessionStorage.removeItem('ptBook:' + slug); } catch (x) { /* ignore */ }
     if (mode === 'move') { booking.start = r.start; booking.end = r.end; mode = 'manage'; manageView('Your call has a new time. We’ve sent you an updated invitation.'); return; }
+    if (page.after && page.after.url) { goTo(page.after.url, page.after.pass ? {name: me && me.name, email: me && me.email, phone: me && me.phone, start: new Date(t).toISOString(),
+      date: fmt(t, {weekday: 'long', day: 'numeric', month: 'long'}), time: timeOf(t), tz, meet: r.meet || ''} : null); return; }
     mode = 'done'; doneView(t, r); window.scrollTo(0, 0);
   }
 
