@@ -472,7 +472,7 @@
         <div class="nums"><div><b>${nb}</b>booked</div><div><b>${ns}</b>didn’t book</div><div><b>${nd}</b>turned away</div></div>
         <div class="link"><span>palatrack.com/book?p=${esc(p.slug)}</span></div>
         <div class="acts">${p.draft ? `<button class="btn sm primary" data-edit="${esc(p.id)}">Finish setup</button>` : `<button class="btn sm primary" data-copy="${esc(p.slug)}">Copy link</button><button class="btn sm" data-edit="${esc(p.id)}">Edit</button>`}
-          <span class="more">${p.draft ? '' : `<a class="btn icn" href="book.html?p=${esc(p.slug)}" target="_blank" rel="noopener" title="Open the page" aria-label="Open the page"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+          <span class="more">${p.draft ? '' : `<a class="btn icn" href="book.html?p=${esc(p.slug)}&preview=1" target="_blank" rel="noopener" title="Open the page" aria-label="Open the page"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
           <button class="btn icn" data-toggle="${esc(p.id)}" title="${p.active === false ? 'Turn on' : 'Turn off'}" aria-label="${p.active === false ? 'Turn on' : 'Turn off'}"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg></button>`}
           <button class="btn icn danger" data-del="${esc(p.id)}" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></span></div></div>`; }).join('')}</div>`;
   }
@@ -1054,7 +1054,8 @@
         profile.photoSmall = await smallPhoto(profile.photoURL); }).catch(()=>{}).finally(()=> { profileLoaded(); fixMissingPhotos(); });
       db.collection(`workspaces/${wsId}/boards`).get().then((q)=> { boards = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((b)=> !b.deleted).sort((a, b)=> String(a.name || '').localeCompare(b.name || '')); }).catch(()=>{});
       db.doc(`calendarConnections/${me}`).get().then((d)=> { calConn = d.exists ? d.data() : null; if(!editing) render(); }).catch(()=> { calConn = null; });
-      db.collection('bookingPages').where('createdBy', '==', me).onSnapshot((q)=> { pages = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((p)=> p.workspaceId === wsId).sort((a, b)=> msOf(b.createdAt) - msOf(a.createdAt)); if(!editing) render(); fixMissingPhotos(); }, (e)=> { console.error(e); pages = []; render(); });
+      db.collection('bookingPages').where('createdBy', '==', me).onSnapshot((q)=> { pages = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((p)=> p.workspaceId === wsId).sort((a, b)=> msOf(b.createdAt) - msOf(a.createdAt)); if(!editing) render(); fixMissingPhotos();
+        try { localStorage.setItem('ptOwnPages', JSON.stringify(pages.map((p)=> p.slug).filter(Boolean))); } catch(e){ /* your own visits don't count in your analytics */ } }, (e)=> { console.error(e); pages = []; render(); });
       db.collection('bookings').where('createdBy', '==', me).onSnapshot((q)=> { bookings = q.docs.map((d)=> ({id: d.id, ...d.data()})); if(!editing) render(); }, (e)=> { console.error(e); bookings = []; render(); });
       db.collection('bookingStarts').where('createdBy', '==', me).onSnapshot((q)=> { starts = q.docs.map((d)=> ({id: d.id, ...d.data()})); if(!editing) render(); }, (e)=> { console.error(e); starts = []; render(); });
     } catch(e){ console.error(e); toast('Couldn’t load your booking pages.', true); }

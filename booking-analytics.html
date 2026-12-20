@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* clean addresses: palatrack.com/dashboard instead of /dashboard.html */(function(){try{var p=location.pathname;if(/\.html$/i.test(p)&&location.protocol!=='file:'){var c=p.replace(/(^|\/)index\.html$/i,'$1').replace(/\.html$/i,'');history.replaceState(history.state,'',c+location.search+location.hash);}}catch(e){}})();</script>
+<script src="smooth.js"></script>
+<meta name="robots" content="noindex, nofollow" data-pt-seo>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="icon" href="favicon.ico?v=2026-12-06" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=2026-12-06"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2026-12-06"><link rel="manifest" href="site.webmanifest?v=2026-12-06">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>PALATRACK - Booking analytics</title>
+<style>
+  :root{
+    --paper:#F1F6FC; --panel:#FFFFFF; --panel-alt:#F8FBFE; --ink:#16202C;
+    --border:#DCE6F2; --border-soft:#E9F0F8; --slate:#5C6B7C; --slate-light:#8CA0B3;
+    --teal:#3730B3; --teal-deep:#191659; --fail:#B43B32; --ok:#1E9E74;
+    --li:#0A66C2; --me-bubble:#EEF3FB; --them-bubble:#FFFFFF;
+    --shadow:0 1px 2px rgba(16,24,40,0.05),0 8px 24px -10px rgba(16,24,40,0.18);
+  }
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --paper:#0D0F1F; --panel:#161934; --panel-alt:#1C2042; --ink:#ECEEFF;
+    --border:#2B3060; --border-soft:#22264A; --slate:#A3A8CC; --slate-light:#767CA6;
+    --teal:#6D65F6; --teal-dark:#5A52EE; --teal-deep:#4038C8; --purple:#A77BFF;
+    --amber:#FFB547; --red:#FF7F75;
+    --success:#5FD3A8; --success-soft:rgba(95,211,168,.14);
+    --fail:#FF7F75; --fail-soft:rgba(255,127,117,.14); --amber-soft:rgba(255,181,71,.14);
+    --shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 1px 2px rgba(0,0,0,.45), 0 14px 34px -14px rgba(0,0,0,.7);
+    --shadow-sm:0 1px 0 rgba(255,255,255,.03) inset, 0 1px 2px rgba(0,0,0,.4);
+    --shadow-lg:0 1px 0 rgba(255,255,255,.05) inset, 0 6px 16px rgba(0,0,0,.45), 0 28px 56px -16px rgba(0,0,0,.75);
+    --c-blue-fg:#7DB7FF; --c-blue2-fg:#7DB7FF; --c-blue-bg:rgba(125,183,255,.14); --c-blue-dark:#A9CFFF;
+    --c-blue-soft:#1F2446; --c-blue-tint:#1A1E3C; --c-blue-tint2:#181B38; --c-blue-tint3:#1D2143; --c-blue-hover:rgba(125,183,255,.2);
+    --c-amber-fg:#FFB547; --c-amber-bg:rgba(255,181,71,.14); --c-amber-light:#FFC878; --c-amber-dark-text:#FFE2B3;
+    --c-amber-border:rgba(255,181,71,.35); --c-amber-text2:#FFD28F;
+    --c-tan-fg:#F0B070; --c-tan-bg:rgba(240,176,112,.14);
+    --c-green-fg:#5FD3A8; --c-green-bg:rgba(95,211,168,.14); --c-green-mid:#4BBF95;
+    --c-red-fg:#FF8C82; --c-red-bg:rgba(255,127,117,.14); --c-red-hover:rgba(255,127,117,.22);
+    --c-purple-fg:#C4A3FF; --c-purple-bg:rgba(167,123,255,.16); --c-purple-hover:rgba(167,123,255,.24);
+    --c-pink-fg:#FF93D6; --c-pink-bg:rgba(255,147,214,.14);
+    --c-dark-fg:#ECEEFF; --c-gray-bg:#232850; --c-slate-fg:#A3A8CC; --c-border-alt:#2B3060;
+    --c-tiktok-bg:#2A2D4E; --c-hover-bg:#1F2446; --c-zebra-bg:#181B38; --c-stat-fallback-bg:#1C2042;
+    --c-ring-track:#2B3060; --c-live-red:#FF6B6B; --c-neutral-bg:#1C2042; --c-toast-bg:#232850; --toast-bg:#232850;
+    --clay:#FF9A7A; --clay-soft:rgba(255,154,122,.14);
+    --map-nodata-fill:#232850; --map-ocean-start:#10132A; --map-ocean-end:#0D0F1F; --map-graticule:#22264A;
+    --map-mid-fill:#4A44B8; --map-hidata-fill:#8E88FF; --map-country-stroke:#0D0F1F; --map-legend-text:#A3A8CC;
+    --lk-line:#2B3060; --lk-text:#ECEEFF; --lk-muted:#A3A8CC;
+  }
+  html[data-theme="dark"]{--li:#71B7FB;--me-bubble:#1F2550;--them-bubble:#191C3A;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  button,input,textarea,select{font-family:inherit;color:inherit;}
+  button{cursor:pointer;}
+  .hidden{display:none !important;}
+  #pageLoader{min-height:100vh;display:flex;align-items:center;justify-content:center;}
+  .spin{width:26px;height:26px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--teal);animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  #appRoot{display:none;height:100vh;overflow:hidden;}
+  .seq-main{flex:1;min-width:0;height:100%;overflow:hidden;display:flex;flex-direction:column;}
+  #appRoot > .seq-sidebar{height:100%;overflow-y:auto;overscroll-behavior:contain;flex-shrink:0;}
+  .btn{height:38px;padding:0 15px;border-radius:11px;border:1px solid var(--border);background:var(--panel);color:var(--ink);font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;}
+  .btn:hover{border-color:var(--slate-light);}
+  .btn.primary{background:linear-gradient(135deg,#3730B3,#6A4EC4);border:none;color:#fff;box-shadow:0 10px 22px -12px rgba(55,48,179,.8);}
+  .btn.sm{height:32px;padding:0 11px;font-size:12.5px;}
+  .btn.danger{color:var(--fail);}
+  .in{width:100%;height:40px;border:1.5px solid var(--border);border-radius:11px;padding:0 12px;font-size:14px;background:var(--panel-alt);outline:none;}
+  .in:focus{border-color:var(--teal);}
+  .toast-stack{position:fixed;right:20px;bottom:20px;z-index:900;display:flex;flex-direction:column;gap:8px;}
+  .toast{background:#16202C;color:#fff;padding:11px 16px;border-radius:12px;font-size:13.5px;font-weight:600;box-shadow:var(--shadow);max-width:380px;}
+  .toast.danger{background:var(--fail);}
+
+  /* ---------- Instagram Analytics ---------- */
+  .ia-scroll{flex:1;min-height:0;overflow-y:auto;}
+  .ia{max-width:1180px;margin:0 auto;padding:26px 32px 56px;}
+  .ia-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px;}
+  .ia-head h1{margin:0;font:700 30px/1.1 'Inter Tight','Inter',sans-serif;letter-spacing:-.035em;}
+  .ia-head p{margin:6px 0 0;font-size:14px;color:var(--slate);}
+  .ia-acts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .ia-upd{font-size:12.5px;color:var(--slate);}
+  .seg{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:var(--panel);border:1px solid var(--border);}
+  .seg button{border:0;background:transparent;border-radius:8px;height:30px;padding:0 12px;font-size:13px;font-weight:600;color:var(--slate);}
+  .seg button.on{background:var(--ink);color:var(--panel);}
+  .ia-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px;}
+  .ia-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px 22px;box-shadow:0 1px 2px rgba(16,24,40,.03);}
+  .ia-k span{display:block;font-size:12.5px;font-weight:600;color:var(--slate);}
+  .ia-k b{display:block;margin-top:10px;font:700 32px/1 'Inter Tight','Inter',sans-serif;letter-spacing:-.03em;}
+  .ia-k small{display:block;margin-top:10px;font-size:12.5px;color:var(--slate);min-height:16px;}
+  .ia-k small span{display:inline;font-size:inherit;}
+  a.btn{text-decoration:none;}
+  .ia-k .up,.up{color:#047857;font-weight:700;} .ia-k .down,.down{color:#B91C1C;font-weight:700;}
+  html[data-theme="dark"] .ia-k .up{color:#34D399;} html[data-theme="dark"] .ia-k .down{color:#F87171;}
+  .ia-two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-bottom:16px;}
+  .ia-ct{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;}
+  .ia-ct h3{margin:0;font:700 16px/1.2 'Inter Tight','Inter',sans-serif;letter-spacing:-.01em;}
+  .ia-ct span{font-size:12.5px;color:var(--slate);}
+  .chart{position:relative;}
+  .chart svg{display:block;width:100%;height:230px;overflow:visible;}
+  .chart .ax{font-size:11px;fill:var(--slate);}
+  .chart .grid{stroke:var(--border);stroke-width:1;}
+  .tipbox{position:absolute;pointer-events:none;background:var(--ink);color:var(--panel);font-size:12px;font-weight:600;padding:6px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-130%);opacity:0;transition:opacity .1s;}
+  .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+  .mini div{background:var(--paper);border-radius:12px;padding:14px 14px 15px;}
+  .mini span{display:block;font-size:12px;color:var(--slate);line-height:1.35;}
+  .mini b{display:block;margin-top:8px;font:700 22px/1 'Inter Tight','Inter',sans-serif;letter-spacing:-.02em;}
+  .mini small{display:block;margin-top:6px;font-size:11.5px;color:var(--slate);}
+  .bars{display:flex;align-items:flex-end;gap:3px;height:150px;margin-top:6px;}
+  .bars i{flex:1;min-width:2px;border-radius:4px 4px 2px 2px;background:var(--teal);opacity:.85;position:relative;}
+  .bars i.z{background:var(--border);opacity:1;}
+  .bars i:hover{opacity:1;}
+  .bars-x{display:flex;justify-content:space-between;font-size:11px;color:var(--slate);margin-top:8px;}
+  .note{font-size:13px;color:var(--slate);line-height:1.6;margin:0;}
+  .note a{color:var(--teal);font-weight:600;text-decoration:none;} .note a:hover{text-decoration:underline;}
+  html[data-theme="dark"] .note a{color:#A8A3FF;}
+  .empty{max-width:640px;margin:40px auto 0;text-align:center;}
+  .empty h2{margin:0 0 8px;font:700 24px/1.2 'Inter Tight','Inter',sans-serif;letter-spacing:-.02em;}
+  .empty > p{margin:0 0 26px;color:var(--slate);font-size:14.5px;line-height:1.6;}
+  .steps{display:grid;gap:12px;text-align:left;margin-bottom:26px;}
+  .steps div{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 18px;}
+  .steps em{flex:none;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font:700 12.5px/26px 'Inter',sans-serif;text-align:center;font-style:normal;}
+  .steps b{display:block;font-size:14px;} .steps span{display:block;font-size:13px;color:var(--slate);margin-top:3px;line-height:1.5;}
+  .ia-foot{margin-top:6px;}
+  @media (max-width:1000px){ .ia-grid{grid-template-columns:repeat(2,minmax(0,1fr));} .ia-two{grid-template-columns:1fr;} }
+  @media (max-width:560px){ .ia{padding:20px 16px 40px;} .ia-grid{grid-template-columns:1fr 1fr;gap:10px;} .ia-k b{font-size:26px;} }
+  /* ---------- Booking analytics ---------- */
+  .ba-scroll{flex:1;overflow-y:auto;}
+  .ba{max-width:1180px;margin:0 auto;padding:32px 32px 80px;}
+  .ba-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px;}
+  .ba-head h1{font:700 30px/1.1 'Inter Tight','Inter',sans-serif;letter-spacing:-.03em;margin:0;}
+  .ba-head p{margin:6px 0 0;color:var(--slate);font-size:14px;max-width:620px;line-height:1.5;}
+  .ba-head .sp{flex:1;}
+  .ba-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:22px;}
+  .ba-filters .in{width:auto;min-width:200px;height:38px;}
+  .ba-filters .note2{font-size:12.5px;color:var(--slate-light);margin-left:auto;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:22px 24px;min-width:0;}
+  .card h3{margin:0;font:700 16px/1.25 'Inter Tight','Inter',sans-serif;letter-spacing:-.01em;display:flex;align-items:center;}
+  .card .sub{margin:4px 0 18px;font-size:12.5px;color:var(--slate);line-height:1.5;}
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px;}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px 18px;min-width:0;}
+  .kpi span{display:flex;align-items:center;font-size:12.5px;font-weight:600;color:var(--slate);white-space:nowrap;}
+  .kpi b{display:block;margin-top:10px;font:700 28px/1 'Inter Tight','Inter',sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;}
+  .kpi small{display:block;margin-top:9px;font-size:12px;color:var(--slate-light);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .kpi small i{font-style:normal;font-weight:700;} .kpi .up{color:#047857;} .kpi .down{color:#B91C1C;}
+  html[data-theme="dark"] .kpi .up{color:#34D399;} html[data-theme="dark"] .kpi .down{color:#F87171;}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px;}
+  .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px;}
+  .wide{margin-bottom:16px;}
+  /* funnel */
+  .fun{display:flex;flex-direction:column;gap:10px;}
+  .fr2{display:grid;grid-template-columns:210px minmax(0,1fr) 170px;align-items:center;gap:16px;}
+  .fr2 .lb{font-size:13.5px;font-weight:600;} .fr2 .lb small{display:block;font-weight:500;color:var(--slate-light);font-size:12px;margin-top:2px;}
+  .fr2 .tr{height:30px;border-radius:8px;background:var(--panel-alt);overflow:hidden;position:relative;}
+  .fr2 .tr i{display:block;height:100%;border-radius:8px;background:var(--teal);min-width:3px;transition:width .5s cubic-bezier(.2,.7,.2,1);}
+  .fr2 .tr i.l{opacity:.45;}
+  .fr2 .vl{text-align:right;font-size:13px;color:var(--slate);font-variant-numeric:tabular-nums;} .fr2 .vl b{color:var(--ink);font-size:15px;margin-right:6px;}
+  .fr2 .drop{display:block;font-size:11.5px;color:var(--fail);margin-top:2px;}
+  /* time chart */
+  .tc{position:relative;} .tc svg{display:block;width:100%;height:240px;overflow:visible;}
+  .tc .ax{font-size:11px;fill:var(--slate-light);font-variant-numeric:tabular-nums;} .tc .gl{stroke:var(--border-soft);stroke-width:1;} .tc .base{stroke:var(--border);stroke-width:1;}
+  .tc .b1{fill:var(--teal);} .tc .b0{fill:color-mix(in srgb,var(--teal) 26%,var(--panel));} .tc .hit{fill:transparent;cursor:crosshair;} .tc .hl{fill:var(--ink);opacity:.05;}
+  .lg{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--slate);margin-top:12px;} .lg span{display:inline-flex;align-items:center;gap:7px;} .lg i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+  .vtip{position:fixed;z-index:9999;pointer-events:none;background:#111318;color:#fff;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.55;box-shadow:0 16px 40px -14px rgba(16,24,40,.45);opacity:0;transition:opacity .12s;min-width:150px;}
+  .vtip.on{opacity:1;} .vtip b{display:block;font-size:12.5px;margin-bottom:4px;} .vtip div{display:flex;justify-content:space-between;gap:16px;} .vtip em{font-style:normal;color:rgba(255,255,255,.65);}
+  /* ranked tables */
+  .rt{width:100%;border-collapse:collapse;font-size:13.5px;}
+  .rt th{font-size:11.5px;font-weight:600;color:var(--slate-light);text-align:right;padding:0 0 8px;white-space:nowrap;} .rt th:first-child{text-align:left;}
+  .rt td{padding:9px 0;border-top:1px solid var(--border-soft);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;} .rt td:first-child{text-align:left;white-space:normal;width:100%;padding-right:14px;}
+  .rt td + td, .rt th + th{padding-left:14px;}
+  .rt .nm{display:flex;flex-direction:column;gap:6px;min-width:0;} .rt .nm b{font-weight:600;overflow:hidden;text-overflow:ellipsis;} .rt .nm small{color:var(--slate-light);font-size:11.5px;font-weight:500;}
+  .rt .bar{height:4px;border-radius:4px;background:var(--panel-alt);overflow:hidden;} .rt .bar i{display:block;height:100%;background:var(--teal);border-radius:4px;}
+  .rt .cv{font-weight:700;} .rt .z{color:var(--slate-light);font-weight:500;}
+  .more{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--teal);margin-top:10px;display:inline-block;}
+  html[data-theme="dark"] .more{color:#A8A3FF;}
+  .emptyc{font-size:13px;color:var(--slate-light);padding:14px 0;}
+  /* devices */
+  .split{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:4px 0 14px;} .split i{display:block;height:100%;}
+  .c1{background:#257de0;} .c2{background:#f47230;} .c3{background:#00b894;}
+  html[data-theme="dark"] .c1{background:#338ced;} html[data-theme="dark"] .c2{background:#e76624;} html[data-theme="dark"] .c3{background:#00a888;}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:8px;flex:none;vertical-align:0;}
+  /* heatmap */
+  .hm{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:3px;align-items:center;}
+  .hm span{font-size:10.5px;color:var(--slate-light);text-align:center;} .hm span.d{text-align:left;font-weight:600;}
+  .hm i{display:block;aspect-ratio:1;border-radius:4px;background:var(--panel-alt);min-height:10px;}
+  .hm i.h1{background:color-mix(in srgb,var(--teal) 18%,var(--panel));} .hm i.h2{background:color-mix(in srgb,var(--teal) 38%,var(--panel));}
+  .hm i.h3{background:color-mix(in srgb,var(--teal) 60%,var(--panel));} .hm i.h4{background:color-mix(in srgb,var(--teal) 82%,var(--panel));} .hm i.h5{background:var(--teal);}
+  .hm-lg{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:12px;font-size:11.5px;color:var(--slate-light);} .hm-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;}
+  .hm-lg i.h1{background:color-mix(in srgb,var(--teal) 18%,var(--panel));} .hm-lg i.h2{background:color-mix(in srgb,var(--teal) 38%,var(--panel));} .hm-lg i.h3{background:color-mix(in srgb,var(--teal) 60%,var(--panel));} .hm-lg i.h4{background:color-mix(in srgb,var(--teal) 82%,var(--panel));} .hm-lg i.h5{background:var(--teal);}
+  .hm-lg i:first-of-type{margin-left:6px;} .hm-lg i:last-of-type{margin-right:6px;}
+  /* new vs returning, small stats */
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .duo div{background:var(--panel-alt);border-radius:14px;padding:14px 16px;} .duo span{font-size:12.5px;color:var(--slate);font-weight:600;} .duo b{display:block;font:700 24px/1 'Inter Tight','Inter',sans-serif;margin-top:8px;letter-spacing:-.02em;} .duo small{display:block;font-size:12px;color:var(--slate-light);margin-top:6px;}
+  /* recent visitors */
+  .rv{width:100%;border-collapse:collapse;font-size:13px;}
+  .rv th{font-size:11.5px;font-weight:600;color:var(--slate-light);text-align:left;padding:0 12px 8px 0;white-space:nowrap;}
+  .rv td{padding:11px 12px 11px 0;border-top:1px solid var(--border-soft);vertical-align:middle;}
+  .rv td b{font-weight:600;} .rv td small{display:block;color:var(--slate-light);font-size:11.5px;margin-top:2px;}
+  .st2{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:7px;background:var(--panel-alt);color:var(--slate);white-space:nowrap;}
+  .st2.ok{background:rgba(30,158,116,.12);color:#047857;} .st2.bad{background:rgba(180,59,50,.1);color:var(--fail);} .st2.mid{background:color-mix(in srgb,var(--teal) 12%,var(--panel));color:var(--teal);}
+  html[data-theme="dark"] .st2.ok{color:#5FD3A8;} html[data-theme="dark"] .st2.mid{color:#A8A3FF;}
+  .rvwrap{overflow-x:auto;}
+  /* link builder */
+  .lb2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;}
+  .lb2 label{display:block;font-size:12.5px;font-weight:600;margin-bottom:7px;}
+  .chips2{display:flex;flex-wrap:wrap;gap:6px;}
+  .chips2 button{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:99px;border:1px solid var(--border);background:var(--panel);color:var(--ink);}
+  .chips2 button.on{background:var(--ink);color:var(--panel);border-color:var(--ink);}
+  .outl{display:flex;gap:8px;margin-top:16px;align-items:stretch;} .outl code{flex:1;min-width:0;padding:11px 14px;border-radius:11px;background:var(--panel-alt);border:1px solid var(--border);font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;}
+  .outl .btn{height:auto;}
+  .ba-empty{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:36px;text-align:center;margin-bottom:16px;}
+  .ba-empty b{display:block;font:700 20px/1.3 'Inter Tight','Inter',sans-serif;margin-bottom:8px;} .ba-empty p{margin:0 auto;max-width:520px;color:var(--slate);font-size:14px;line-height:1.6;}
+  /* explanations */
+  .hq{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:7px;color:var(--slate-light);cursor:help;border-radius:50%;flex:none;}
+  .hq svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;} .hq:hover,.hq:focus-visible{color:var(--ink);outline:none;}
+  .hq-box{position:fixed;z-index:9999;padding:11px 14px;border-radius:12px;background:#111318;color:#fff;font:500 12.5px/1.55 Inter,system-ui,sans-serif;box-shadow:0 16px 40px -14px rgba(16,24,40,.45);opacity:0;pointer-events:none;transition:opacity .14s;width:280px;}
+  .hq-box.on{opacity:1;}
+  .skel{height:120px;border-radius:14px;background:linear-gradient(90deg,var(--panel-alt) 0%,var(--border-soft) 45%,var(--panel-alt) 90%);background-size:200% 100%;animation:skm 1.3s ease-in-out infinite;}
+  @keyframes skm{from{background-position:100% 0}to{background-position:-100% 0}}
+  @media (max-width:1100px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr));} .g3{grid-template-columns:1fr 1fr;} }
+  @media (max-width:820px){ .g2,.g3,.lb2{grid-template-columns:1fr;} .fr2{grid-template-columns:110px minmax(0,1fr) 110px;gap:10px;} .ba{padding:22px 16px 60px;} .kpis{grid-template-columns:1fr 1fr;} .hm{grid-template-columns:28px repeat(24,minmax(0,1fr));gap:2px;} .hm span.hr{visibility:hidden;} .hm span.hr.k{visibility:visible;} }
+</style>
+</head>
+<body>
+<div id="pageLoader"><div class="spin"></div></div>
+<div class="toast-stack" id="toastStack"></div>
+<div id="appRoot" style="display:none;">
+  <div class="seq-sidebar" data-pt-sidebar></div>
+  <script src="sidebar.js"></script>
+  <div class="seq-main"><div class="ba-scroll"><div class="ba" id="ba"></div></div></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  'use strict';
+  // ---------------------------------------------------------------------------
+  // Booking analytics: every visit to your booking pages (bookingVisits, written by booking.js).
+  // A visit = one person opening your page (reloads within 30 minutes count as the same visit).
+  // steps: view → details → questions → times → pick → booked, or dq (turned away).
+  // ---------------------------------------------------------------------------
+  const $ = (id)=> document.getElementById(id);
+  const esc = (s)=> String(s == null ? '' : s).replace(/[&<>"']/g, (c)=> ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  function toast(m, bad){ const t = document.createElement('div'); t.className = 'toast' + (bad ? ' danger' : ''); t.textContent = m; $('toastStack').appendChild(t); setTimeout(()=> t.remove(), 4200); }
+  firebase.initializeApp({apiKey: "AIzaSyD4f-ko4mhSIcc0RHC0pq370tccpTSzIGM", authDomain: "lead-tracker-c5c3a.firebaseapp.com", projectId: "lead-tracker-c5c3a",
+    storageBucket: "lead-tracker-c5c3a.firebasestorage.app", messagingSenderId: "720572896285", appId: "1:720572896285:web:db5d8f4fc9cccb3ab3a2f4"});
+  const db = firebase.firestore();
+  const BASE = 'https://www.palatrack.com/book?p=';
+  const DAY = 86400000;
+  let me = null, wsId = null, pages = null, shown = false;
+  const months = new Map();          // 'YYYY-MM' → visits
+  let pageSel = 'all', period = 30, showAll = {}, recentN = 20;
+  try { const s = JSON.parse(localStorage.getItem('ptBaPrefs') || '{}'); if(s.period) period = s.period; if(s.page) pageSel = s.page; } catch(e){ /* ignore */ }
+  const savePrefs = ()=> { try { localStorage.setItem('ptBaPrefs', JSON.stringify({period, page: pageSel})); } catch(e){ /* ignore */ } };
+
+  // ---------- numbers ----------
+  const nf = new Intl.NumberFormat('en-GB');
+  const pct = (a, b)=> b ? Math.round(a / b * 1000) / 10 : 0;
+  const pctTxt = (a, b)=> b ? (a / b * 100 >= 10 || a === 0 ? Math.round(a / b * 100) : (Math.round(a / b * 1000) / 10)) + '%' : '–';
+  const regionName = (()=> { try { const dn = new Intl.DisplayNames(['en'], {type: 'region'}); return (c)=> { try { return dn.of(c) || c; } catch(e){ return c; } }; } catch(e){ return (c)=> c; } })();
+  const dur = (ms)=> { if(!(ms >= 0)) return '–'; const m = ms / 60000; if(m < 1) return Math.max(1, Math.round(ms / 1000)) + ' sec'; if(m < 60) return Math.round(m) + ' min'; const h = m / 60; if(h < 48) return (Math.round(h * 10) / 10) + ' h'; return Math.round(h / 24) + ' days'; };
+  const median = (a)=> { if(!a.length) return NaN; const s = a.slice().sort((x, y)=> x - y), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
+  const st = (v, k)=> (v.steps || {})[k] || 0;
+
+  // where a visitor came from
+  const SRC = [[/linkedin|lnkd/i, 'LinkedIn'], [/instagram|^ig$/i, 'Instagram'], [/facebook|^fb$|messenger/i, 'Facebook'], [/youtube|youtu\.be|^yt$/i, 'YouTube'], [/tiktok/i, 'TikTok'],
+    [/twitter|^x$|^t\.co$|^x\.com$/i, 'X'], [/whatsapp|wa\.me/i, 'WhatsApp'], [/google/i, 'Google'], [/bing/i, 'Bing'], [/duckduckgo/i, 'DuckDuckGo'], [/newsletter|e-?mail|mailchimp|brevo|gmail|outlook|webmail/i, 'Email'], [/palatrack/i, 'PalaTrack'], [/calendly/i, 'Calendly']];
+  const named = (s)=> { for(const [re, n] of SRC) if(re.test(s)) return n; return ''; };
+  function sourceOf(v){
+    const u = String((v.utm && v.utm.source) || '').trim();
+    if(u) return named(u) || (u.charAt(0).toUpperCase() + u.slice(1));
+    if(v.inApp) return v.inApp === 'Google app' ? 'Google' : v.inApp;
+    const h = String(v.refHost || '').toLowerCase();
+    if(h) { if(/^(mail\.|outlook\.|webmail)/.test(h)) return 'Email'; return named(h) || h; }
+    return 'Direct';
+  }
+  const CHANNEL = {LinkedIn: 'Social', Instagram: 'Social', Facebook: 'Social', YouTube: 'Social', TikTok: 'Social', X: 'Social', Snapchat: 'Social', Google: 'Search', Bing: 'Search', DuckDuckGo: 'Search', Email: 'Email', WhatsApp: 'Messaging', LINE: 'Messaging', Direct: 'Direct', PalaTrack: 'PalaTrack'};
+  const channelOf = (v)=> { const s = sourceOf(v); if(v.utm && v.utm.medium && /mail|newsletter/i.test(v.utm.medium)) return 'Email'; if(v.utm && v.utm.medium && /cpc|ppc|paid|ads?$/i.test(v.utm.medium)) return 'Paid ads'; return CHANNEL[s] || (v.utm && v.utm.source ? 'Campaign' : 'Other websites'); };
+  function furthest(v){
+    if(st(v, 'booked')) return ['Booked a call', 'ok']; if(st(v, 'dq')) return ['Turned away', 'bad']; if(st(v, 'pick')) return ['Picked a time', 'mid'];
+    if(st(v, 'times')) return ['Saw your times', 'mid']; if(st(v, 'questions')) return ['Answered questions', 'mid']; if(st(v, 'details')) return ['Filled in details', 'mid']; return ['Only viewed', ''];
+  }
+
+  // ---------- loading ----------
+  const monthKey = (ms)=> new Date(ms).toISOString().slice(0, 7);
+  function monthsBetween(a, b){ const out = []; const d = new Date(Date.UTC(new Date(a).getUTCFullYear(), new Date(a).getUTCMonth() - 1, 1)); // one month of slack for time zones
+    while(d.getTime() <= b + 31 * DAY) { out.push(d.toISOString().slice(0, 7)); d.setUTCMonth(d.getUTCMonth() + 1); } return out; }
+  let loading = 0;
+  async function ensure(){
+    const now = Date.now(), need = monthsBetween(now - 2 * period * DAY, now).filter((m)=> !months.has(m) && m <= monthKey(now + 31 * DAY));
+    if(!need.length) return;
+    loading++; render();
+    await Promise.all(need.map((m)=> db.collection('bookingVisits').where('createdBy', '==', me).where('month', '==', m).get()
+      .then((q)=> months.set(m, q.docs.map((d)=> ({id: d.id, ...d.data()})))).catch((e)=> { console.error(e); months.set(m, []); })));
+    loading--; render();
+  }
+  function visitsIn(a, b){
+    const ids = pages ? new Set(pages.map((p)=> p.id)) : null, out = [];
+    months.forEach((list)=> list.forEach((v)=> { if(v.at >= a && v.at < b && (!ids || ids.has(v.pageId)) && (pageSel === 'all' || v.pageId === pageSel)) out.push(v); }));
+    return out;
+  }
+
+  // ---------- the "?" explanations ----------
+  const QM = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/></svg>';
+  const hq = (t)=> `<span class="hq" tabindex="0" role="button" aria-label="What is this?" data-tip="${esc(t)}">${QM}</span>`;
+  const tipBox = document.createElement('div'); tipBox.className = 'hq-box'; tipBox.setAttribute('role', 'tooltip'); document.body.appendChild(tipBox);
+  let tipFor = null;
+  function showTip(el){ tipFor = el; tipBox.textContent = el.dataset.tip; tipBox.classList.add('on'); const r = el.getBoundingClientRect(), w = Math.min(280, innerWidth - 24); tipBox.style.width = w + 'px';
+    const h = tipBox.offsetHeight; tipBox.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px'; tipBox.style.top = (r.top - h - 10 > 8 ? r.top - h - 10 : r.bottom + 10) + 'px'; }
+  function hideTip(){ tipFor = null; tipBox.classList.remove('on'); }
+  document.addEventListener('mouseover', (e)=> { const q = e.target.closest && e.target.closest('.hq'); if(q && q !== tipFor) showTip(q); else if(!q && tipFor && document.activeElement !== tipFor) hideTip(); });
+  document.addEventListener('focusin', (e)=> { if(e.target.classList && e.target.classList.contains('hq')) showTip(e.target); });
+  document.addEventListener('click', (e)=> { const q = e.target.closest && e.target.closest('.hq'); if(q) { e.preventDefault(); if(tipFor === q) hideTip(); else showTip(q); } else if(tipFor) hideTip(); }, true);
+  document.addEventListener('scroll', ()=> { hideTip(); hideVtip(); }, true);
+
+  // chart tooltip
+  const vtip = document.createElement('div'); vtip.className = 'vtip'; document.body.appendChild(vtip);
+  function showVtip(html, x, y){ vtip.innerHTML = html; vtip.classList.add('on'); const w = vtip.offsetWidth, h = vtip.offsetHeight;
+    vtip.style.left = Math.max(10, Math.min(innerWidth - w - 10, x - w / 2)) + 'px'; vtip.style.top = (y - h - 14 > 8 ? y - h - 14 : y + 18) + 'px'; }
+  function hideVtip(){ vtip.classList.remove('on'); }
+
+  // ---------- building blocks ----------
+  const card = (title, help, sub, body, cls)=> `<section class="card${cls ? ' ' + cls : ''}"><h3>${esc(title)}${help ? hq(help) : ''}</h3>${sub ? `<p class="sub">${sub}</p>` : '<div style="height:16px"></div>'}${body}</section>`;
+  // a ranked table: name, visitors (with bar), filled details, booked, conversion
+  function ranked(key, rows, opts){
+    opts = opts || {};
+    const g = new Map();
+    rows.forEach((v)=> { const k = opts.key(v); if(k == null || k === '') return; const x = g.get(k) || {k, n: 0, l: 0, b: 0, d: 0}; x.n++; if(st(v, 'details')) x.l++; if(st(v, 'booked')) x.b++; if(st(v, 'dq')) x.d++; g.set(k, x); });
+    const list = [...g.values()].sort((a, b)=> b.n - a.n || b.b - a.b), max = list.length ? list[0].n : 1, lim = showAll[key] ? list.length : (opts.limit || 7);
+    if(!list.length) return `<div class="emptyc">${opts.empty || 'Nothing yet in this period.'}</div>`;
+    const c = opts.compact;
+    return `<table class="rt"><thead><tr><th>${esc(opts.head || '')}</th><th>Visits</th>${c ? '' : '<th>Leads</th>'}<th>Booked</th><th>${c ? '%' : 'Booked %'}</th></tr></thead><tbody>${list.slice(0, lim).map((x)=> `<tr>
+      <td><div class="nm"><b>${opts.label ? opts.label(x.k) : esc(x.k)}</b><div class="bar"><i style="width:${Math.max(2, x.n / max * 100)}%"></i></div>${opts.note ? opts.note(x.k) : ''}</div></td>
+      <td>${nf.format(x.n)}</td>${c ? '' : `<td>${x.l ? nf.format(x.l) : '<span class="z">0</span>'}</td>`}<td>${x.b ? nf.format(x.b) : '<span class="z">0</span>'}</td><td class="cv">${x.b ? pctTxt(x.b, x.n) : '<span class="z">0%</span>'}</td></tr>`).join('')}</tbody></table>
+      ${list.length > (opts.limit || 7) ? `<button class="more" data-more="${key}">${showAll[key] ? 'Show less' : `Show all ${list.length}`}</button>` : ''}`;
+  }
+
+  // ---------- the page ----------
+  function render(){
+    const el = $('ba'); if(!el) return;
+    const head = `<div class="ba-head"><div><h1>Booking analytics</h1><p>Where your visitors come from, what they use, and how many of them book. Your own visits to your pages aren’t counted.</p></div><span class="sp"></span>
+      <a class="btn" href="booking-pages.html">Booking pages</a></div>`;
+    if(pages === null) { el.innerHTML = head + '<div class="kpis">' + '<div class="skel" style="height:96px"></div>'.repeat(6) + '</div><div class="skel" style="height:260px"></div>'; return; }
+    if(!pages.length) { el.innerHTML = head + `<div class="ba-empty"><b>No booking pages yet</b><p>Make a booking page first. As soon as people visit it, you see here where they come from and how many book.</p><div style="margin-top:18px"><a class="btn primary" href="booking-pages.html">Make a booking page</a></div></div>`; return; }
+    if(pageSel !== 'all' && !pages.some((p)=> p.id === pageSel)) pageSel = 'all';
+    const now = Date.now(), cur = visitsIn(now - period * DAY, now), prev = visitsIn(now - 2 * period * DAY, now - period * DAY);
+    const filters = `<div class="ba-filters">
+      <select class="in" id="fPage" aria-label="Booking page">${[['all', 'All booking pages']].concat(pages.map((p)=> [p.id, p.title || p.slug])).map(([v, t])=> `<option value="${esc(v)}"${v === pageSel ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
+      <div class="seg" id="fPeriod">${[[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '12 months']].map(([v, t])=> `<button data-p="${v}" class="${v === period ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <span class="note2">${loading ? 'Loading…' : `Compared with the ${period === 365 ? '12 months' : period + ' days'} before`}</span></div>`;
+    const any = [...months.values()].some((l)=> l.length);
+    if(!cur.length && !loading) {
+      el.innerHTML = head + filters + `<div class="ba-empty"><b>${any ? 'No visits in this period' : 'No visits yet'}</b><p>${any ? 'Pick a longer period or another booking page.' : 'Visits are counted from now on. Share your booking link, ideally with a tracking link from below, and the numbers appear here as people open it.'}</p></div>` + builder();
+      wire(); return;
+    }
+    el.innerHTML = head + filters + kpis(cur, prev) + funnel(cur) + overTime(cur) +
+      `<div class="g2">${card('Where they come from', 'The site or app people were on before they opened your booking link. Tracking links (utm_source) count first. “Direct” means the link was typed, opened from a WhatsApp chat, an email app or a PDF, so there was nothing to tell where it came from.', 'Visits per source and how many of them booked.', ranked('src', cur, {key: sourceOf, head: 'Source'}))}
+        ${card('Channels', 'Sources grouped by type: social media, search engines, email, messaging apps, direct visits and other websites.', 'The big picture of where your bookings come from.', ranked('ch', cur, {key: channelOf, head: 'Channel'}))}</div>` +
+      `<div class="g2">${devices(cur)}${card('New or returning', 'Returning visitors opened this booking page before on the same phone or computer. Many returning visitors who don’t book can mean they’re hesitating: a follow-up message helps.', 'First visit or coming back.', newRet(cur))}</div>` +
+      `<div class="g3">${card('Phone and computer systems', 'The operating system of their device: iPhone (iOS), Android, Windows, Mac and so on.', '', ranked('os', cur, {key: (v)=> v.os || 'Other', head: 'System', compact: true}))}
+        ${card('Browsers and apps', 'The browser they used. “LinkedIn app” or “Instagram app” means they tapped your link inside that app, which opens its own browser.', '', ranked('br', cur, {key: (v)=> v.browser || 'Other', head: 'Browser', compact: true}))}
+        ${card('Countries', 'Based on the time zone and language of their device, so it shows where they are without asking.', '', ranked('co', cur, {key: (v)=> v.country || 'Unknown', head: 'Country', compact: true, label: (c)=> c === 'Unknown' ? 'Unknown' : esc(regionName(c))}))}</div>` +
+      `<div class="g2">${card('Campaigns', 'Visits that came through a tracking link with a campaign name. Make one in “Tracking links” below to see exactly which post, message or ad brings bookings.', 'From your tracking links.', ranked('cp', cur.filter((v)=> v.utm && (v.utm.campaign || v.utm.medium)), {key: (v)=> [v.utm.campaign || 'Without a campaign name', v.utm.source || '', v.utm.medium || ''].join('|'), head: 'Campaign', label: (k)=> esc(k.split('|')[0]), note: (k)=> { const [, s, m] = k.split('|'); return s || m ? `<small>${esc([s, m].filter(Boolean).join(' · '))}</small>` : ''; }, empty: 'No visits from tracking links with a campaign yet.'}))}
+        ${card('Websites that link to you', 'The exact website someone clicked your link on, for example linkedin.com or a blog. Apps often don’t pass this on, so these are only part of your visits.', '', ranked('rh', cur.filter((v)=> v.refHost), {key: (v)=> v.refHost, head: 'Website', empty: 'No websites passed on where visitors came from yet.'}))}</div>` +
+      `<div class="g2">${card('When people visit', 'Day and hour your page was opened, in your own time zone. Darker means more visits. Post your link when your audience is most active.', 'Visits by weekday and hour.', heat(cur.map((v)=> [v.wd, v.hour])))}
+        ${card('When booked calls take place', 'The days and hours people chose for their call. Use it to open more times when demand is high.', 'Booked calls by weekday and hour.', heat(cur.filter((v)=> v.callStart).map((v)=> { const d = new Date(v.callStart); return [['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.getDay()], d.getHours()]; }), 'call'))}</div>` +
+      `<div class="g2">${card('How far ahead they book', 'The time between booking and the call itself. Calls booked far ahead are more often forgotten, so reminders matter more then.', '', leadTime(cur))}
+        ${card('Why people were turned away', 'The answers that turned people away, from the questions on your booking page.', '', dqReasons(cur))}</div>` +
+      recent(cur) + builder();
+    wire();
+    drawTime(cur);
+  }
+
+  function delta(a, b, kind){
+    if(!b && !a) return '<small>No change</small>';
+    if(!b) return '<small><i class="up">New</i> this period</small>';
+    if(kind === 'pp') { const d = Math.round((a - b) * 10) / 10; return `<small><i class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d} pt</i> vs before</small>`; }
+    if(kind === 'time') { const d = Math.round((a - b) / b * 100); return `<small><i class="${d < 0 ? 'up' : d > 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d}%</i> vs before</small>`; }
+    const d = Math.round((a - b) / b * 100); return `<small><i class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d}%</i> vs before</small>`;
+  }
+  function stats(list){
+    const n = list.length, l = list.filter((v)=> st(v, 'details')).length, b = list.filter((v)=> st(v, 'booked')).length, d = list.filter((v)=> st(v, 'dq')).length;
+    const people = new Set(list.map((v)=> v.vid || v.id)).size, views = list.reduce((s, v)=> s + (v.views || 1), 0);
+    const tt = median(list.filter((v)=> st(v, 'booked')).map((v)=> st(v, 'booked') - (st(v, 'view') || v.at)));
+    return {n, l, b, d, people, views, conv: n ? b / n * 100 : 0, tt};
+  }
+  function kpis(cur, prev){
+    const a = stats(cur), p = stats(prev);
+    const k = (label, help, val, d)=> `<div class="kpi"><span>${label}${hq(help)}</span><b>${val}</b>${d}</div>`;
+    return `<div class="kpis">
+      ${k('Visits', 'How often your booking page was opened. Reloads within 30 minutes count once.', nf.format(a.n), delta(a.n, p.n))}
+      ${k('People', 'Different phones and computers that visited. One person on two devices counts twice.', nf.format(a.people), delta(a.people, p.people))}
+      ${k('Leads', 'Visitors who filled in their name and email. They’re on your lead board, also when they didn’t book.', nf.format(a.l), delta(a.l, p.l))}
+      ${k('Booked calls', 'Visitors who booked a call in this period.', nf.format(a.b), delta(a.b, p.b))}
+      ${k('Booking rate', 'Booked calls divided by visits. The higher, the better your page converts.', (Math.round(a.conv * 10) / 10) + '%', delta(a.conv, p.conv, 'pp'))}
+      ${k('Time to book', 'The usual time between opening your page and booking (the median). Short means your page is clear.', dur(a.tt), isNaN(a.tt) || isNaN(p.tt) ? '<small>&nbsp;</small>' : delta(a.tt, p.tt, 'time'))}</div>`;
+  }
+  function funnel(cur){
+    const hasQ = pages.some((p)=> (pageSel === 'all' || p.id === pageSel) && (p.questions || []).length), n = cur.length;
+    const steps = [['Opened your page', 'view', 'Everyone who opened the link'], ['Filled in details', 'details', 'Name and email, saved as a lead']]
+      .concat(hasQ ? [['Answered questions', 'questions', 'And fit what you’re looking for']] : [])
+      .concat([['Saw your times', 'times', 'Reached the calendar'], ['Picked a time', 'pick', 'Clicked a time slot'], ['Booked a call', 'booked', 'Confirmed their time']]);
+    const ORDER = ['view', 'details', 'questions', 'times', 'pick', 'booked'];
+    const reached = (v, k)=> { if(k === 'view') return true; if(k === 'details' && st(v, 'dq')) return true; const i = ORDER.indexOf(k); return ORDER.slice(i).some((x)=> st(v, x)); };
+    const counts = steps.map(([, k])=> cur.filter((v)=> reached(v, k)).length);
+    const dq = cur.filter((v)=> st(v, 'dq')).length;
+    const rows = steps.map(([t, k, s], i)=> { const c = counts[i], lost = i ? counts[i - 1] - c : 0;
+      return `<div class="fr2"><div class="lb">${esc(t)}<small>${esc(s)}</small></div><div class="tr"><i class="${k === 'booked' ? '' : 'l'}" style="width:${n ? Math.max(c ? 1 : 0, c / n * 100) : 0}%"></i></div>
+        <div class="vl"><b>${nf.format(c)}</b>${pctTxt(c, n)}${i && lost > 0 ? `<span class="drop">${nf.format(lost)} stopped here${k === 'questions' && dq ? `, ${nf.format(dq)} turned away` : ''}</span>` : ''}</div></div>`; }).join('');
+    return `<div class="wide">${card('From visit to booked call', 'Each step of your booking page and how many visitors reached it. The biggest drop shows where you lose people: for example many stop at the questions, so ask fewer.', 'Where visitors stop.', `<div class="fun">${rows}</div>`)}</div>`;
+  }
+  // visits per day (or week), with the part that booked in the darker color
+  function buckets(cur){
+    const now = Date.now(), weekly = period > 120, size = weekly ? 7 * DAY : DAY, start = new Date(now - (period - 1) * DAY); start.setHours(0, 0, 0, 0);
+    if(weekly) { const wd = (start.getDay() + 6) % 7; start.setDate(start.getDate() - wd); }
+    const out = []; for(let t = start.getTime(); t <= now; t += size) out.push({t, n: 0, l: 0, b: 0});
+    cur.forEach((v)=> { const i = Math.floor((v.at - start.getTime()) / size); const x = out[Math.max(0, Math.min(out.length - 1, i))]; x.n++; if(st(v, 'details')) x.l++; if(st(v, 'booked')) x.b++; });
+    return {out, weekly};
+  }
+  function overTime(cur){
+    return `<div class="wide">${card('Visits over time', 'Each bar is one ' + (period > 120 ? 'week' : 'day') + '. The dark part is visitors who booked a call. Hover a bar for the numbers.', `Visits per ${period > 120 ? 'week' : 'day'}, and how many of them booked.`,
+      `<div class="tc" id="tc"></div><div class="lg"><span><i style="background:color-mix(in srgb,var(--teal) 26%,var(--panel))"></i>Visits</span><span><i style="background:var(--teal)"></i>Booked a call</span></div>`)}</div>`;
+  }
+  function drawTime(cur){
+    const box = $('tc'); if(!box) return;
+    const {out, weekly} = buckets(cur), W = Math.max(280, box.clientWidth), H = 240, padL = 34, padB = 24, padT = 8, iw = W - padL, ih = H - padB - padT;
+    const max = Math.max(1, ...out.map((x)=> x.n)), step = Math.max(1, Math.ceil(max / 4)), top = step * Math.ceil(max / step) || 1;
+    const bw = iw / out.length, gap = Math.min(4, bw * .25), r = Math.min(4, (bw - gap) / 2);
+    const y = (v)=> padT + ih - v / top * ih;
+    const fmtD = (t, o)=> new Date(t).toLocaleDateString('en-GB', o);
+    let g = '';
+    for(let v = 0; v <= top; v += step) g += `<line class="gl" x1="${padL}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${padL - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    const bar = (x, w, y0, y1, cls)=> { const h = y0 - y1; if(h <= 0) return ''; const rr = Math.min(r, h); return `<path class="${cls}" d="M${x},${y0} V${y1 + rr} Q${x},${y1} ${x + rr},${y1} H${x + w - rr} Q${x + w},${y1} ${x + w},${y1 + rr} V${y0} Z"/>`; };
+    let bars = '', labels = '';
+    const every = Math.ceil(out.length / Math.max(2, Math.floor(iw / 70)));
+    out.forEach((x, i)=> { const bx = padL + i * bw + gap / 2, w = Math.max(1, bw - gap);
+      if(x.n) { const yAll = y(x.n), yB = y(x.b); bars += bar(bx, w, x.b ? yB - 2 : y(0), yAll, 'b0'); if(x.b) bars += bar(bx, w, y(0), yB, 'b1'); }
+      if(i % every === 0) labels += `<text class="ax" x="${bx + w / 2}" y="${H - 6}" text-anchor="middle">${esc(fmtD(x.t, weekly ? {day: 'numeric', month: 'short'} : out.length > 10 ? {day: 'numeric', month: 'short'} : {weekday: 'short', day: 'numeric'}))}</text>`;
+      bars += `<rect class="hit" data-i="${i}" x="${padL + i * bw}" y="${padT}" width="${bw}" height="${ih}"/>`; });
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visits per ${weekly ? 'week' : 'day'}">${g}<line class="base" x1="${padL}" x2="${W}" y1="${y(0)}" y2="${y(0)}"/><rect class="hl" id="tcHl" x="0" y="${padT}" width="0" height="${ih}"/>${bars}${labels}</svg>`;
+    const hl = box.querySelector('#tcHl');
+    box.querySelectorAll('.hit').forEach((h)=> { h.addEventListener('mousemove', (e)=> { const x = out[+h.dataset.i]; hl.setAttribute('x', h.getAttribute('x')); hl.setAttribute('width', h.getAttribute('width'));
+      showVtip(`<b>${esc(weekly ? 'Week of ' + fmtD(x.t, {day: 'numeric', month: 'long'}) : fmtD(x.t, {weekday: 'long', day: 'numeric', month: 'long'}))}</b><div><em>Visits</em>${x.n}</div><div><em>Leads</em>${x.l}</div><div><em>Booked</em>${x.b}</div>`, e.clientX, e.clientY); });
+      h.addEventListener('mouseleave', ()=> { hideVtip(); hl.setAttribute('width', 0); }); });
+  }
+  function devices(cur){
+    const order = ['Mobile', 'Desktop', 'Tablet'], cls = {Mobile: 'c1', Desktop: 'c2', Tablet: 'c3'}, label = {Mobile: 'Phone', Desktop: 'Computer', Tablet: 'Tablet'};
+    const g = order.map((k)=> { const l = cur.filter((v)=> (v.device || 'Desktop') === k); return {k, n: l.length, b: l.filter((v)=> st(v, 'booked')).length, l: l.filter((v)=> st(v, 'details')).length}; }), n = cur.length || 1;
+    const body = `<div class="split" role="img" aria-label="${g.map((x)=> `${label[x.k]} ${pctTxt(x.n, n)}`).join(', ')}">${g.filter((x)=> x.n).map((x)=> `<i class="${cls[x.k]}" style="width:${x.n / n * 100}%"></i>`).join('')}</div>
+      <table class="rt"><thead><tr><th>Device</th><th>Visits</th><th>Share</th><th>Booked</th><th>Booked %</th></tr></thead><tbody>${g.map((x)=> `<tr><td><div class="nm"><b><span class="dot ${cls[x.k]}"></span>${label[x.k]}</b></div></td>
+        <td>${nf.format(x.n)}</td><td>${pctTxt(x.n, cur.length)}</td><td>${x.b ? nf.format(x.b) : '<span class="z">0</span>'}</td><td class="cv">${x.n ? pctTxt(x.b, x.n) : '<span class="z">–</span>'}</td></tr>`).join('')}</tbody></table>`;
+    return card('Phone or computer', 'The kind of device people used. If most visitors are on a phone but few of them book, check how your page and questions feel on a phone.', 'Visits per device and how well each one books.', body);
+  }
+  function newRet(cur){
+    const nw = cur.filter((v)=> !v.returning), rt = cur.filter((v)=> v.returning);
+    const b = (l)=> l.filter((v)=> st(v, 'booked')).length;
+    const views = cur.reduce((s, v)=> s + (v.views || 1), 0);
+    return `<div class="duo"><div><span>New visitors</span><b>${nf.format(nw.length)}</b><small>${pctTxt(b(nw), nw.length)} booked</small></div><div><span>Returning visitors</span><b>${nf.format(rt.length)}</b><small>${pctTxt(b(rt), rt.length)} booked</small></div>
+      <div><span>Page views</span><b>${nf.format(views)}</b><small>${cur.length ? (Math.round(views / cur.length * 10) / 10) : 0} per visit</small></div><div><span>Turned away</span><b>${nf.format(cur.filter((v)=> st(v, 'dq')).length)}</b><small>by your questions</small></div></div>`;
+  }
+  function heat(pairs, kind){
+    const days = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']], grid = {};
+    pairs.forEach(([d, h])=> { if(d == null || h == null) return; const k = d + ':' + h; grid[k] = (grid[k] || 0) + 1; });
+    const max = Math.max(0, ...Object.values(grid));
+    if(!max) return `<div class="emptyc">${kind === 'call' ? 'No booked calls in this period.' : 'No visits in this period.'}</div>`;
+    const lvl = (c)=> !c ? '' : 'h' + Math.min(5, Math.max(1, Math.ceil(c / max * 5)));
+    let html = '<div class="hm"><span></span>' + [...Array(24)].map((_, h)=> `<span class="hr${h % 6 === 0 ? ' k' : ''}">${h % 3 === 0 ? h : ''}</span>`).join('');
+    days.forEach(([k, n])=> { html += `<span class="d">${n}</span>` + [...Array(24)].map((_, h)=> { const c = grid[k + ':' + h] || 0; return `<i class="${lvl(c)}" data-hm="${esc(`${n} ${String(h).padStart(2, '0')}:00–${String(h + 1).padStart(2, '0')}:00|${c} ${kind === 'call' ? (c === 1 ? 'call' : 'calls') : (c === 1 ? 'visit' : 'visits')}`)}"></i>`; }).join(''); });
+    return html + `</div><div class="hm-lg">Fewer<i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i>More</div>`;
+  }
+  function leadTime(cur){
+    const l = cur.filter((v)=> v.callStart && st(v, 'booked')).map((v)=> v.callStart - st(v, 'booked'));
+    if(!l.length) return '<div class="emptyc">No booked calls in this period.</div>';
+    const b = [['Within a day', 0, DAY], ['1–2 days', DAY, 3 * DAY], ['3–7 days', 3 * DAY, 8 * DAY], ['1–2 weeks', 8 * DAY, 15 * DAY], ['Over 2 weeks', 15 * DAY, Infinity]].map(([n, a, z])=> [n, l.filter((x)=> x >= a && x < z).length]);
+    const max = Math.max(1, ...b.map((x)=> x[1]));
+    return `<table class="rt"><thead><tr><th>Booked</th><th>Calls</th><th>Share</th></tr></thead><tbody>${b.map(([n, c])=> `<tr><td><div class="nm"><b>${n} before</b><div class="bar"><i style="width:${c ? Math.max(2, c / max * 100) : 0}%"></i></div></div></td><td>${c ? c : '<span class="z">0</span>'}</td><td>${pctTxt(c, l.length)}</td></tr>`).join('')}</tbody></table>
+      <p class="sub" style="margin:12px 0 0">Usually ${dur(median(l))} before the call.</p>`;
+  }
+  function dqReasons(cur){
+    const g = new Map(); cur.filter((v)=> st(v, 'dq')).forEach((v)=> String(v.dqReason || 'Their answers').split('; ').forEach((r)=> { r = r.trim(); if(r) g.set(r, (g.get(r) || 0) + 1); }));
+    const list = [...g.entries()].sort((a, b)=> b[1] - a[1]); if(!list.length) return '<div class="emptyc">Nobody was turned away in this period.</div>';
+    const max = list[0][1];
+    return `<table class="rt"><thead><tr><th>Answer</th><th>People</th></tr></thead><tbody>${list.slice(0, showAll.dq ? 99 : 6).map(([r, c])=> { const [q, ...a] = r.split(': ');
+      return `<tr><td><div class="nm"><b>${esc(a.length ? a.join(': ') : r)}</b>${a.length ? `<small>${esc(q)}</small>` : ''}<div class="bar"><i style="width:${Math.max(2, c / max * 100)}%;background:var(--fail)"></i></div></div></td><td>${c}</td></tr>`; }).join('')}</tbody></table>
+      ${list.length > 6 ? `<button class="more" data-more="dq">${showAll.dq ? 'Show less' : `Show all ${list.length}`}</button>` : ''}`;
+  }
+  function recent(cur){
+    const list = cur.slice().sort((a, b)=> b.at - a.at), pageName = (id)=> { const p = pages.find((x)=> x.id === id); return p ? p.title || p.slug : ''; };
+    const ago = (t)=> { const m = (Date.now() - t) / 60000; if(m < 1) return 'Just now'; if(m < 60) return Math.round(m) + ' min ago'; if(m < 1440) return Math.round(m / 60) + ' h ago'; return new Date(t).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) + ', ' + new Date(t).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}); };
+    const rows = list.slice(0, recentN).map((v)=> { const [f, c] = furthest(v), src = sourceOf(v), camp = v.utm && v.utm.campaign;
+      return `<tr><td><b>${esc(ago(v.at))}</b>${pageSel === 'all' && pages.length > 1 ? `<small>${esc(pageName(v.pageId))}</small>` : ''}</td><td><b>${esc(v.name || 'Anonymous visitor')}</b><small>${v.returning ? 'Returning' : 'New'}${v.views > 1 ? ` · ${v.views} views` : ''}</small></td>
+        <td><b>${esc(src)}</b>${camp ? `<small>${esc(camp)}</small>` : v.refHost && src !== v.refHost ? `<small>${esc(v.refHost)}</small>` : ''}</td><td><b>${esc({Mobile: 'Phone', Desktop: 'Computer', Tablet: 'Tablet'}[v.device] || 'Computer')}</b><small>${esc([v.os, v.browser].filter(Boolean).join(' · '))}</small></td>
+        <td>${v.country ? esc(regionName(v.country)) : '<span class="z">Unknown</span>'}</td><td><span class="st2 ${c}">${esc(f)}</span></td></tr>`; }).join('');
+    return `<div class="wide">${card('Recent visitors', 'The latest visits, newest first. Names show for visitors who filled in their details.', `The last ${Math.min(recentN, list.length)} of ${nf.format(list.length)} visits in this period.`,
+      `<div class="rvwrap"><table class="rv"><thead><tr><th>When</th><th>Who</th><th>From</th><th>Device</th><th>Country</th><th>Got to</th></tr></thead><tbody>${rows}</tbody></table></div>${list.length > recentN ? '<button class="more" id="rvMore">Show more</button>' : ''}`)}</div>`;
+  }
+  // ---------- tracking links ----------
+  let lbPage = '', lbSrc = 'linkedin|post', lbCamp = '';
+  const LB = [['linkedin|post', 'LinkedIn post'], ['linkedin|dm', 'LinkedIn message'], ['linkedin|profile', 'LinkedIn profile'], ['instagram|bio', 'Instagram bio'], ['instagram|story', 'Instagram story'], ['instagram|dm', 'Instagram message'],
+    ['youtube|video', 'YouTube'], ['email|email', 'Email'], ['newsletter|email', 'Newsletter'], ['whatsapp|message', 'WhatsApp'], ['website|button', 'Your website']];
+  function linkOf(){
+    const p = pages.find((x)=> x.id === lbPage) || pages[0]; if(!p) return '';
+    const [s, m] = lbSrc.split('|'), u = new URLSearchParams({p: p.slug, utm_source: s, utm_medium: m});
+    const c = lbCamp.trim().toLowerCase().replace(/[^a-z0-9-_ ]/g, '').replace(/\s+/g, '-').slice(0, 60); if(c) u.set('utm_campaign', c);
+    return 'https://www.palatrack.com/book?' + u.toString();
+  }
+  function builder(){
+    if(!lbPage || !pages.some((p)=> p.id === lbPage)) { const c = {}; visitsIn(Date.now() - period * DAY, Date.now()).forEach((v)=> { c[v.pageId] = (c[v.pageId] || 0) + 1; });
+      lbPage = pageSel !== 'all' ? pageSel : pages.slice().sort((a, b)=> (c[b.id] || 0) - (c[a.id] || 0))[0].id; }
+    return `<div class="wide">${card('Tracking links', 'A tracking link is your normal booking link with a label at the end. It opens the same page, but here you see exactly which post, message or channel brought each visit and booking.', 'Use a different link per place you share it, and see above which one brings the most bookings.',
+      `<div class="lb2"><div><label for="lbPage">Booking page</label><select class="in" id="lbPage">${pages.map((p)=> `<option value="${esc(p.id)}"${p.id === lbPage ? ' selected' : ''}>${esc(p.title || p.slug)}</option>`).join('')}</select></div>
+        <div><label for="lbCamp">Campaign name <span style="font-weight:400;color:var(--slate-light)">optional</span></label><input class="in" id="lbCamp" maxlength="60" value="${esc(lbCamp)}" placeholder="For example december-post"></div></div>
+      <label style="display:block;font-size:12.5px;font-weight:600;margin:16px 0 8px">Where you’ll share it</label><div class="chips2" id="lbSrc">${LB.map(([v, t])=> `<button type="button" data-v="${v}" class="${v === lbSrc ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="outl"><code id="lbOut">${esc(linkOf())}</code><button class="btn primary" id="lbCopy">Copy link</button></div>`)}</div>`;
+  }
+
+  function wire(){
+    const fp = $('fPage'); if(fp) fp.onchange = ()=> { pageSel = fp.value; savePrefs(); render(); };
+    document.querySelectorAll('#fPeriod [data-p]').forEach((b)=> b.onclick = ()=> { period = +b.dataset.p; recentN = 20; savePrefs(); render(); ensure(); });
+    document.querySelectorAll('[data-more]').forEach((b)=> b.onclick = ()=> { showAll[b.dataset.more] = !showAll[b.dataset.more]; render(); });
+    const rm = $('rvMore'); if(rm) rm.onclick = ()=> { recentN += 40; render(); };
+    document.querySelectorAll('[data-hm]').forEach((c)=> { c.onmousemove = (e)=> { const [a, b] = c.dataset.hm.split('|'); showVtip(`<b>${esc(a)}</b>${esc(b)}`, e.clientX, e.clientY); }; c.onmouseleave = hideVtip; });
+    const lp = $('lbPage'); if(lp) lp.onchange = ()=> { lbPage = lp.value; $('lbOut').textContent = linkOf(); };
+    const lc = $('lbCamp'); if(lc) lc.oninput = ()=> { lbCamp = lc.value; $('lbOut').textContent = linkOf(); };
+    document.querySelectorAll('#lbSrc [data-v]').forEach((b)=> b.onclick = ()=> { lbSrc = b.dataset.v; document.querySelectorAll('#lbSrc [data-v]').forEach((x)=> x.classList.toggle('on', x === b)); $('lbOut').textContent = linkOf(); });
+    const cp = $('lbCopy'); if(cp) cp.onclick = async ()=> { const t = linkOf(); try { await navigator.clipboard.writeText(t); toast('Tracking link copied.'); } catch(e){ if(window.ptDialog) window.ptDialog.copy('Your tracking link', t); } };
+  }
+  let rT = 0; window.addEventListener('resize', ()=> { clearTimeout(rT); rT = setTimeout(()=> { if(shown && pages) drawTime(visitsIn(Date.now() - period * DAY, Date.now())); }, 150); });
+
+  function showApp(){ if(shown) return; shown = true; $('pageLoader').style.display = 'none'; $('appRoot').style.display = 'flex'; render(); }
+  firebase.auth().onAuthStateChanged(async (u)=> {
+    if(!u){ location.href = 'home.html'; return; }
+    me = u.uid; showApp();
+    try {
+      const dir = await db.doc(`userDirectory/${me}`).get(); wsId = dir.exists ? dir.data().workspaceId : null;
+      if(!wsId){ location.href = 'home.html'; return; }
+      db.collection('bookingPages').where('createdBy', '==', me).onSnapshot((q)=> {
+        pages = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((p)=> p.workspaceId === wsId && !p.draft).sort((a, b)=> String(a.title || '').localeCompare(b.title || ''));
+        try { localStorage.setItem('ptOwnPages', JSON.stringify(pages.map((p)=> p.slug).filter(Boolean))); } catch(e){ /* your own visits aren't counted */ }
+        render();
+      }, (e)=> { console.error(e); pages = []; render(); });
+      await ensure();
+    } catch(e){ console.error(e); toast('Couldn’t load your analytics.', true); }
+  });
+  setInterval(()=> { if(shown && pages) { const cm = monthKey(Date.now()); months.delete(cm); ensure(); } }, 120000);   // fresh numbers every 2 minutes
+})();
+</script>
+</body>
+</html>
