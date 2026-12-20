@@ -616,7 +616,7 @@
             ${v.location === 'custom' ? `<input class="in" id="ePlace" maxlength="200" value="${esc(v.place)}" placeholder="A Zoom link, an address, …" style="margin-top:10px">` : v.location === 'phone' ? '<div class="fh">You call them on the number they fill in. Set the phone question to Required under Form.</div>' : `<div class="fh">${calConn ? 'A Meet link is made for every booking, in your connected Google Calendar.' : 'Connect Google Calendar on the Calendar page, so every booking gets a Meet link.'}</div>`}</div></div></div>
       <div class="sec"><h2>Who they book with</h2><p class="hint">Shown at the top of your page.</p>
         <div class="fr">${field('eHost', 'Your name', `<input class="in" id="eHost" maxlength="80" value="${esc(v.hostName)}">`)}${field('eRole', 'Your role', `<input class="in" id="eRole" maxlength="120" value="${esc(v.hostRole)}" placeholder="Co-Founder · Your company">`)}</div>
-        ${profile.photoURL ? sw('showPhoto', v.showPhoto !== false, 'Show my profile photo', 'The photo from your PalaTrack profile.') : '<p class="fh" style="margin-top:14px">Add a profile photo in Settings to show it on your page.</p>'}</div>`,
+        ${myPhoto() || profile.photoURL ? sw('showPhoto', v.showPhoto !== false, 'Show my profile photo', 'The photo from your PalaTrack profile.') : '<p class="fh" style="margin-top:14px">Add a profile photo in Settings to show it on your page.</p>'}</div>`,
 
     availability: (v)=> { const tzs = (()=> { try { return Intl.supportedValuesOf('timeZone'); } catch(e){ return [v.tz]; } })(); if(!tzs.includes(v.tz)) tzs.unshift(v.tz);
       const active = DAYS.filter(([k])=> (v.hours[k] || []).length).length;
@@ -829,7 +829,7 @@
     const qs = (v.questions || []).map((q)=> Object.assign({}, q, {label: String(q.label || '').trim(), options: (q.options || []).filter((o)=> String(o.label || '').trim())}))
       .filter((q)=> q.label && !((q.type === 'choice' || q.type === 'multi') && q.options.length < 2));
     return {workspaceId: wsId, createdBy: me, title: v.title.slice(0, 120), slug: v.slug, duration: v.duration, location: v.location, place: (v.place || '').slice(0, 200), description: (v.description || '').slice(0, 1500),
-      hostName: (v.hostName || '').slice(0, 80), hostRole: (v.hostRole || '').slice(0, 120), showPhoto: v.showPhoto !== false, hostPhoto: v.showPhoto !== false && profile.photoURL && profile.photoURL.length < 400000 ? profile.photoURL : '',
+      hostName: (v.hostName || '').slice(0, 80), hostRole: (v.hostRole || '').slice(0, 120), showPhoto: v.showPhoto !== false, hostPhoto: v.showPhoto !== false ? (myPhoto() || v.hostPhoto || '') : '',
       tz: v.tz, hours: v.hours, step: v.step, bufferBefore: v.bufferBefore, bufferAfter: v.bufferAfter, noticeHours: v.noticeHours, horizonDays: v.horizonDays, maxPerDay: v.maxPerDay, daysOff: (v.daysOff || []).slice(0, 200),
       boardId: v.boardId || '', askPhone: v.askPhone, askNote: v.askNote !== false, questions: qs.slice(0, 15).map((q)=> ({id: q.id, type: q.type, label: q.label.slice(0, 200), help: String(q.help || '').slice(0, 300), required: q.required === 'optional' ? 'optional' : 'required',
         unit: String(q.unit || '').slice(0, 30), map: q.map || '', options: q.options.slice(0, 12).map((o)=> ({id: o.id || uid(), label: String(o.label).slice(0, 160), dq: o.dq === true})), min: q.min === '' || q.min == null ? '' : Number(q.min), max: q.max === '' || q.max == null ? '' : Number(q.max), dqIf: q.dqIf || ''})),
@@ -847,6 +847,8 @@
   function scheduleAutosave(){ if(!editing) return; clearTimeout(autoTimer); autoTimer = setTimeout(()=> persist('auto'), 1200); }
   // mode: 'auto' (quietly while editing), 'publish' (Create booking page), 'close' (Done / leaving)
   async function persist(mode){
+    if(!editing) return false;
+    await Promise.race([profileReady, new Promise((r)=> setTimeout(r, 4000))]);   // never save before your photo is known
     if(!editing) return false;
     clearTimeout(autoTimer);
     if(saving) { if(mode === 'auto') { again = true; return false; } await saving; }
@@ -912,6 +914,27 @@
 
   // ---------- loading ----------
   let shown = false;
+  // your profile photo, small enough for the booking page (a big upload is shrunk to 320px)
+  let profileLoaded, photoFixDone = false;
+  const profileReady = new Promise((r)=> { profileLoaded = r; });
+  function smallPhoto(url){
+    return new Promise((resolve)=> {
+      if(!url) return resolve('');
+      if(/^https:\/\//i.test(url)) return resolve(url.length < 2000 ? url : '');
+      if(!/^data:image\//i.test(url)) return resolve('');
+      if(url.length < 120000 && /^data:image\/(jpeg|png|webp);base64,/i.test(url)) return resolve(url);
+      const img = new Image(); img.onload = ()=> { try { const n = 320, c = document.createElement('canvas'), k = Math.max(n / img.width, n / img.height); c.width = n; c.height = n;
+        const g = c.getContext('2d'); g.drawImage(img, (n - img.width * k) / 2, (n - img.height * k) / 2, img.width * k, img.height * k); resolve(c.toDataURL('image/jpeg', 0.88)); } catch(e){ resolve(''); } };
+      img.onerror = ()=> resolve(''); img.src = url;
+    });
+  }
+  const myPhoto = ()=> profile.photoSmall || '';
+  // pages that were saved without your photo get it back
+  async function fixMissingPhotos(){
+    if(photoFixDone || pages === null || !myPhoto()) return; photoFixDone = true;
+    for(const p of pages) if(p.showPhoto !== false && p.hostPhoto !== myPhoto() && !(editing && editing.id === p.id))
+      await db.doc(`bookingPages/${p.id}`).update({hostPhoto: myPhoto()}).catch((e)=> console.warn('photo', e.message));
+  }
   function showApp(){ if(shown) return; shown = true; $('pageLoader').style.display = 'none'; $('appRoot').style.display = 'flex'; render(); }
   firebase.auth().onAuthStateChanged(async (u)=> {
     if(!u){ location.href = 'home.html'; return; }
@@ -919,10 +942,11 @@
     try {
       const dir = await db.doc(`userDirectory/${me}`).get(); wsId = dir.exists ? dir.data().workspaceId : null;
       if(!wsId){ location.href = 'home.html'; return; }
-      db.doc(`workspaces/${wsId}/members/${me}`).get().then((m)=> { profile = m.exists ? m.data() : {}; if(!profile.photoURL) profile.photoURL = profile.linkedinPhotoURL || u.photoURL || ''; if(!profile.name) profile.name = u.displayName || ''; }).catch(()=>{});
+      db.doc(`workspaces/${wsId}/members/${me}`).get().then(async (m)=> { profile = m.exists ? m.data() : {}; if(!profile.photoURL) profile.photoURL = profile.linkedinPhotoURL || u.photoURL || ''; if(!profile.name) profile.name = u.displayName || '';
+        profile.photoSmall = await smallPhoto(profile.photoURL); }).catch(()=>{}).finally(()=> { profileLoaded(); fixMissingPhotos(); });
       db.collection(`workspaces/${wsId}/boards`).get().then((q)=> { boards = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((b)=> !b.deleted).sort((a, b)=> String(a.name || '').localeCompare(b.name || '')); }).catch(()=>{});
       db.doc(`calendarConnections/${me}`).get().then((d)=> { calConn = d.exists ? d.data() : null; if(!editing) render(); }).catch(()=> { calConn = null; });
-      db.collection('bookingPages').where('createdBy', '==', me).onSnapshot((q)=> { pages = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((p)=> p.workspaceId === wsId).sort((a, b)=> msOf(b.createdAt) - msOf(a.createdAt)); if(!editing) render(); }, (e)=> { console.error(e); pages = []; render(); });
+      db.collection('bookingPages').where('createdBy', '==', me).onSnapshot((q)=> { pages = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((p)=> p.workspaceId === wsId).sort((a, b)=> msOf(b.createdAt) - msOf(a.createdAt)); if(!editing) render(); fixMissingPhotos(); }, (e)=> { console.error(e); pages = []; render(); });
       db.collection('bookings').where('createdBy', '==', me).onSnapshot((q)=> { bookings = q.docs.map((d)=> ({id: d.id, ...d.data()})); if(!editing) render(); }, (e)=> { console.error(e); bookings = []; render(); });
       db.collection('bookingStarts').where('createdBy', '==', me).onSnapshot((q)=> { starts = q.docs.map((d)=> ({id: d.id, ...d.data()})); if(!editing) render(); }, (e)=> { console.error(e); starts = []; render(); });
     } catch(e){ console.error(e); toast('Couldn’t load your booking pages.', true); }
