@@ -1239,7 +1239,7 @@
         while (prev.length && HEAD.includes(prev[prev.length - 1].type)) { const h = prev.pop(); section = section || textOf(h.html); }
         const atts = b.attachments || [];
         cur = {task: b, section, forms: atts.filter((a) => a.kind === 'form' && a.form),
-          ctas: atts.filter((a) => a.kind === 'button' && (a.url || a.locked)).map((a) => ({id: a.id, type: 'button', label: a.label, url: a.url, locked: !!a.locked, left: a.left || 0, logo: a.logo || ''})),
+          ctas: atts.filter((a) => a.kind === 'button' && (a.url || a.locked)).map((a) => ({id: a.id, type: 'button', label: a.label, url: a.url, locked: !!a.locked, left: a.left || 0, waitStep: !!a.waitStep, logo: a.logo || ''})),
           content: atts.filter((a) => a.kind !== 'form' && a.kind !== 'button').map((a) => ({id: a.id, type: a.kind, video: a.video, file: a.file, image: a.image, preview: a.preview}))};
         if (afterInfo) { cur.after = true; if (pendingAfter) { cur.firstAfter = true; pendingAfter = false; } }
         groups.push(cur);
@@ -1340,8 +1340,8 @@
     // locked until the other steps are done (the server doesn't even send the link yet)
     const logo = b.logo && /^https:\/\/firebasestorage\.googleapis\.com\//.test(b.logo) ? `<img src="${esc(b.logo)}" alt="" loading="lazy" onload="if(this.naturalWidth/this.naturalHeight<1.35)this.parentNode.classList.add('fill')">` : '';
     if (b.locked) return `<div class="cta locked" aria-disabled="true"><span class="cta-ic${logo ? ' logo' : ''}">${logo ? logo + `<i class="cta-lock">${ic('lock', 'sm')}</i>` : ic('lock')}</span>
-      <span class="cta-tx"><b>${esc(b.label || 'Book your call')}</b><small>Unlocks when you’ve finished the other step${b.left === 1 ? '' : 's'}</small></span>
-      <span class="cta-go">${ic('lock', 'sm')}${b.left} step${b.left === 1 ? '' : 's'} to go</span></div>`;
+      <span class="cta-tx"><b>${esc(b.label || 'Book your call')}</b><small>${b.waitStep ? 'Unlocks when you’ve done this step and ticked it off' : `Unlocks when you’ve finished the other step${b.left === 1 ? '' : 's'}`}</small></span>
+      <span class="cta-go">${ic('lock', 'sm')}${b.waitStep ? 'Locked' : `${b.left} step${b.left === 1 ? '' : 's'} to go`}</span></div>`;
     const url = normUrl(b.url); if (!url) return '';
     b = Object.assign({}, b, {url});
     const label = b.label || 'Open', isCall = /call|book|meeting|meet|schedule|plan|calendly|gesprek|afspraak|bel/i.test(label + ' ' + b.url);
@@ -1563,11 +1563,11 @@
       const exp = isExpanded(g, next); el.classList.toggle('collapsed', !exp); el.querySelector('.s-head').setAttribute('aria-expanded', String(exp));
       const later = isLater(g); el.classList.toggle('later', later);
       if (afterInfo) { el.classList.toggle('in-before', !g.after); el.classList.toggle('in-after', !!g.after); el.classList.toggle('open-after', !!g.after && !!proc.callDone); }
-      const tickable = !later && g.task.type === 'todo' && !g.forms.length && !(!(g.task.state || {}).done && g.ctas.some((c) => c.locked));
+      const tickable = !later && g.task.type === 'todo' && !g.forms.length && !(!(g.task.state || {}).done && g.ctas.some((c) => c.locked && !c.waitStep));
       const numHTML = `<button type="button" class="num" ${tickable ? `data-tick="${i}" title="${st.done ? 'Completed · click to undo' : 'Mark as done'}"` : 'tabindex="-1"'} aria-label="${st.done ? 'Step completed' : 'Step ' + stepNo(i)}"><span class="n${emojiOf(titleOf(g.task)) ? ' emo' : ''}">${emojiOf(titleOf(g.task)) || stepNo(i)}</span><span class="ck">${ic('check', 'sm')}</span></button>`;
       const ns = el.querySelector('.num-slot'); if (ns.dataset.html !== numHTML) { ns.innerHTML = numHTML; ns.dataset.html = numHTML; }
       let act;
-      const lockedStep = !st.done && g.ctas.some((c) => c.locked);   // its booking isn't open yet, so it can't be ticked yet
+      const lockedStep = !st.done && g.ctas.some((c) => c.locked && !c.waitStep);   // its booking isn't open yet, so it can't be ticked yet
       if (later) act = `<span class="tag later-tag">${ic('lock', 'sm')} After our call</span>`;
       else if (lockedStep) act = `<span class="tag">${ic('lock', 'sm')} Locked</span>`;
       else if (tickable) act = st.done ? `<button type="button" class="act done" data-tick="${i}" ${b ? 'disabled' : ''}><span class="c">${ic('check')}</span><span class="d">Done</span><span class="u">Undo</span></button>`

@@ -1439,7 +1439,11 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
         o.state = {done: !!p.done, doneBy: p.doneBy || '', doneAt: null, answer: (p.answers && p.answers.value) || '', uploads: [], forms: {}};
         o.attachments = (b.attachments || []).map((a) => {
           const x = {id: a.id, kind: a.kind, preview: a.preview !== false, video: a.video || null, file: a.file || null, image: a.image || null, form: a.form || null, label: a.label, url: a.kind === 'button' ? normUrl(a.url) : undefined};
-          if (a.kind === 'button' && x.url && isGated(a)) { const left = leftExcept(b.id); if (left > 0) Object.assign(x, {url: 'locked', locked: true, left}); }
+          if (a.kind === 'button' && x.url && isGated(a)) {
+            const others = leftExcept(b.id), sibling = (b.attachments || []).some((y) => y.kind === 'button' && y.id !== a.id && normUrl(y.url) && !isGated(y));
+            const left = others + (sibling && !doneOf(b.id) ? 1 : 0);
+            if (left > 0) Object.assign(x, {url: 'locked', locked: true, left}, others === 0 ? {waitStep: true} : {});
+          }
           return x;
         }).filter((a) => a.video || a.file || a.image || (a.form && (a.form.fields || []).length) || (a.kind === 'button' && a.url));
       }
