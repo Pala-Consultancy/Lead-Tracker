@@ -40,6 +40,19 @@
   input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 12%,transparent);}
   textarea{resize:vertical;min-height:84px;}
   .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
+  fieldset.f{border:0;padding:0;margin:0 0 18px;min-width:0;} legend{display:block;padding:0;font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 9px;}
+  .qhelp{font-size:12.5px;color:var(--ink3);margin:-3px 0 9px;line-height:1.5;}
+  .chs{display:grid;grid-template-columns:1fr 1fr;gap:8px;} .chs.yn{grid-template-columns:1fr 1fr;max-width:320px;}
+  .ch{display:flex;align-items:center;gap:10px;text-align:left;padding:11px 14px;border:1px solid var(--line2);border-radius:12px;background:#fff;font-size:14px;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s;}
+  .ch:hover{border-color:var(--ink3);}
+  .ch i{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line2);transition:border .15s;}
+  .ch.on{border-color:var(--accent);background:var(--soft);} .ch.on i{border:5px solid var(--accent);}
+  .ch:focus-visible{outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 12%,transparent);border-color:var(--accent);}
+  .numw{position:relative;display:flex;align-items:center;} .numw span{position:absolute;right:14px;color:var(--ink3);font-size:13.5px;pointer-events:none;} .numw input{padding-right:120px;}
+  .q.bad input,.q.bad textarea,.q.bad .ch{border-color:var(--bad);}
+  .dqv{max-width:440px;margin:40px auto;text-align:center;} .dqv .lead{margin:10px 0 26px;font-size:14.5px;line-height:1.65;color:var(--ink2);}
+  .dqi{display:inline-flex;width:52px;height:52px;border-radius:50%;align-items:center;justify-content:center;background:var(--soft);color:var(--accent);margin-bottom:18px;} .dqi svg{width:22px;height:22px;}
+  @media (max-width:520px){ .chs{grid-template-columns:1fr;} }
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:12px;border:1px solid transparent;background:var(--accent);color:var(--on);font-weight:600;cursor:pointer;transition:background .15s,opacity .15s;}
   .btn:hover{background:color-mix(in srgb,var(--accent) 88%,#000);} .btn:disabled{opacity:.55;cursor:default;}
   .btn.ghost{background:#fff;color:var(--ink);border-color:var(--line2);} .btn.ghost:hover{background:var(--sunk);}
@@ -221,6 +234,44 @@
   }
   const stepsBar = (n) => `<div class="steps">${['Your details', 'Pick a time', 'Booked'].map((t, i) => `<span data-n="${i + 1}" class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}">${t}</span>`).join('<i></i>')}</div>`;
 
+  // ---------- your questions ----------
+  const ans = {};
+  function qHtml(qq) {
+    const id = 'q_' + qq.id.replace(/[^\w-]/g, ''), opt = qq.required === false ? ' <small>(optional)</small>' : '', help = qq.help ? `<div class="qhelp">${esc(qq.help)}</div>` : '', v = ans[qq.id];
+    if (qq.type === 'choice' || qq.type === 'multi' || qq.type === 'yesno') {
+      const list = qq.type === 'yesno' ? [{id: 'yes', label: 'Yes'}, {id: 'no', label: 'No'}] : qq.options;
+      const on = (o) => qq.type === 'multi' ? (Array.isArray(v) && v.includes(o.id)) : v === o.id;
+      return `<fieldset class="f q" data-qid="${esc(qq.id)}"><legend>${esc(qq.label)}${opt}${qq.type === 'multi' ? ' <small>(pick all that apply)</small>' : ''}</legend>${help}
+        <div class="chs${qq.type === 'yesno' ? ' yn' : ''}">${list.map((o) => `<button type="button" class="ch${on(o) ? ' on' : ''}" data-q="${esc(qq.id)}" data-o="${esc(o.id)}" aria-pressed="${on(o)}"><i></i>${esc(o.label)}</button>`).join('')}</div></fieldset>`;
+    }
+    if (qq.type === 'long') return `<div class="f q" data-qid="${esc(qq.id)}"><label for="${id}">${esc(qq.label)}${opt}</label>${help}<textarea id="${id}" data-qt="${esc(qq.id)}" maxlength="3000">${esc(v || '')}</textarea></div>`;
+    if (qq.type === 'number') return `<div class="f q" data-qid="${esc(qq.id)}"><label for="${id}">${esc(qq.label)}${opt}</label>${help}<div class="numw"><input type="text" inputmode="decimal" id="${id}" data-qt="${esc(qq.id)}" maxlength="20" value="${esc(v == null ? '' : v)}">${qq.unit ? `<span>${esc(qq.unit)}</span>` : ''}</div></div>`;
+    return `<div class="f q" data-qid="${esc(qq.id)}"><label for="${id}">${esc(qq.label)}${opt}</label>${help}<input type="text" id="${id}" data-qt="${esc(qq.id)}" maxlength="500" value="${esc(v || '')}"></div>`;
+  }
+  function wireQuestions() {
+    document.querySelectorAll('.ch').forEach((b) => b.addEventListener('click', () => {
+      const qq = page.questions.find((x) => x.id === b.dataset.q); if (!qq) return;
+      if (qq.type === 'multi') { const a = Array.isArray(ans[qq.id]) ? ans[qq.id] : []; ans[qq.id] = a.includes(b.dataset.o) ? a.filter((x) => x !== b.dataset.o) : a.concat(b.dataset.o); }
+      else ans[qq.id] = b.dataset.o;
+      b.closest('.chs').querySelectorAll('.ch').forEach((x) => { const on = qq.type === 'multi' ? ans[qq.id].includes(x.dataset.o) : x.dataset.o === ans[qq.id]; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+      b.closest('.q').classList.remove('bad');
+    }));
+    document.querySelectorAll('[data-qt]').forEach((i) => i.addEventListener('input', () => { ans[i.dataset.qt] = i.value; i.closest('.q').classList.remove('bad'); }));
+  }
+  function missingQuestion() {
+    for (const qq of page.questions || []) { if (qq.required === false) continue; const v = ans[qq.id];
+      if (v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length)) return qq; }
+    return null;
+  }
+
+  // ---------- turned away ----------
+  function turnedAway(o) {
+    mode = 'dq'; chosen = null; side(); o = o || {};
+    $('main').innerHTML = `<div class="dqv"><span class="dqi">${IC.check}</span><h2>${esc(o.title || 'Thanks for your interest')}</h2><p class="lead" style="white-space:pre-line">${esc(o.text || '')}</p>
+      ${o.button && /^https?:\/\//i.test(o.button.url || '') ? `<a class="btn" href="${esc(o.button.url)}" target="_blank" rel="noopener">${esc(o.button.label)} ${IC.right}</a>` : ''}</div>`;
+    try { sessionStorage.removeItem('ptBook:' + slug); } catch (x) { /* ignore */ }
+  }
+
   // ---------- step 1: details (saved as soon as they click Next) ----------
   function details() {
     mode = 'details'; side();
@@ -231,21 +282,26 @@
         <div class="f"><label for="iName">Name</label><input type="text" id="iName" autocomplete="name" maxlength="120" value="${esc(v.name || '')}" required></div>
         <div class="f"><label for="iEmail">Email</label><input type="email" id="iEmail" autocomplete="email" maxlength="200" value="${esc(v.email || '')}" required></div>
         ${ph !== 'hidden' ? `<div class="f"><label for="iPhone">Phone number ${ph === 'optional' ? '<small>(optional)</small>' : ''}</label><input type="tel" id="iPhone" autocomplete="tel" maxlength="40" value="${esc(v.phone || '')}"></div>` : ''}
-        <div class="f"><label for="iNote">Anything you’d like to share before the call? <small>(optional)</small></label><textarea id="iNote" maxlength="1500"></textarea></div>
+        ${(page.questions || []).map(qHtml).join('')}
+        ${page.noteField !== false ? `<div class="f"><label for="iNote">Anything you’d like to share before the call? <small>(optional)</small></label><textarea id="iNote" maxlength="1500"></textarea></div>` : ''}
         <input class="hp" id="iWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
         <button class="btn wide" id="bNext" type="submit">Continue to pick a time ${IC.right}</button>
         <div class="err" id="eDet" role="alert"></div>
         <p class="note">When you continue, your details are saved so ${esc(who)} can follow up with you, even if you don’t finish booking.</p>
       </form>`;
+    wireQuestions();
     $('fDet').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = $('iName').value.trim(), email = $('iEmail').value.trim(), phone = $('iPhone') ? $('iPhone').value.trim() : '', note = $('iNote').value.trim();
+      const name = $('iName').value.trim(), email = $('iEmail').value.trim(), phone = $('iPhone') ? $('iPhone').value.trim() : '', note = $('iNote') ? $('iNote').value.trim() : '';
       const err = (t) => { $('eDet').textContent = t; };
       if (!name) { err('Fill in your name.'); $('iName').focus(); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err('Fill in a valid email address.'); $('iEmail').focus(); return; }
       if (ph === 'required' && phone.replace(/\D/g, '').length < 6) { err('Fill in your phone number.'); $('iPhone').focus(); return; }
+      const miss = missingQuestion();
+      if (miss) { err('Answer this question: ' + miss.label); const el = document.querySelector(`.q[data-qid="${CSS.escape(miss.id)}"]`); if (el) { el.classList.add('bad'); el.scrollIntoView({block: 'center', behavior: 'smooth'}); const f = el.querySelector('input,textarea,button'); if (f) f.focus({preventScroll: true}); } return; }
       err(''); $('bNext').disabled = true; $('bNext').innerHTML = '<span class="spin" style="width:16px;height:16px;border-top-color:#fff"></span>';
-      const r = await call({a: 'start', p: slug, name, email, phone, note, tz, website: $('iWeb').value}).catch(() => ({}));
+      const r = await call({a: 'start', p: slug, name, email, phone, note, tz, answers: ans, website: $('iWeb').value}).catch(() => ({}));
+      if (r.ok && r.disqualified) { me = {name, email, phone}; turnedAway(r.outcome); return; }
       if (!r.ok) { $('bNext').disabled = false; $('bNext').innerHTML = `Continue to pick a time ${IC.right}`; err(r.error || 'Something went wrong. Try again.'); return; }
       sid = r.s; me = {name, email, phone};
       try { sessionStorage.setItem('ptBook:' + slug, JSON.stringify({s: sid, me})); } catch (x) { /* ignore */ }
