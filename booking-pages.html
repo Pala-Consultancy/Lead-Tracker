@@ -284,6 +284,14 @@
   .fh{font-size:12.5px;color:var(--slate);margin-top:7px;line-height:1.5;}
   .req{color:var(--fail);} .opt-l{font-weight:400;color:var(--slate-light);font-size:12px;margin-left:4px;}
   .seg button{padding:7px 13px;} .seg.sm button{padding:5px 10px;font-size:12.5px;}
+  .mr{padding-bottom:14px;} .mr:last-child{padding-bottom:0;}
+  .mr .opt{padding-bottom:6px;}
+  .mr-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .mbox{margin-top:16px;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--panel-alt);animation:apIn .2s ease-out;}
+  .mbox textarea{min-height:110px;}
+  .vars{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--slate);}
+  .vars .chipb{padding:5px 10px;font-size:12px;}
+  .lnk.dz{color:var(--fail);}
   .segc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
   .cnum{display:inline-flex;align-items:center;gap:8px;animation:apIn .2s ease-out;}
   .cnum .in{width:96px;height:38px;text-align:center;font-weight:600;-moz-appearance:textfield;}
@@ -664,16 +672,37 @@
       <div class="sec"><h2>After booking</h2><p class="hint">Shown on the confirmation screen and in their confirmation email.</p>
         <textarea class="in" id="eThanks" maxlength="600" placeholder="Before our call, watch this 5-minute video: …">${esc(v.thanks)}</textarea></div>`,
 
-    notifications: (v)=> `<div class="sec"><h2>To your guest</h2><p class="hint">Sent from info@palatrack.com with your name; replies go to you.</p>
-        ${sw('', true, 'Confirmation right after booking', 'With the time in their time zone, the Meet link and a link to reschedule or cancel. Plus a Google Calendar invitation when your calendar is connected.', true)}
-        ${sw('remind24', v.remind24 !== false, 'Reminder a day before', 'Sent 24 hours before the call (skipped when they book less than 3 hours ahead).')}
-        ${sw('remind1', v.remind1 !== false, 'Reminder an hour before', 'With a button to join the call.')}
-        ${sw('nudge', v.nudge === true, 'One reminder when they don’t finish booking', 'An hour after they filled in their details without picking a time: “Still want to book your call?”, with a link straight to the times. Only once.')}</div>
+    notifications: (v)=> `<div class="sec"><h2>To your guest</h2><p class="hint">Sent from info@palatrack.com with your name; replies go to you. Click “Customize email” to write your own text or add a button, like a video to watch before the call.</p>
+        ${mailRow('confirm', '', true, 'Confirmation right after booking', 'With the time in their time zone, the Meet link and a link to reschedule or cancel. Plus a Google Calendar invitation when your calendar is connected.', true)}
+        ${mailRow('r24', 'remind24', v.remind24 !== false, 'Reminder a day before', 'Sent 24 hours before the call (skipped when they book less than 3 hours ahead).')}
+        ${mailRow('r1', 'remind1', v.remind1 !== false, 'Reminder an hour before', 'With a button to join the call.')}
+        ${mailRow('nudge', 'nudge', v.nudge === true, 'One reminder when they don’t finish booking', 'An hour after they filled in their details without picking a time, with a link straight to the times. Only once.')}</div>
       <div class="sec"><h2>To you</h2><p class="hint">Emails to ${esc(myEmail || 'you')}. Everything also shows up in your notifications in PalaTrack.</p>
         ${sw('notifyBooked', v.notifyBooked !== false, 'Every new booking', 'With their answers, so you can prepare.')}
         ${sw('notifyUnbooked', v.notifyUnbooked !== false, 'Someone didn’t finish booking', 'Half an hour after they filled in their details without picking a time, with their email and phone number.')}
         ${sw('notifyDq', v.notifyDq === true, 'Someone was turned away', 'Right away, with the answers that didn’t fit.')}</div>`};
 
+  // the emails to the guest: our default wording, or yours
+  const MAIL_DEF = {
+    confirm: {subject: 'Booked: {call} with {host}', text: 'Hi {first_name}, you’re all set. You’ll also get a calendar invitation.'},
+    r24: {subject: 'Reminder: {call} with {host} tomorrow', text: 'Hi {first_name}, a quick reminder of your call with {host}.'},
+    r1: {subject: 'Reminder: {call} with {host} in about an hour', text: 'Hi {first_name}, a quick reminder of your call with {host}.'},
+    nudge: {subject: 'Still want to book your {call}?', text: 'Hi {first_name}, you started booking “{call}” with {host} but didn’t pick a time yet. Your details are saved, so it only takes a few seconds.'}};
+  const VARS = [['{first_name}', 'First name'], ['{name}', 'Full name'], ['{call}', 'Call name'], ['{host}', 'Your name'], ['{date}', 'Date'], ['{time}', 'Time']];
+  function mailRow(key, swName, on, title, text, locked){
+    const v = editing.v, m = (v.emails && v.emails[key]) || {}, open = editing.openMail === key, custom = !!(m.subject || m.text || m.btnLabel), d = MAIL_DEF[key];
+    const vars = key === 'nudge' ? VARS.filter(([k])=> k !== '{date}' && k !== '{time}') : VARS;
+    return `<div class="mr${open ? ' open' : ''}">${sw(swName, on, title, text, locked)}
+      <div class="mr-bar"><button type="button" class="lnk" data-mopen="${key}">${open ? 'Done' : 'Customize email'}</button>${custom && !open ? '<span class="tg">Your own text</span>' : ''}${m.btnLabel && !open ? `<span class="tg">Button: ${esc(m.btnLabel)}</span>` : ''}</div>
+      ${open ? `<div class="mbox">
+        <div class="fl"><label for="ms_${key}">Subject</label><input class="in" id="ms_${key}" data-mf="${key}:subject" maxlength="160" value="${esc(m.subject || '')}" placeholder="${esc(d.subject)}"></div>
+        <div class="fl"><label for="mt_${key}">Message</label><textarea class="in" id="mt_${key}" data-mf="${key}:text" maxlength="2000" placeholder="${esc(d.text)}">${esc(m.text || '')}</textarea>
+          <div class="vars"><span>Insert:</span>${vars.map(([k, n])=> `<button type="button" class="chipb" data-var="${key}:${k}">${n}</button>`).join('')}</div>
+          <div class="fh">${key === 'nudge' ? 'The button to pick a time is always added.' : 'The date, time, place and the links to join, reschedule or cancel are always added under your message.'} Leave a field empty to use the text shown in grey.</div></div>
+        <div class="fr">${field('mbl_' + key, 'Extra button <span class="opt-l">optional</span>', `<input class="in" id="mbl_${key}" data-mf="${key}:btnLabel" maxlength="60" value="${esc(m.btnLabel || '')}" placeholder="Watch this before our call">`)}
+          ${field('mbu_' + key, 'Button link', `<input class="in" id="mbu_${key}" data-mf="${key}:btnUrl" maxlength="500" value="${esc(m.btnUrl || '')}" placeholder="https://…">`)}</div>
+        ${custom ? `<button type="button" class="lnk dz" data-mreset="${key}" style="margin-top:14px">Back to the default email</button>` : ''}</div>` : ''}</div>`;
+  }
   function collect(){
     const v = editing.v, g = (id)=> { const x = $(id); return x ? x.value : null; };
     const set = (k, id, f)=> { const x = g(id); if(x !== null) v[k] = f ? f(x) : x; };
@@ -683,6 +712,7 @@
     document.querySelectorAll('[data-cnum]').forEach((i)=> { const k = i.dataset.cnum, [lo, hi] = LIM[k], n = Math.round(Number(i.value)); if(i.value !== '' && Number.isFinite(n)) v[k] = Math.max(lo, Math.min(hi, n)); });
     document.querySelectorAll('[data-h]').forEach((i)=> { const [k, n, f] = i.dataset.h.split(':'); if(v.hours[k] && v.hours[k][+n]) v.hours[k][+n][f] = i.value; });
     document.querySelectorAll('[data-qf]').forEach((i)=> { const [n, f] = i.dataset.qf.split(':'), q = v.questions[+n]; if(!q) return; q[f] = (f === 'min' || f === 'max') ? (i.value === '' ? '' : Number(i.value)) : i.value; });
+    document.querySelectorAll('[data-mf]').forEach((i)=> { const [k, f] = i.dataset.mf.split(':'); v.emails = v.emails || {}; v.emails[k] = v.emails[k] || {}; v.emails[k][f] = i.value; });
     document.querySelectorAll('[data-of]').forEach((i)=> { const [n, j] = i.dataset.of.split(':').map(Number), q = v.questions[n]; if(q && q.options[j]) q.options[j].label = i.value; });
   }
   let slugTimer = 0;
@@ -713,6 +743,14 @@
       else { v[k] = ['duration', 'horizonDays', 'noticeHours', 'step', 'bufferBefore', 'bufferAfter', 'maxPerDay'].includes(k) ? Number(val) : val; editing.custom.delete(k); }
       if(k === 'duration' && ![15, 20, 30, 60].includes(v.step)) v.step = v.duration;
       renderEditor(); }));
+    document.querySelectorAll('[data-mopen]').forEach((b)=> b.onclick = ()=> { collect(); editing.openMail = editing.openMail === b.dataset.mopen ? null : b.dataset.mopen; renderEditor(); });
+    document.querySelectorAll('[data-mreset]').forEach((b)=> b.onclick = ()=> { collect(); if(v.emails) delete v.emails[b.dataset.mreset]; renderEditor(); });
+    let lastMailField = null;
+    document.querySelectorAll('[data-mf]').forEach((i)=> i.addEventListener('focus', ()=> { lastMailField = i; }));
+    document.querySelectorAll('[data-var]').forEach((b)=> { b.onmousedown = (e)=> e.preventDefault(); b.onclick = ()=> {
+      const [k, tok] = b.dataset.var.split(/:(.*)/s), f = lastMailField && lastMailField.dataset.mf.startsWith(k + ':') && !/btn/.test(lastMailField.dataset.mf) ? lastMailField : $('mt_' + k);
+      const a = f.selectionStart == null ? f.value.length : f.selectionStart, z = f.selectionEnd == null ? a : f.selectionEnd;
+      f.value = f.value.slice(0, a) + tok + f.value.slice(z); f.focus(); f.setSelectionRange(a + tok.length, a + tok.length); }; });
     document.querySelectorAll('[data-cus]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.cus; editing.custom.add(k); if(k === 'maxPerDay' && !v.maxPerDay) v.maxPerDay = 6; renderEditor(); const i = document.querySelector(`[data-cnum="${k}"]`); if(i) { i.focus(); i.select(); } });
     // redraw after the click that moved focus away has finished
     const later = (f)=> setTimeout(()=> { if(!editing) return; const a = document.activeElement, sel = a && a.dataset ? (a.dataset.cnum ? `[data-cnum="${a.dataset.cnum}"]` : a.dataset.h ? `[data-h="${a.dataset.h}"]` : '') : '';
@@ -758,6 +796,8 @@
     const qs = (v.questions || []).map((q)=> Object.assign({}, q, {label: String(q.label || '').trim(), options: (q.options || []).filter((o)=> String(o.label || '').trim())}));
     const badQ = qs.findIndex((q)=> !q.label || ((q.type === 'choice' || q.type === 'multi') && q.options.length < 2));
     if(badQ >= 0) { editing.open = qs[badQ].id; return err(!qs[badQ].label ? 'One of your questions has no text yet.' : 'A pick-one or pick-several question needs at least two answers.', 3); }
+    for(const [k, n] of [['confirm', 'confirmation'], ['r24', 'day-before reminder'], ['r1', 'hour-before reminder'], ['nudge', 'reminder for people who didn’t finish']]) { const m = (v.emails || {})[k] || {};
+      if(String(m.btnLabel || '').trim() && !/^https?:\/\/\S+$/i.test(String(m.btnUrl || '').trim())) { editing.openMail = k; return err(`The button in your ${n} email needs a link that starts with https://.`, 5); } }
     if(v.dqButtonLabel && !/^https?:\/\//i.test(v.dqButtonUrl || '')) return err('The button under “When someone doesn’t fit” needs a link that starts with https://.', 4);
     if(editing.id || v.slug !== editing.oldSlug) { if(!(await (async ()=> { if(v.slug === editing.oldSlug) return true; const d = await db.doc(`bookingSlugs/${v.slug}`).get().catch(()=> null); return !(d && d.exists); })())) return err('That link is taken. Pick another one.', 0); }
     const btn = $('eSave') || $('eSaveNow'); if(btn) btn.disabled = true; err('');
@@ -766,6 +806,8 @@
       tz: v.tz, hours: v.hours, step: v.step, bufferBefore: v.bufferBefore, bufferAfter: v.bufferAfter, buffer: firebase.firestore.FieldValue.delete(), noticeHours: v.noticeHours, horizonDays: v.horizonDays, maxPerDay: v.maxPerDay, daysOff: (v.daysOff || []).slice(0, 200),
       boardId: v.boardId || '', askPhone: v.askPhone, askNote: v.askNote !== false, questions: qs.slice(0, 15).map((q)=> ({id: q.id, type: q.type, label: q.label.slice(0, 200), help: String(q.help || '').slice(0, 300), required: q.required === 'optional' ? 'optional' : 'required',
         unit: String(q.unit || '').slice(0, 30), map: q.map || '', options: q.options.slice(0, 12).map((o)=> ({id: o.id || uid(), label: String(o.label).slice(0, 160), dq: o.dq === true})), min: q.min === '' || q.min == null ? '' : Number(q.min), max: q.max === '' || q.max == null ? '' : Number(q.max), dqIf: q.dqIf || ''})),
+      emails: (()=> { const o = {}; ['confirm', 'r24', 'r1', 'nudge'].forEach((k)=> { const m = (v.emails || {})[k] || {}, x = {subject: String(m.subject || '').trim().slice(0, 160), text: String(m.text || '').trim().slice(0, 2000), btnLabel: String(m.btnLabel || '').trim().slice(0, 60), btnUrl: String(m.btnUrl || '').trim().slice(0, 500)};
+        if(x.subject || x.text || x.btnLabel) o[k] = x; }); return o; })(),
       notifyUnbooked: v.notifyUnbooked !== false, notifyBooked: v.notifyBooked !== false, notifyDq: v.notifyDq === true, nudge: v.nudge === true, remind24: v.remind24 !== false, remind1: v.remind1 !== false,
       thanks: (v.thanks || '').slice(0, 600), dqTitle: (v.dqTitle || '').slice(0, 140), dqText: (v.dqText || '').slice(0, 1500), dqButtonLabel: (v.dqButtonLabel || '').slice(0, 60), dqButtonUrl: (v.dqButtonUrl || '').slice(0, 500), dqKeepLead: v.dqKeepLead !== false,
       active: v.active !== false, updatedAt: firebase.firestore.FieldValue.serverTimestamp()};
