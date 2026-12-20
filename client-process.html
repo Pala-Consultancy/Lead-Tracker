@@ -25,7 +25,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <script>
   // light or dark: the client's own choice, otherwise their device's setting (set before drawing: no flash)
   (function () { let t = null; try { t = localStorage.getItem('ptCpTheme'); } catch (e) { /* ignore */ }
@@ -1523,7 +1523,7 @@
     // greet with the client's name as set in PalaTrack (so it changes when you rename them); the name someone typed on
     // this device is only the fallback (it still marks who did what in the activity)
     const greet = String(proc.clientName || name || '').trim();
-    const hl = $('hello'); if (hl) { hl.classList.toggle('hidden', !greet); if (greet) hl.textContent = `Welcome, ${greet.split(/\s+/)[0]} 👋`; }
+    const hl = $('hello'); if (hl) { hl.classList.toggle('hidden', !greet); if (greet) hl.textContent = `Welcome, ${greet.split(/\s+/)[0]}`; }
     $('whoLine').innerHTML = name ? `Working as <b>${esc(name)}</b> · <button type="button" class="link" id="changeName" style="padding:0">Not you?</button>` : '';
     const cn = $('changeName'); if (cn) cn.onclick = () => { name = ''; try { localStorage.removeItem(NAME_KEY); } catch (e) { /* ignore */ } needName(() => {}); render(); };
     const introHTML = intro.map(contentHTML).join('');
@@ -1595,7 +1595,7 @@
     });
     // a booking button just unlocked: tell the client (not on first load)
     const lockedNow = (proc.blocks || []).reduce((n, b) => n + (b.locked ? 1 : 0) + (b.attachments || []).filter((a) => a.locked).length, 0);
-    if (!firstPaint && render.locked > 0 && lockedNow === 0) { toast('Your call is unlocked. Book it now! 🎉'); chime('step');
+    if (!firstPaint && render.locked > 0 && lockedNow === 0) { toast('Your call is unlocked. You can book it now.'); chime('step');
       setTimeout(() => { const c = document.querySelector('.cta:not(.locked)'); if (c) { c.scrollIntoView({behavior: 'smooth', block: 'center'}); c.classList.add('glow'); } }, 900); }
     render.locked = lockedNow;
     firstPaint = false;
@@ -3007,5 +3007,149 @@ html[data-theme="dark"] .s-badge.t-important{background:rgba(245,158,11,.18);col
   .send-drop{background:#fff !important;background-image:none !important;}
   h1,h2,h3{font-family:'Inter Tight','Inter',sans-serif !important;letter-spacing:-.03em;}
 </style>
+<style id="cpHighEnd">
+/* =====================================================================================
+   Client page, high-end pass (Dec 2026). The last layer: calm ivory page, one deep hero,
+   hairlines instead of glows, quiet "done" steps, solid accent instead of gradients.
+   Inter Tight for headings, Inter for text. Every id and behaviour stays the same.
+   ===================================================================================== */
+:root{
+  --he-bg:#F7F6F2; --he-surface:#FFFFFF; --he-sunk:#F2F0EB; --he-ink:#0F1115; --he-ink2:#4A4D57; --he-ink3:#8B8E97;
+  --he-line:rgba(15,17,21,.08); --he-line2:rgba(15,17,21,.14); --he-ok:#1F8A61;
+  --he-shadow:0 1px 2px rgba(15,17,21,.04),0 12px 32px -22px rgba(15,17,21,.18);
+  --he-head:'Inter Tight','Inter',system-ui,sans-serif;
+  --serif:var(--he-head);
+}
+html[data-theme="dark"]{
+  --he-bg:#0D0E11; --he-surface:#15161A; --he-sunk:#1B1C21; --he-ink:#F1F1F3; --he-ink2:#B3B4BC; --he-ink3:#7D7F89;
+  --he-line:rgba(255,255,255,.07); --he-line2:rgba(255,255,255,.13); --he-ok:#46C08F;
+  --he-shadow:0 1px 2px rgba(0,0,0,.3),0 16px 36px -24px rgba(0,0,0,.7);
+}
+html,body,html:not([data-theme="dark"]),html:not([data-theme="dark"]) body{background:var(--he-bg) !important;background-image:none !important;}
+body{color:var(--he-ink) !important;}
+body::after{display:none !important;}
+h1,h2,h3,.title,.bar .brand,.phase b,.num,.hring b,.hstat b{font-family:var(--he-head) !important;}
+
+/* ---------- top bar: a quiet white bar with a hairline ---------- */
+.bar-in{background:color-mix(in srgb,var(--he-surface) 88%,transparent) !important;border:1px solid var(--he-line) !important;
+  box-shadow:0 8px 30px -18px rgba(15,17,21,.28) !important;height:54px !important;}
+.bar .brand{font-weight:600 !important;letter-spacing:-.015em !important;font-size:15.5px !important;color:var(--he-ink) !important;}
+.bar-prog .lbl{font-weight:600 !important;font-size:11px !important;letter-spacing:.14em !important;color:var(--he-ink3) !important;}
+.bar-prog .tr{height:4px !important;background:var(--he-line) !important;width:140px !important;}
+.bar-prog .tr i,#barFill{background:var(--accent) !important;box-shadow:none !important;}
+.bar-prog b{font-weight:600 !important;font-size:13px !important;color:var(--he-ink2) !important;}
+.bar .link{color:var(--he-ink3) !important;}
+.bar .link:hover{background:var(--he-sunk) !important;color:var(--he-ink) !important;}
+
+/* ---------- the hero: one deep band, no blobs, no glow ---------- */
+.hero-bg{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 34%,#090B14) 0%,color-mix(in srgb,var(--accent) 16%,#07080E) 100%) !important;}
+.hero-bg::after{content:"" !important;display:block !important;position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(255,255,255,.08);}
+.hero h1.title,.title{font-weight:600 !important;letter-spacing:-.038em !important;line-height:1.02 !important;font-size:clamp(40px,5.4vw,64px) !important;}
+.hero .from{background:transparent !important;border:none !important;box-shadow:none !important;padding:0 !important;}
+.hero .from *{color:rgba(255,255,255,.92);}
+.hero .hello{background:rgba(255,255,255,.06) !important;border:1px solid rgba(255,255,255,.14) !important;box-shadow:none !important;font-weight:500 !important;color:rgba(255,255,255,.9) !important;}
+.for{color:rgba(255,255,255,.62) !important;} .for b{color:#fff !important;font-weight:600 !important;}
+
+/* progress: a thin, clean ring. The glow was clipped by the ring's own box (it showed a hard edge), so it's gone. */
+.hero-prog{background:rgba(255,255,255,.04) !important;border:1px solid rgba(255,255,255,.12) !important;border-radius:22px !important;box-shadow:none !important;padding:26px 30px !important;}
+.hero-prog .hring{filter:none !important;width:104px !important;height:104px !important;}
+.hero-prog .hring svg{width:104px !important;height:104px !important;overflow:visible;}
+.hero-prog .hring circle{stroke-width:5 !important;}
+.hero-prog .hring .tr{stroke:rgba(255,255,255,.12) !important;}
+.hero-prog .hring .vl{stroke:#fff !important;filter:none !important;}
+.hero-prog .hring b{font-weight:600 !important;font-size:22px !important;letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
+.hero-prog .hstat b{font-weight:600 !important;font-size:14px !important;}
+.hero-prog .hstat small{color:rgba(255,255,255,.6) !important;}
+
+/* ---------- the welcome letter ---------- */
+.letter .intro{border-radius:22px 22px 0 0 !important;border:1px solid var(--he-line) !important;border-bottom:none !important;box-shadow:none !important;background:var(--he-surface) !important;padding:46px 54px 30px !important;}
+.letter .intro .tx,.letter .intro p{font-size:16px;line-height:1.75;color:var(--he-ink2);}
+.letter .sign{border:1px solid var(--he-line) !important;border-top:none !important;border-radius:0 0 22px 22px !important;background:var(--he-surface) !important;padding:6px 54px 40px !important;
+  box-shadow:0 30px 60px -40px rgba(15,17,21,.25) !important;}
+.letter .sign::before{content:"";display:block;width:36px;height:1px;background:var(--he-line2);margin:0 0 18px;}
+.sig-name{color:var(--he-ink) !important;}
+.sig-role{color:var(--he-ink3) !important;letter-spacing:.01em;}
+
+/* ---------- booking buttons: solid accent, no shine, no glow ---------- */
+.cta:not(.locked),.btn.solid,.act:not(.done),.hero-go{background:var(--accent) !important;background-image:none !important;box-shadow:none !important;filter:none !important;}
+.cta::after,.btn.solid::after{display:none !important;}
+.cta:not(.locked){border-radius:16px !important;}
+.cta:not(.locked):hover,.btn.solid:hover,.act:not(.done):hover{transform:none !important;background:color-mix(in srgb,var(--accent) 88%,#000) !important;box-shadow:none !important;}
+.cta:not(.locked) .cta-ic{background:rgba(255,255,255,.12) !important;box-shadow:none !important;}
+.cta:not(.locked) .cta-go{box-shadow:none !important;font-weight:600 !important;border-radius:10px !important;}
+.cta.locked{border:1px dashed var(--he-line2) !important;background:var(--he-sunk) !important;border-radius:16px !important;}
+.cta.locked .cta-go{border:1px solid var(--he-line2) !important;}
+
+/* ---------- section titles ---------- */
+.steps-h h2{font-weight:600 !important;letter-spacing:-.035em !important;font-size:36px !important;color:var(--he-ink) !important;}
+.roadmap,.rm-simple{color:var(--he-ink3) !important;}
+
+/* ---------- "Before / After our call": a plain heading with a hairline, not a coloured box ---------- */
+.phase{background:transparent !important;border:none !important;border-top:1px solid var(--he-line) !important;border-radius:0 !important;box-shadow:none !important;
+  padding:26px 0 18px !important;margin:22px 0 8px -44px !important;gap:16px !important;}
+.phase:first-child{border-top:none !important;padding-top:6px !important;margin-top:0 !important;}
+.phase .ph-ic{flex:0 0 40px !important;width:40px !important;height:40px !important;border-radius:50% !important;background:var(--he-surface) !important;color:var(--he-ink2) !important;
+  border:1px solid var(--he-line2) !important;box-shadow:none !important;}
+.phase.before .ph-ic,.phase.after.open .ph-ic{background:var(--accent) !important;border-color:var(--accent) !important;color:#fff !important;}
+.phase b{font-weight:600 !important;font-size:21px !important;letter-spacing:-.025em !important;color:var(--he-ink) !important;}
+.phase small{color:var(--he-ink3) !important;font-size:14px !important;}
+.phase .ph-tag,.phase em,.phase .part,.phase [class*="part"]{background:transparent !important;border:none !important;padding:0 !important;color:var(--accent) !important;letter-spacing:.16em !important;font-size:10.5px !important;font-weight:600 !important;}
+.phase .ph-fold{border:1px solid var(--he-line2) !important;background:var(--he-surface) !important;box-shadow:none !important;color:var(--he-ink3) !important;border-radius:50% !important;}
+.section{font-weight:600 !important;font-size:11px !important;letter-spacing:.16em !important;color:var(--he-ink3) !important;margin:18px 0 10px !important;}
+.section::before{background:var(--he-line2) !important;width:18px !important;height:1px !important;}
+
+.phase > div::before{background:transparent !important;border:none !important;padding:0 !important;margin-bottom:6px !important;color:var(--accent) !important;font:600 10.5px var(--sans) !important;letter-spacing:.18em !important;}
+.phase.after:not(.open) > div::before{color:var(--he-ink3) !important;}
+.section{text-transform:uppercase !important;}
+/* ---------- the steps ---------- */
+#tasks::before{background:var(--he-line) !important;opacity:1 !important;width:1px !important;left:15.5px !important;}
+.step{background:var(--he-surface) !important;border:1px solid var(--he-line) !important;border-radius:16px !important;box-shadow:none !important;margin:0 0 10px !important;}
+.step:hover{transform:none !important;box-shadow:var(--he-shadow) !important;border-color:var(--he-line2) !important;}
+.step::before{width:9px !important;height:9px !important;left:-32px !important;top:50% !important;margin-top:-4.5px;border:1px solid var(--he-line2) !important;background:var(--he-bg) !important;box-shadow:none !important;animation:none !important;}
+.step:not(.collapsed)::before{top:30px !important;margin-top:0;}
+.step.done::before{background:var(--he-ok) !important;border-color:var(--he-ok) !important;box-shadow:none !important;}
+.step.is-next::before{background:var(--accent) !important;border-color:var(--accent) !important;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent) !important;width:9px !important;height:9px !important;left:-32px !important;}
+.step.is-next{background:var(--he-surface) !important;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent) !important;box-shadow:var(--he-shadow) !important;}
+.step.done{background:var(--he-surface) !important;border-color:var(--he-line) !important;opacity:1 !important;}
+.step.later{background:transparent !important;border:1px solid var(--he-line) !important;}
+.s-head{padding:17px 22px !important;gap:16px !important;}
+.step h3{font-weight:600 !important;font-size:16px !important;letter-spacing:-.012em !important;color:var(--he-ink) !important;}
+.step.done h3{color:var(--he-ink3) !important;font-weight:500 !important;}
+.step.later h3{color:var(--he-ink2) !important;}
+.num{width:30px !important;height:30px !important;border-radius:50% !important;font-weight:600 !important;font-size:13px !important;
+  background:var(--he-surface) !important;color:var(--he-ink2) !important;border:1px solid var(--he-line2) !important;box-shadow:none !important;}
+.step.is-next .num{background:var(--accent) !important;color:#fff !important;border-color:var(--accent) !important;box-shadow:none !important;}
+.step.done .num{background:color-mix(in srgb,var(--he-ok) 12%,var(--he-surface)) !important;color:var(--he-ok) !important;border-color:transparent !important;box-shadow:none !important;}
+.step.later .num{background:transparent !important;color:var(--he-ink3) !important;border-style:solid !important;}
+.s-body{padding:0 22px 22px 68px !important;}
+.act.done{background:transparent !important;color:var(--he-ok) !important;font-weight:500 !important;padding-right:4px !important;}
+.act.done .c{background:transparent !important;border:none !important;color:var(--he-ok) !important;}
+.act.done:hover{background:var(--bad-soft) !important;color:var(--bad) !important;}
+.tag,.later-tag{background:transparent !important;border:none !important;font-weight:500 !important;color:var(--he-ink3) !important;font-size:12.5px !important;}
+.s-chev{color:var(--he-ink3) !important;}
+.act:not(.done){border-radius:10px !important;font-weight:600 !important;}
+
+/* ---------- send us files ---------- */
+.send-card{border-radius:22px !important;border:1px solid var(--he-line) !important;box-shadow:none !important;background:var(--he-surface) !important;padding:20px !important;}
+.send-drop{border:1px dashed var(--he-line2) !important;border-radius:16px !important;background:var(--he-sunk) !important;padding:40px 16px !important;}
+.send-drop:hover,.send-drop.over{border-color:var(--accent) !important;box-shadow:none !important;background:color-mix(in srgb,var(--accent) 4%,var(--he-sunk)) !important;}
+.send-ic{width:44px !important;height:44px !important;border-radius:50% !important;background:var(--he-surface) !important;color:var(--accent) !important;border:1px solid var(--he-line2);box-shadow:none !important;}
+.send-ic svg{stroke:var(--accent) !important;}
+.send-drop b{font-weight:600 !important;color:var(--he-ink) !important;}
+.send-drop small{color:var(--he-ink3) !important;}
+.send-msg,.field{border-radius:12px !important;border:1px solid var(--he-line2) !important;}
+#sendBtn{border-radius:10px !important;}
+#sendBtn:disabled{background:var(--he-sunk) !important;color:var(--he-ink3) !important;opacity:1 !important;}
+.foot{color:var(--he-ink3) !important;border-top:1px solid var(--he-line) !important;}
+.next-pill{background:var(--he-surface) !important;border:1px solid var(--he-line2) !important;box-shadow:0 14px 34px -18px rgba(15,17,21,.35) !important;}
+.next-pill .np-l{background:var(--he-sunk) !important;color:var(--he-ink2) !important;font-weight:600 !important;}
+
+@media (max-width:760px){
+  .phase{margin-left:-26px !important;} .step::before{left:-23px !important;} #tasks::before{left:6px !important;}
+  .letter .intro{padding:30px 24px 22px !important;} .letter .sign{padding:4px 24px 28px !important;}
+  .hero-prog{padding:16px !important;} .hero-prog .hring,.hero-prog .hring svg{width:64px !important;height:64px !important;} .hero-prog .hring b{font-size:15px !important;}
+}
+</style>
+
 </body>
 </html>
