@@ -300,6 +300,14 @@
   .redir .opt{border-top:1px solid var(--border-soft);margin-top:16px;}
   .exu{margin-top:14px;font-size:12.5px;color:var(--slate);display:flex;flex-direction:column;gap:6px;}
   .exu code{display:block;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--border);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);word-break:break-all;}
+  .hq{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;vertical-align:-3px;color:var(--slate-light);cursor:help;border-radius:50%;flex:none;transition:color .15s;}
+  .hq svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .hq:hover,.hq:focus-visible{color:var(--ink);outline:none;}
+  .hq:focus-visible{box-shadow:0 0 0 2px var(--teal);}
+  h2 .hq{width:17px;height:17px;vertical-align:-2px;} h2 .hq svg{width:17px;height:17px;}
+  .hq-box{position:fixed;z-index:9999;padding:11px 14px;border-radius:12px;background:#111318;color:#fff;font:500 12.5px/1.55 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;
+    box-shadow:0 16px 40px -14px rgba(16,24,40,.45);opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .14s,transform .14s;}
+  .hq-box.on{opacity:1;transform:none;}
   .segc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
   .cnum{display:inline-flex;align-items:center;gap:8px;animation:apIn .2s ease-out;}
   .cnum .in{width:96px;height:38px;text-align:center;font-weight:600;-moz-appearance:textfield;}
@@ -566,6 +574,106 @@
   const sw = (name, on, title, text, locked)=> `<div class="opt"><div class="tx"><b>${title}</b>${text ? `<small>${text}</small>` : ''}</div>${locked ? `<span class="lockd">${IC2.lock}Always on</span>` : `<button type="button" class="sw${on ? ' on' : ''}" data-sw="${name}" role="switch" aria-checked="${!!on}" aria-label="${esc(title)}"></button>`}</div>`;
   const field = (id, label, inner, hint, cls)=> `<div class="fl${cls ? ' ' + cls : ''}"><label for="${id}">${label}</label>${inner}${hint ? `<div class="fh">${hint}</div>` : ''}</div>`;
 
+  // ---------- the little "?" next to every option ----------
+  const HELP = {
+    details: {
+      'Name of the call': 'The name visitors see in big letters on your booking page and in their emails, for example “Strategy call”.',
+      'Link': 'The end of your booking link. Share palatrack.com/book?p=this-name with your leads. Changing it later breaks links you already sent.',
+      'What the call is about': 'A short description under the name. Tell people what they get from the call, so they want to book it.',
+      'How long': 'How long each call lasts. Visitors see it on the page, and it decides how much time is blocked in your calendar.',
+      'Where': 'Google Meet makes a video link for every booking. Phone call means you call them on the number they fill in. Somewhere else lets you type a Zoom link or an address.',
+      'Who they book with': 'The person shown at the top of your booking page. People book more when they see who they’ll talk to.',
+      'Your name': 'Shown next to your photo on the booking page and used in the emails to your guest.',
+      'Your role': 'Shown under your name, for example “Co-Founder · Your company”.',
+      'Show my profile photo': 'Shows the photo from your PalaTrack profile on the booking page. A face builds trust and gets more bookings.'},
+    availability: {
+      'Weekly schedule': 'The hours people can book you, per day. Busy times in your connected Google Calendar are always left out on top of this.',
+      'Accepting bookings': 'Switch this off to pause the page. The link then shows that the page doesn’t exist, until you switch it back on.',
+      'Days off': 'Dates nobody can book, like holidays or trips. Your normal weekly hours stay the same.'},
+    rules: {
+      'When people can book': 'Limits on how soon and how far ahead people can book, so your calendar stays under control.',
+      'How far ahead': 'How many days into the future people can pick a time. Shorter feels more urgent and avoids calls booked weeks away that get forgotten.',
+      'Minimum notice': 'The least amount of time between booking and the call. With 4 hours, someone at 10:00 can book 14:00 at the earliest, so you’re never surprised by a call in 5 minutes.',
+      'Calls per day at most': 'Once this many calls are booked on a day, that day closes. Handy to protect time for your other work.',
+      'How times are offered': 'How the free times are cut into slots and how much breathing room you keep around each call.',
+      'Start times every': 'How often a new start time appears. With 30 minutes you offer 09:00, 09:30, 10:00 and so on. Shorter gives people more choice.',
+      'Free time before each call': 'Time kept free before every call, for example to prepare. No call can be booked in that time.',
+      'Free time after each call': 'Time kept free after every call, for example to write notes or take a break before the next one.'},
+    form: {
+      'Contact details': 'Asked first, before your questions. They’re saved as soon as the visitor clicks Continue, so you can follow up even if they never book.',
+      'Name': 'Always asked, so you know who you’re talking to.',
+      'Email': 'Always asked. Their confirmation and reminders go here, and you can follow up if they don’t book.',
+      'Phone number': 'Required: they can’t continue without it. Optional: they can skip it. Hidden: not asked at all. Make it required when you call people by phone.',
+      'Anything you’d like to share before the call?': 'An optional open box at the end of the questions. Switch it off if you don’t want it.',
+      'Your questions': 'Questions visitors answer after their name and email, before they see your times. Use them to prepare, and to turn away people who don’t fit.',
+      'Type': 'Short answer: one line. Long answer: a bigger box. Pick one / Pick several: buttons to choose from. Number: only numbers. Yes or no: two buttons.',
+      'Helper text': 'A small line under the question that explains what you mean, for example “Roughly is fine”.',
+      'Answers': 'The options people can pick. Click “Fits” to change an answer to “Turned away”: whoever picks it doesn’t get to book.',
+      'Unit': 'Shown next to the number box, for example “€ per month”, so people know what to type.',
+      'Turn away if below': 'People who answer a lower number don’t get to book. For example 20000 turns away everyone below €20K a month.',
+      'Turn away if above': 'People who answer a higher number don’t get to book. Leave it empty for no upper limit.',
+      'Turn them away if they answer': 'Pick the answer that means they’re not a fit. For example “No” on “Are you ready to invest?”.',
+      'Also save the answer as the lead’s': 'Puts the answer straight into that field of the lead on your board, so you don’t have to copy it.'},
+    outcomes: {
+      'After booking': 'What people see right after they confirm their time.',
+      'Your page': 'Your own page to send people to after booking, for example a thank-you page with a video to watch before the call.',
+      'Add their details to the link': 'Adds their name, email, phone, date and time to the end of the link. Your page can use these to greet them by name or show their call time.',
+      'Message in their confirmation email': 'An extra line in the confirmation email, for example a link to a video or what to prepare.',
+      'When someone doesn’t fit': 'What happens when one of their answers is marked “Turned away” in your questions.',
+      'Page to send them to': 'Instead of a message, people who don’t fit go to this page, for example a free guide or your YouTube channel.',
+      'Title': 'The big line people see when they’re turned away. Keep it friendly.',
+      'Message': 'The text under the title. Explain kindly that the call isn’t the right fit right now.',
+      'Button': 'An optional button under your message, for example “Get the free guide”, so they still get something useful.',
+      'Button link': 'Where the button goes. Must start with https://.',
+      'Still put them on my lead board': 'Turned-away people are still saved as a lead marked “Lost”, with their answers. Useful if you want to follow up later.',
+      'Leads': 'Everyone who fills in their name and email becomes a lead, also when they don’t book.',
+      'Put new leads on': 'The lead board new leads go to. Their status changes to “Call booked” when they book.'},
+    notifications: {
+      'To your guest': 'Emails that go to the person who booked. They come from info@palatrack.com with your name, and their replies go to your email.',
+      'Confirmation right after booking': 'Sent the moment they book, with the time, the place and a link to reschedule or cancel. Always on.',
+      'Reminder a day before': 'An email 24 hours before the call. Reminders are the easiest way to cut no-shows.',
+      'Reminder an hour before': 'An email about an hour before the call, with a button to join.',
+      'One reminder when they don’t finish booking': 'If someone fills in their details but doesn’t pick a time, they get one email an hour later with a link straight to your times.',
+      'Subject': 'The subject line of this email. Leave it empty to use the text shown in grey.',
+      'Message': 'Your own text for this email. Use the buttons below to insert their name, the date or the time. Leave it empty to use the text shown in grey.',
+      'Extra button': 'An optional button in the email, for example “Watch this before our call” with a link to your video.',
+      'Button link': 'Where the button goes, for example your video. Must start with https://.',
+      'To you': 'Emails to you about what happens on your booking page. Everything also shows in your notifications in PalaTrack.',
+      'Every new booking': 'An email with all their details and answers each time someone books, so you can prepare.',
+      'Someone didn’t finish booking': 'An email half an hour after someone filled in their details without picking a time, so you can reach out yourself.',
+      'Someone was turned away': 'An email each time someone’s answers didn’t fit, with the answers that turned them away.'}};
+  const QM = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/></svg>';
+  function addHelp(){
+    if(!editing) return;
+    const key = STEPS[editing.step][0], dict = HELP[key] || {};
+    const norm = (t)=> t.replace(/\s+/g, ' ').replace(/\*|optional$/i, '').trim();
+    document.querySelectorAll('.ed2-body h2, .ed2-body label, .ed2-body .opt .tx > b, .ed2-body .qt > b, .ed2-body .acc').forEach((el)=> {
+      if(el.querySelector('.hq')) return;
+      const t = dict[norm(el.childNodes[0] && el.childNodes[0].nodeType === 3 ? el.childNodes[0].textContent : el.textContent)] || dict[norm(el.textContent)];
+      if(!t) return;
+      const q = document.createElement('span'); q.className = 'hq'; q.tabIndex = 0; q.setAttribute('role', 'button'); q.setAttribute('aria-label', 'What does this do?'); q.dataset.tip = t; q.innerHTML = QM;
+      const small = el.querySelector('.opt-l, .req');
+      if(small) el.insertBefore(q, small); else el.appendChild(q);
+    });
+  }
+  // one floating explanation box, placed next to the "?"
+  const tipBox = document.createElement('div'); tipBox.className = 'hq-box'; tipBox.setAttribute('role', 'tooltip'); document.body.appendChild(tipBox);
+  let tipFor = null;
+  function showTip(el){
+    tipFor = el; tipBox.textContent = el.dataset.tip; tipBox.classList.add('on');
+    const r = el.getBoundingClientRect(), w = Math.min(300, window.innerWidth - 24); tipBox.style.width = w + 'px';
+    const h = tipBox.offsetHeight, left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+    const top = r.top - h - 10 > 8 ? r.top - h - 10 : r.bottom + 10;
+    tipBox.style.left = left + 'px'; tipBox.style.top = top + 'px'; tipBox.classList.toggle('below', !(r.top - h - 10 > 8));
+  }
+  function hideTip(){ tipFor = null; tipBox.classList.remove('on'); }
+  document.addEventListener('mouseover', (e)=> { const q = e.target.closest && e.target.closest('.hq'); if(q && q !== tipFor) showTip(q); else if(!q && tipFor && !tipFor.matches(':focus')) hideTip(); });
+  document.addEventListener('focusin', (e)=> { if(e.target.classList && e.target.classList.contains('hq')) showTip(e.target); });
+  document.addEventListener('focusout', (e)=> { if(e.target === tipFor) hideTip(); });
+  document.addEventListener('click', (e)=> { const q = e.target.closest && e.target.closest('.hq'); if(q) { e.preventDefault(); e.stopPropagation(); if(tipFor === q && tipBox.classList.contains('on')) hideTip(); else showTip(q); } else if(tipFor) hideTip(); }, true);
+  document.addEventListener('keydown', (e)=> { if(e.key === 'Escape' && tipFor) hideTip(); });
+  document.addEventListener('scroll', ()=> { if(tipFor) hideTip(); }, true);
+
   function stepValid(i){
     const v = editing.v;
     if(i === 0) return !!(v.title && SLUG_RE.test(v.slug || slugify(v.title)));
@@ -583,7 +691,7 @@
       <div class="ed2-foot"><button class="btn" id="eCancel">Close</button><span class="as ${esc((e.saveState || [])[1] || '')}" id="eAuto">${esc((e.saveState || [])[0] || (e.draft || !e.id ? 'Saved automatically as a draft while you edit' : 'Changes save automatically'))}</span><span class="err" id="eErr"></span><span class="sp"></span>
         ${e.step > 0 ? '<button class="btn" id="ePrev">← Previous</button>' : ''}
         ${e.step < STEPS.length - 1 ? '<button class="btn primary" id="eNext">Next step →</button>' : `<button class="btn primary" id="eSave">${editing.draft || !editing.id ? 'Create booking page' : 'Done'}</button>`}</div></div>`;
-    wireEditor();
+    wireEditor(); addHelp(); hideTip();
     if(editing.ready) scheduleAutosave(); else editing.ready = true;   // every click that changes something saves too
   }
 
