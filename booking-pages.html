@@ -302,7 +302,13 @@
   .rs2{display:flex;flex-direction:column;gap:8px;flex:1;min-width:260px;}
   .r2{display:flex;align-items:center;gap:8px;} .r2 .in{width:132px;height:36px;} .r2 .ar{color:var(--slate-light);}
   .un{color:var(--slate-light);font-size:13.5px;}
-  .da{display:flex;align-items:center;gap:6px;margin-left:auto;}
+  .da{display:flex;align-items:center;gap:16px;margin-left:auto;}
+  .apply{display:flex;gap:6px;animation:apIn .2s ease-out;}
+  .apply button{all:unset;cursor:pointer;height:32px;padding:0 12px;border-radius:9px;font-size:12.5px;font-weight:600;white-space:nowrap;border:1px solid var(--border);background:var(--panel);color:var(--ink);display:inline-flex;align-items:center;}
+  .apply button:hover{border-color:var(--slate-light);}
+  .apply button:last-child{background:var(--ink);border-color:var(--ink);color:var(--panel);}
+  .apply button:focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+  @keyframes apIn{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:none}}
   .wk{padding:9px 16px;background:var(--panel-alt);border-top:1px solid var(--border-soft);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--slate-light);}
   /* rules + preview */
   .rules-wrap{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start;}
@@ -589,7 +595,7 @@
       const row = ([k, n])=> { const rs = v.hours[k] || [];
         return `<div class="day2${rs.length ? '' : ' off'}"><button type="button" class="sw sm${rs.length ? ' on' : ''}" data-day="${k}" role="switch" aria-checked="${!!rs.length}" aria-label="${n}"></button><span class="dn2">${n}</span>
           <div class="rs2">${rs.length ? rs.map((r, i)=> `<div class="r2"><input class="in" type="time" step="900" data-h="${k}:${i}:s" value="${r.s}"><span class="ar">→</span><input class="in" type="time" step="900" data-h="${k}:${i}:e" value="${r.e}">${rs.length > 1 ? `<button type="button" class="ib" data-rm="${k}:${i}" title="Remove these hours" aria-label="Remove">${IC2.trash}</button>` : ''}</div>`).join('') : '<span class="un">Unavailable</span>'}</div>
-          ${rs.length ? `<div class="da">${rs.length < 3 ? `<button type="button" class="lnk" data-addr="${k}">＋ ${rs.length === 1 ? 'Add a break' : 'Add hours'}</button>` : ''}<button type="button" class="ib" data-copyday="${k}" title="Copy these hours to every working day" aria-label="Copy to all days">${IC2.copy}</button></div>` : ''}</div>`; };
+          ${rs.length ? `<div class="da">${editing.lastDay === k ? `<div class="apply"><button type="button" data-apply="${k}:week">Apply to weekdays</button><button type="button" data-apply="${k}:all">Apply to all days</button></div>` : ''}${rs.length < 3 ? `<button type="button" class="lnk" data-addr="${k}">＋ ${rs.length === 1 ? 'Add a break' : 'Add hours'}</button>` : ''}</div>` : ''}</div>`; };
       return `<div class="sec"><div class="av-h"><div><div class="kick">Working hours</div><h2>Weekly schedule</h2><p class="hint" style="margin:2px 0 0">${active} active day${active === 1 ? '' : 's'} · times in your time zone</p></div><span class="sp"></span>
           <select class="in tzs" id="eTz" aria-label="Your time zone">${tzs.map((z)=> `<option value="${esc(z)}"${z === v.tz ? ' selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`).join('')}</select>
           <span class="acc"><button type="button" class="sw${v.active !== false ? ' on' : ''}" data-sw="active" role="switch" aria-checked="${v.active !== false}" aria-label="Accepting bookings"></button>Accepting bookings</span></div>
@@ -697,13 +703,17 @@
       if(k === 'duration' && ![15, 20, 30, 60].includes(v.step)) v.step = v.duration;
       renderEditor(); }));
     document.querySelectorAll('[data-sw]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.sw; if(!k) return; const offByDefault = ['nudge', 'notifyDq'].includes(k); v[k] = offByDefault ? !(v[k] === true) : !(v[k] !== false); renderEditor(); });
-    document.querySelectorAll('[data-day]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.day; v.hours[k] = (v.hours[k] || []).length ? [] : [{s: '09:00', e: '17:00'}]; renderEditor(); });
+    document.querySelectorAll('[data-day]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.day; v.hours[k] = (v.hours[k] || []).length ? [] : [{s: '09:00', e: '17:00'}]; if(editing.lastDay === k && !v.hours[k].length) editing.lastDay = null; renderEditor(); });
     document.querySelectorAll('[data-addr]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.addr, rs = v.hours[k], last = rs[rs.length - 1];
       if(rs.length === 1 && last.s < '12:00' && last.e > '13:00') { const end = last.e; last.e = '12:00'; rs.push({s: '13:00', e: end}); }
       else { const s0 = last && last.e <= '21:00' ? addT(last.e, 60) : '18:00'; rs.push({s: s0, e: addT(s0, 120)}); }
-      renderEditor(); });
+      editing.lastDay = k; renderEditor(); });
     document.querySelectorAll('[data-rm]').forEach((b)=> b.onclick = ()=> { collect(); const [k, i] = b.dataset.rm.split(':'); v.hours[k].splice(+i, 1); renderEditor(); });
-    document.querySelectorAll('[data-copyday]').forEach((b)=> b.onclick = ()=> { collect(); const src = v.hours[b.dataset.copyday]; DAYS.slice(0, 5).forEach(([k])=> { if((v.hours[k] || []).length || k === b.dataset.copyday) v.hours[k] = JSON.parse(JSON.stringify(src)); }); renderEditor(); toast('Copied to your other working days.'); });
+    // change a day's hours, and that day offers to copy them to the other days
+    document.querySelectorAll('[data-h]').forEach((i)=> i.addEventListener('change', ()=> { collect(); editing.lastDay = i.dataset.h.split(':')[0]; renderEditor(); }));
+    document.querySelectorAll('[data-apply]').forEach((b)=> b.onclick = ()=> { collect(); const [src, which] = b.dataset.apply.split(':'), list = which === 'all' ? DAYS : DAYS.slice(0, 5);
+      list.forEach(([k])=> { v.hours[k] = JSON.parse(JSON.stringify(v.hours[src])); }); editing.lastDay = null; renderEditor();
+      toast(which === 'all' ? 'These hours now apply to every day.' : 'These hours now apply to Monday to Friday.'); });
     document.querySelectorAll('[data-offrm]').forEach((b)=> b.onclick = ()=> { collect(); v.daysOff = (v.daysOff || []).filter((d)=> d !== b.dataset.offrm); renderEditor(); });
     if($('eOffAdd')) $('eOffAdd').onclick = ()=> { const d = $('eOff').value; if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; collect(); v.daysOff = [...new Set([...(v.daysOff || []), d])]; renderEditor(); };
     document.querySelectorAll('[data-pday]').forEach((b)=> b.onclick = ()=> { editing.previewDay = b.dataset.pday; R(); });
