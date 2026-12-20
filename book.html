@@ -8,7 +8,9 @@
 <link rel="icon" href="favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://us-central1-lead-tracker-c5c3a.cloudfunctions.net" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"></noscript>
 <style>
   :root{--bg:#F5F4F0;--paper:#FFFFFF;--sunk:#EEEDE8;--ink:#0E0F12;--ink2:#4A4C55;--ink3:#8C8E96;--line:rgba(14,15,18,.08);--line2:rgba(14,15,18,.15);
     --night:#0E0F12;--night2:#17181C;--mist:rgba(255,255,255,.62);--mist2:rgba(255,255,255,.4);--hair:rgba(255,255,255,.09);
@@ -155,6 +157,14 @@
     .cbar > div{padding-left:16px;gap:12px;} .cbar .btn{padding:0 18px;}
   }
 
+  /* ---------- loading: a calm outline of the page, not spinners ---------- */
+  .sk{display:block;border-radius:8px;background:linear-gradient(90deg,#ECEBE6 0%,#F4F3EF 45%,#ECEBE6 90%);background-size:200% 100%;animation:skm 1.3s ease-in-out infinite;}
+  .sk.d{background:linear-gradient(90deg,#1B1C21 0%,#24262C 45%,#1B1C21 90%);background-size:200% 100%;}
+  @keyframes skm{from{background-position:100% 0}to{background-position:-100% 0}}
+  .sk-side{display:flex;flex-direction:column;height:100%;} .sk-main{width:100%;max-width:620px;}
+  .sk-times .sk{height:42px;border-radius:11px;}
+  @media (max-width:980px){ .sk-side > div{margin-top:24px !important;} }
+  @media (prefers-reduced-motion: reduce){ .sk{animation:none;} }
   /* ---------- fit the time step on one screen ---------- */
   .main{padding:36px clamp(28px,5vw,88px) 28px;}
   .steps{margin-bottom:34px;}
@@ -182,8 +192,8 @@
 </head>
 <body>
 <div class="wrap"><div class="card" id="card">
-  <aside class="side" id="side"><div class="load"><span class="spin"></span></div></aside>
-  <main class="main" id="main"><div class="load"><span class="spin"></span></div></main>
+  <aside class="side" id="side"><div class="sk-side"><i class="sk d" style="width:140px;height:10px;margin-bottom:auto"></i><div style="margin-top:56px;display:flex;gap:16px;align-items:center"><i class="sk d" style="width:64px;height:64px;border-radius:18px"></i><div><i class="sk d" style="width:130px;height:14px"></i><i class="sk d" style="width:170px;height:11px;margin-top:9px"></i></div></div><i class="sk d" style="width:70%;height:38px;margin-top:30px"></i><i class="sk d" style="width:90%;height:11px;margin-top:22px"></i><i class="sk d" style="width:80%;height:11px;margin-top:10px"></i><i class="sk d" style="width:120px;height:9px;margin-top:auto"></i></div></aside>
+  <main class="main" id="main"><div class="sk-main"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><i class="sk" style="height:2px"></i><i class="sk" style="height:2px"></i><i class="sk" style="height:2px"></i></div><i class="sk" style="width:55%;height:32px;margin-top:84px"></i><i class="sk" style="width:75%;height:13px;margin-top:14px"></i><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:40px"><i class="sk" style="height:52px;border-radius:14px"></i><i class="sk" style="height:52px;border-radius:14px"></i></div><i class="sk" style="height:52px;border-radius:14px;margin-top:22px"></i><i class="sk" style="height:54px;border-radius:14px;margin-top:30px"></i></div></main>
 </div></div>
 
 <script>
@@ -311,13 +321,16 @@
       if (!name) { err('Fill in your name.'); $('iName').focus(); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err('Fill in a valid email address.'); $('iEmail').focus(); return; }
       if (ph === 'required' && phone.replace(/\D/g, '').length < 6) { err('Fill in your phone number.'); $('iPhone').focus(); return; }
-      err(''); busy($('bNext'), true);
-      const r = await call({a: 'start', p: slug, name, email, phone, tz, partial: true, website: $('iWeb').value}).catch(() => ({}));
+      err('');
+      // saved in the background: with questions they go on right away (answering saves everything again)
+      const saving = call({a: 'start', p: slug, name, email, phone, tz, partial: true, website: $('iWeb').value}).catch(() => ({}));
+      me = {name, email, phone};
+      const keep = (r) => { if (r && r.ok && r.s) { sid = r.s; try { sessionStorage.setItem('ptBook:' + slug, JSON.stringify({s: sid, me})); } catch (x) { /* ignore */ } } };
+      if (hasQuestions()) { saving.then(keep); questions(); window.scrollTo(0, 0); return; }
+      busy($('bNext'), true);
+      const r = await saving;
       if (!r.ok) { busy($('bNext'), false, 'Continue'); err(r.error || 'Something went wrong. Try again.'); return; }
-      sid = r.s; me = {name, email, phone};
-      try { sessionStorage.setItem('ptBook:' + slug, JSON.stringify({s: sid, me})); } catch (x) { /* ignore */ }
-      if (hasQuestions()) questions(); else pickTime();
-      window.scrollTo(0, 0);
+      keep(r); pickTime(); window.scrollTo(0, 0);
     });
   }
 
@@ -358,6 +371,12 @@
   const dayFmt = (k, o) => new Intl.DateTimeFormat(lang, Object.assign({timeZone: 'UTC'}, o)).format(new Date(k + 'T12:00:00Z'));
   function pickTime() {
     mode = mode === 'move' ? 'move' : 'time'; chosen = null; side();
+    if (slots === null) {   // still loading: the outline of the times, then the real ones
+      $('main').innerHTML = `${mode === 'move' ? '' : stepsBar(2)}<div class="fade"><h2>${mode === 'move' ? 'Choose a new time' : 'Choose your time'}</h2><p class="lead">Finding the open times…</p>
+        <div class="week" style="margin-top:24px">${'<i class="sk" style="height:66px;border-radius:14px"></i>'.repeat(7)}</div><div class="tl sk-times">${'<i class="sk"></i>'.repeat(12)}</div></div>`;
+      const m0 = mode; (slotsP || loadSlots()).then(() => { if (mode === m0) pickTime(); });
+      return;
+    }
     const days = byDay(), keys = Object.keys(days).sort();
     if (!keys.length) {
       $('main').innerHTML = `${mode === 'move' ? '' : stepsBar(2)}<div class="fade"><h2>No free times right now</h2><p class="lead">Please check back later${page.host && page.host.name ? ', or reply to ' + esc(page.host.name) + ' directly' : ''}.</p></div>`; return;
@@ -437,7 +456,7 @@
         <div class="acts" style="margin-top:12px"><button class="btn" id="bCancelGo" style="background:var(--bad)">Yes, cancel the call</button><button class="btn ghost" id="bKeep">Keep it</button></div></div>`}
       <div class="err" id="eMan" role="alert"></div></div>`;
     if (gone || b.canMove === false) return;
-    $('bMove').onclick = () => { mode = 'move'; month = null; day = null; pickTime(); };
+    $('bMove').onclick = () => { mode = 'move'; month = null; day = null; if (slots === null && !slotsP) loadSlots(); pickTime(); };
     $('bCancel').onclick = () => { $('cBox').classList.remove('hidden'); $('iWhy').focus(); };
     $('bKeep').onclick = () => $('cBox').classList.add('hidden');
     $('bCancelGo').onclick = async () => {
@@ -449,17 +468,42 @@
   }
 
   // ---------- start ----------
+  // the free times load in the background while they fill in their details
+  let slotsP = null;
+  function loadSlots() {
+    slots = null;
+    slotsP = call(manage ? {a: 'slots', m: manage} : {a: 'slots', p: slug}).then((r) => { slots = r && r.ok ? (r.slots || []) : []; }).catch(() => { slots = []; });
+    return slotsP;
+  }
+  const cacheKey = 'ptPage:' + (manage ? 'm' : slug);
+  function show(r, answered) {
+    page = r.page; booking = r.booking || null;
+    if (r.me) { me = Object.assign({}, me || {}, r.me); if (r.me.answered) answered = true; }
+    if (page.accent) document.documentElement.style.setProperty('--accent', page.accent);
+    if (booking) { manageView(); return; }
+    if (sid && me) { if (!answered && hasQuestions()) questions(); else pickTime(); } else details();
+  }
   async function load() {
     if (!slug && !manage) { $('side').innerHTML = ''; $('main').innerHTML = '<h2>This booking link isn’t complete</h2><p class="lead">Check the link you were sent.</p>'; return; }
     let answered = true;
     try { const saved = JSON.parse(sessionStorage.getItem('ptBook:' + slug) || 'null'); if (saved && !sid) { sid = saved.s; me = saved.me; answered = saved.answered === true; } } catch (e) { /* ignore */ }
-    const r = await call(manage ? {a: 'page', m: manage} : {a: 'page', p: slug, s: sid}).catch(() => ({}));
-    if (!r.ok) { $('card').style.gridTemplateColumns = '1fr'; $('side').classList.add('hidden'); $('main').innerHTML = `<h2>${esc(r.error || 'This page couldn’t load')}</h2><p class="lead">${r.status ? '' : 'Check your connection and try again.'}</p>`; return; }
-    page = r.page; slots = r.slots || []; booking = r.booking || null;
-    if (r.me) me = r.me;
-    if (page.accent) document.documentElement.style.setProperty('--accent', page.accent);
-    if (booking) { manageView(); return; }
-    if (sid && me) { if (!answered && hasQuestions()) questions(); else pickTime(); } else details();
+    loadSlots();
+    const pageP = call(manage ? {a: 'page', m: manage, lite: true} : {a: 'page', p: slug, s: sid, lite: true}).catch(() => ({}));
+    // been here before: show the page right away, then refresh it quietly
+    let cached = null;
+    if (!manage) { try { cached = JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch (e) { /* ignore */ } }
+    if (cached && cached.page && Date.now() - (cached.at || 0) < 7 * 86400000) show({page: cached.page}, answered);
+    const r = await pageP;
+    if (!r.ok) {
+      try { localStorage.removeItem(cacheKey); } catch (e) { /* ignore */ }
+      $('card').style.gridTemplateColumns = '1fr'; $('side').classList.add('hidden'); $('main').innerHTML = `<h2>${esc(r.error || 'This page couldn’t load')}</h2><p class="lead">${r.status ? '' : 'Check your connection and try again.'}</p>`; return;
+    }
+    if (!manage) { try { localStorage.setItem(cacheKey, JSON.stringify({page: r.page, at: Date.now()})); } catch (e) { /* ignore */ } }
+    const changed = !cached || JSON.stringify(cached.page) !== JSON.stringify(r.page);
+    // only redraw when something changed and they haven't started typing
+    const typing = [...document.querySelectorAll('#main input, #main textarea')].some((i) => i.value && i.type !== 'hidden' && !i.classList.contains('hp'));
+    if (!cached || r.booking || r.me || (changed && !typing && mode === 'details')) show(r, answered);
+    else { page = r.page; side(); }
   }
   load();
 })();
