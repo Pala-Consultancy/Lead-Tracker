@@ -292,6 +292,10 @@
   .vars{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--slate);}
   .vars .chipb{padding:5px 10px;font-size:12px;}
   .lnk.dz{color:var(--fail);}
+  .as{font-size:12.5px;color:var(--slate-light);margin-left:6px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .as.ok::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none;}
+  .as.warn{color:var(--fail);white-space:normal;}
+  .st.draft{background:var(--panel-alt) !important;color:var(--slate) !important;}
   .segc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
   .cnum{display:inline-flex;align-items:center;gap:8px;animation:apIn .2s ease-out;}
   .cnum .in{width:96px;height:38px;text-align:center;font-weight:600;-moz-appearance:textfield;}
@@ -451,13 +455,13 @@
     if(!pages.length) return `<div class="empty"><b>No booking pages yet</b>Make one in a minute: your hours, how long a call takes, and where new leads should go.<br><button class="btn primary" data-new>New booking page</button></div>`;
     return `<div class="cards">${pages.map((p)=> {
       const nb = (bookings || []).filter((b)=> b.pageId === p.id && b.status === 'booked').length, ns = (starts || []).filter((s)=> s.pageId === p.id && s.status === 'started').length, nd = (starts || []).filter((s)=> s.pageId === p.id && s.status === 'disqualified').length;
-      return `<div class="pc${p.active === false ? ' off' : ''}"><div class="top"><h3>${esc(p.title || 'Untitled')}</h3><span class="st">${p.active === false ? 'Off' : 'Live'}</span></div>
+      return `<div class="pc${p.active === false ? ' off' : ''}"><div class="top"><h3>${esc(p.title || 'Untitled')}</h3><span class="st${p.draft ? ' draft' : ''}">${p.draft ? 'Draft' : p.active === false ? 'Off' : 'Live'}</span></div>
         <div class="meta"><span>${p.duration || 30} min</span><span>${p.location === 'phone' ? 'Phone call' : p.location === 'custom' ? esc(p.place || 'Custom place') : 'Google Meet'}</span></div>
         <div class="nums"><div><b>${nb}</b>booked</div><div><b>${ns}</b>didn’t book</div><div><b>${nd}</b>turned away</div></div>
         <div class="link"><span>palatrack.com/book?p=${esc(p.slug)}</span></div>
-        <div class="acts"><button class="btn sm primary" data-copy="${esc(p.slug)}">Copy link</button><button class="btn sm" data-edit="${esc(p.id)}">Edit</button>
-          <span class="more"><a class="btn icn" href="book.html?p=${esc(p.slug)}" target="_blank" rel="noopener" title="Open the page" aria-label="Open the page"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
-          <button class="btn icn" data-toggle="${esc(p.id)}" title="${p.active === false ? 'Turn on' : 'Turn off'}" aria-label="${p.active === false ? 'Turn on' : 'Turn off'}"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg></button>
+        <div class="acts">${p.draft ? `<button class="btn sm primary" data-edit="${esc(p.id)}">Finish setup</button>` : `<button class="btn sm primary" data-copy="${esc(p.slug)}">Copy link</button><button class="btn sm" data-edit="${esc(p.id)}">Edit</button>`}
+          <span class="more">${p.draft ? '' : `<a class="btn icn" href="book.html?p=${esc(p.slug)}" target="_blank" rel="noopener" title="Open the page" aria-label="Open the page"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+          <button class="btn icn" data-toggle="${esc(p.id)}" title="${p.active === false ? 'Turn on' : 'Turn off'}" aria-label="${p.active === false ? 'Turn on' : 'Turn off'}"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg></button>`}
           <button class="btn icn danger" data-del="${esc(p.id)}" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></span></div></div>`; }).join('')}</div>`;
   }
   function bookingsHtml(){
@@ -540,10 +544,12 @@
   }
   function openEditor(p){
     const d = defaults(), v = Object.assign(d, p ? JSON.parse(JSON.stringify(p)) : {});
+    if(p && p.draft === true) v.active = p.wantActive !== false;
     if(p && p.bufferBefore == null) { v.bufferBefore = p.buffer || 0; v.bufferAfter = p.buffer || 0; }
     if(!p) v.slug = '';
     delete v.id;
-    editing = {id: p ? p.id : null, oldSlug: p ? p.slug : '', v, slugTouched: !!p, custom: new Set(), step: 0, seen: new Set([0]), open: null, previewDay: null};
+    editing = {id: p ? p.id : null, oldSlug: p ? p.slug : '', draft: !!(p && p.draft === true), lastSaved: '', v, slugTouched: !!p, custom: new Set(), step: 0, seen: new Set([0]), open: null, previewDay: null};
+    if(p) { try { const d = pageData(JSON.parse(JSON.stringify(v))); if(editing.draft) { d.wantActive = d.active; d.active = false; d.draft = true; } editing.lastSaved = JSON.stringify(d); } catch(e){ /* first save writes it */ } }
     render(); document.querySelector('.bp-scroll').scrollTop = 0;
   }
   const opts = (list, cur)=> list.map(([v, t])=> `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(t)}</option>`).join('');
@@ -570,11 +576,11 @@
     $('bp').innerHTML = `<div class="ed2"><div class="ed2-top"><button class="back" id="eBack">← Booking pages</button><span class="crumb">${editing.id ? 'Edit' : 'New'} · <b>${esc(v.title || 'Untitled')}</b></span></div>
       <div class="stps">${pills}</div>
       <div class="ed2-body"><div class="info">${IC2.info}<span>${INFO[key]}</span></div>${STEP_HTML[key](v)}</div>
-      <div class="ed2-foot"><button class="btn" id="eCancel">Cancel</button><span class="err" id="eErr"></span><span class="sp"></span>
-        ${editing.id && e.step < STEPS.length - 1 ? '<button class="btn" id="eSaveNow">Save</button>' : ''}
+      <div class="ed2-foot"><button class="btn" id="eCancel">Close</button><span class="as ${esc((e.saveState || [])[1] || '')}" id="eAuto">${esc((e.saveState || [])[0] || (e.draft || !e.id ? 'Saved automatically as a draft while you edit' : 'Changes save automatically'))}</span><span class="err" id="eErr"></span><span class="sp"></span>
         ${e.step > 0 ? '<button class="btn" id="ePrev">← Previous</button>' : ''}
-        ${e.step < STEPS.length - 1 ? '<button class="btn primary" id="eNext">Next step →</button>' : `<button class="btn primary" id="eSave">${editing.id ? 'Save changes' : 'Create booking page'}</button>`}</div></div>`;
+        ${e.step < STEPS.length - 1 ? '<button class="btn primary" id="eNext">Next step →</button>' : `<button class="btn primary" id="eSave">${editing.draft || !editing.id ? 'Create booking page' : 'Done'}</button>`}</div></div>`;
     wireEditor();
+    if(editing.ready) scheduleAutosave(); else editing.ready = true;   // every click that changes something saves too
   }
 
   // ---------- step 1: details ----------
@@ -727,12 +733,11 @@
   function go(i){ collect(); editing.step = Math.max(0, Math.min(STEPS.length - 1, i)); editing.seen.add(editing.step); renderEditor(); document.querySelector('.bp-scroll').scrollTop = 0; }
   function wireEditor(){
     const v = editing.v, R = ()=> { collect(); renderEditor(); };
-    $('eBack').onclick = $('eCancel').onclick = async ()=> { if(await ask('Leave without saving? Your changes on this page are lost.', {title: 'Leave the editor?', ok: 'Leave', cancel: 'Keep editing'})) { editing = null; render(); } };
+    $('eBack').onclick = $('eCancel').onclick = closeEditor;
     document.querySelectorAll('[data-step]').forEach((b)=> b.onclick = ()=> go(+b.dataset.step));
     if($('eNext')) $('eNext').onclick = async ()=> { if(editing.step === 0) { collect(); if(!v.title) { $('eErr').textContent = 'Give the call a name.'; return; } if(!(await checkSlug())) { $('eErr').textContent = 'Pick another link.'; return; } } go(editing.step + 1); };
     if($('ePrev')) $('ePrev').onclick = ()=> go(editing.step - 1);
     if($('eSave')) $('eSave').onclick = save;
-    if($('eSaveNow')) $('eSaveNow').onclick = save;
     if($('eTitle')) {
       $('eTitle').addEventListener('input', ()=> { if(!editing.slugTouched) { $('eSlug').value = slugify($('eTitle').value); clearTimeout(slugTimer); slugTimer = setTimeout(checkSlug, 350); } });
       $('eSlug').addEventListener('input', ()=> { editing.slugTouched = true; $('eSlug').value = $('eSlug').value.toLowerCase().replace(/[^a-z0-9-]/g, ''); clearTimeout(slugTimer); slugTimer = setTimeout(checkSlug, 350); });
@@ -785,47 +790,108 @@
     ['eDqT', 'eDqX', 'eDqBL', 'eDqBU'].forEach((id)=> { const x = $(id); if(x) x.addEventListener('change', R); });
   }
   const addT = (hhmm, mins)=> { const [h, m] = hhmm.split(':').map(Number), t = Math.min(23 * 60 + 45, h * 60 + m + mins); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
-  async function save(){
-    collect();
-    const v = editing.v, err = (t, step)=> { if(step != null && step !== editing.step) { editing.step = step; editing.seen.add(step); renderEditor(); } $('eErr').textContent = t; };
+  // ---------- saving: automatic while you edit, plus "Create booking page" for a new one ----------
+  // checks: what blocks a save, and what is left out until it's complete
+  function check(v){
     if(!v.slug) v.slug = slugify(v.title);
-    if(!v.title) return err('Give the call a name.', 0);
-    if(!SLUG_RE.test(v.slug)) return err('Pick a link: 3 to 40 lowercase letters, numbers and dashes.', 0);
-    for(const [k, n] of DAYS) for(const r of v.hours[k] || []) if(!(r.s && r.e && r.e > r.s)) return err(`Check your hours on ${n}: the end must be after the start.`, 1);
-    if(!DAYS.some(([k])=> (v.hours[k] || []).length)) return err('Turn on at least one day.', 1);
-    const qs = (v.questions || []).map((q)=> Object.assign({}, q, {label: String(q.label || '').trim(), options: (q.options || []).filter((o)=> String(o.label || '').trim())}));
-    const badQ = qs.findIndex((q)=> !q.label || ((q.type === 'choice' || q.type === 'multi') && q.options.length < 2));
-    if(badQ >= 0) { editing.open = qs[badQ].id; return err(!qs[badQ].label ? 'One of your questions has no text yet.' : 'A pick-one or pick-several question needs at least two answers.', 3); }
+    if(!v.title) return {error: 'Give the call a name.', step: 0};
+    if(!SLUG_RE.test(v.slug)) return {error: 'Pick a link: 3 to 40 lowercase letters, numbers and dashes.', step: 0};
+    for(const [k, n] of DAYS) for(const r of v.hours[k] || []) if(!(r.s && r.e && r.e > r.s)) return {error: `Check your hours on ${n}: the end must be after the start.`, step: 1};
+    if(!DAYS.some(([k])=> (v.hours[k] || []).length)) return {error: 'Turn on at least one day.', step: 1};
+    return null;
+  }
+  function strictCheck(v){
+    const qs = (v.questions || []).map((q)=> ({id: q.id, label: String(q.label || '').trim(), n: (q.options || []).filter((o)=> String(o.label || '').trim()).length, type: q.type}));
+    const bad = qs.find((q)=> !q.label || ((q.type === 'choice' || q.type === 'multi') && q.n < 2));
+    if(bad) { editing.open = bad.id; return {error: !bad.label ? 'One of your questions has no text yet.' : 'A pick-one or pick-several question needs at least two answers.', step: 3}; }
     for(const [k, n] of [['confirm', 'confirmation'], ['r24', 'day-before reminder'], ['r1', 'hour-before reminder'], ['nudge', 'reminder for people who didn’t finish']]) { const m = (v.emails || {})[k] || {};
-      if(String(m.btnLabel || '').trim() && !/^https?:\/\/\S+$/i.test(String(m.btnUrl || '').trim())) { editing.openMail = k; return err(`The button in your ${n} email needs a link that starts with https://.`, 5); } }
-    if(v.dqButtonLabel && !/^https?:\/\//i.test(v.dqButtonUrl || '')) return err('The button under “When someone doesn’t fit” needs a link that starts with https://.', 4);
-    if(editing.id || v.slug !== editing.oldSlug) { if(!(await (async ()=> { if(v.slug === editing.oldSlug) return true; const d = await db.doc(`bookingSlugs/${v.slug}`).get().catch(()=> null); return !(d && d.exists); })())) return err('That link is taken. Pick another one.', 0); }
-    const btn = $('eSave') || $('eSaveNow'); if(btn) btn.disabled = true; err('');
-    const data = {workspaceId: wsId, createdBy: me, title: v.title.slice(0, 120), slug: v.slug, duration: v.duration, location: v.location, place: (v.place || '').slice(0, 200), description: (v.description || '').slice(0, 1500),
+      if(String(m.btnLabel || '').trim() && !/^https?:\/\/\S+$/i.test(String(m.btnUrl || '').trim())) { editing.openMail = k; return {error: `The button in your ${n} email needs a link that starts with https://.`, step: 5}; } }
+    if(v.dqButtonLabel && !/^https?:\/\//i.test(v.dqButtonUrl || '')) return {error: 'The button under “When someone doesn’t fit” needs a link that starts with https://.', step: 4};
+    return null;
+  }
+  // the page as it is stored (unfinished questions are left out until they're complete)
+  function pageData(v){
+    const qs = (v.questions || []).map((q)=> Object.assign({}, q, {label: String(q.label || '').trim(), options: (q.options || []).filter((o)=> String(o.label || '').trim())}))
+      .filter((q)=> q.label && !((q.type === 'choice' || q.type === 'multi') && q.options.length < 2));
+    return {workspaceId: wsId, createdBy: me, title: v.title.slice(0, 120), slug: v.slug, duration: v.duration, location: v.location, place: (v.place || '').slice(0, 200), description: (v.description || '').slice(0, 1500),
       hostName: (v.hostName || '').slice(0, 80), hostRole: (v.hostRole || '').slice(0, 120), showPhoto: v.showPhoto !== false, hostPhoto: v.showPhoto !== false && profile.photoURL && profile.photoURL.length < 400000 ? profile.photoURL : '',
-      tz: v.tz, hours: v.hours, step: v.step, bufferBefore: v.bufferBefore, bufferAfter: v.bufferAfter, buffer: firebase.firestore.FieldValue.delete(), noticeHours: v.noticeHours, horizonDays: v.horizonDays, maxPerDay: v.maxPerDay, daysOff: (v.daysOff || []).slice(0, 200),
+      tz: v.tz, hours: v.hours, step: v.step, bufferBefore: v.bufferBefore, bufferAfter: v.bufferAfter, noticeHours: v.noticeHours, horizonDays: v.horizonDays, maxPerDay: v.maxPerDay, daysOff: (v.daysOff || []).slice(0, 200),
       boardId: v.boardId || '', askPhone: v.askPhone, askNote: v.askNote !== false, questions: qs.slice(0, 15).map((q)=> ({id: q.id, type: q.type, label: q.label.slice(0, 200), help: String(q.help || '').slice(0, 300), required: q.required === 'optional' ? 'optional' : 'required',
         unit: String(q.unit || '').slice(0, 30), map: q.map || '', options: q.options.slice(0, 12).map((o)=> ({id: o.id || uid(), label: String(o.label).slice(0, 160), dq: o.dq === true})), min: q.min === '' || q.min == null ? '' : Number(q.min), max: q.max === '' || q.max == null ? '' : Number(q.max), dqIf: q.dqIf || ''})),
-      emails: (()=> { const o = {}; ['confirm', 'r24', 'r1', 'nudge'].forEach((k)=> { const m = (v.emails || {})[k] || {}, x = {subject: String(m.subject || '').trim().slice(0, 160), text: String(m.text || '').trim().slice(0, 2000), btnLabel: String(m.btnLabel || '').trim().slice(0, 60), btnUrl: String(m.btnUrl || '').trim().slice(0, 500)};
+      emails: (()=> { const o = {}; ['confirm', 'r24', 'r1', 'nudge'].forEach((k)=> { const m = (v.emails || {})[k] || {}, url = String(m.btnUrl || '').trim(), okBtn = /^https?:\/\/\S+$/i.test(url);
+        const x = {subject: String(m.subject || '').trim().slice(0, 160), text: String(m.text || '').trim().slice(0, 2000), btnLabel: okBtn ? String(m.btnLabel || '').trim().slice(0, 60) : '', btnUrl: okBtn ? url.slice(0, 500) : ''};
         if(x.subject || x.text || x.btnLabel) o[k] = x; }); return o; })(),
       notifyUnbooked: v.notifyUnbooked !== false, notifyBooked: v.notifyBooked !== false, notifyDq: v.notifyDq === true, nudge: v.nudge === true, remind24: v.remind24 !== false, remind1: v.remind1 !== false,
       thanks: (v.thanks || '').slice(0, 600), dqTitle: (v.dqTitle || '').slice(0, 140), dqText: (v.dqText || '').slice(0, 1500), dqButtonLabel: (v.dqButtonLabel || '').slice(0, 60), dqButtonUrl: (v.dqButtonUrl || '').slice(0, 500), dqKeepLead: v.dqKeepLead !== false,
-      active: v.active !== false, updatedAt: firebase.firestore.FieldValue.serverTimestamp()};
-    try {
-      const ref = editing.id ? db.doc(`bookingPages/${editing.id}`) : db.collection('bookingPages').doc();
-      if(!editing.id) { data.createdAt = firebase.firestore.FieldValue.serverTimestamp(); delete data.buffer; }
-      await ref.set(data, {merge: true});
-      if(v.slug !== editing.oldSlug) {
-        try { await db.doc(`bookingSlugs/${v.slug}`).set({pageId: ref.id, uid: me, workspaceId: wsId}); }
-        catch(e2){ if(editing.oldSlug) await ref.update({slug: editing.oldSlug}); else await ref.delete(); if(btn) btn.disabled = false; return err('That link was just taken. Pick another one.', 0); }
-        if(editing.oldSlug) await db.doc(`bookingSlugs/${editing.oldSlug}`).delete().catch(()=>{});
-      }
-      const isNew = !editing.id;
-      if(btn && btn.id === 'eSaveNow') { editing.id = ref.id; editing.oldSlug = v.slug; btn.disabled = false; toast('Saved.'); return; }
-      editing = null; tab = 'pages'; render();
-      toast(isNew ? 'Your booking page is live. Copy the link to share it.' : 'Saved.');
-    } catch(e){ console.error(e); if(btn) btn.disabled = false; err('Couldn’t save. Try again.'); }
+      active: v.active !== false};
   }
+  function setSaveState(t, cls){ if(!editing) return; editing.saveState = [t, cls || '']; const el = $('eAuto'); if(el) { el.textContent = t; el.className = 'as ' + (cls || ''); } }
+  let autoTimer = 0, saving = null, again = false;
+  function scheduleAutosave(){ if(!editing) return; clearTimeout(autoTimer); autoTimer = setTimeout(()=> persist('auto'), 1200); }
+  // mode: 'auto' (quietly while editing), 'publish' (Create booking page), 'close' (Done / leaving)
+  async function persist(mode){
+    if(!editing) return false;
+    clearTimeout(autoTimer);
+    if(saving) { if(mode === 'auto') { again = true; return false; } await saving; }
+    const ed = editing; collect();
+    const v = ed.v, fail = (c)=> { if(mode === 'auto') setSaveState('Not saved yet: ' + c.error.charAt(0).toLowerCase() + c.error.slice(1), 'warn');
+      else { if(c.step != null && c.step !== ed.step) { ed.step = c.step; ed.seen.add(c.step); renderEditor(); } $('eErr').textContent = c.error; } return false; };
+    const c = check(v) || (mode === 'publish' ? strictCheck(v) : null); if(c) return fail(c);
+    const data = pageData(v);
+    if(ed.draft || !ed.id) { data.wantActive = data.active; data.active = false; data.draft = true; }   // a draft stays offline; remember whether they want it on
+    if(mode === 'publish') { data.active = v.active !== false; data.draft = false; }
+    const snap = JSON.stringify(data);
+    if(snap === ed.lastSaved && mode === 'auto') { setSaveState(ed.id ? 'All changes saved' : '', 'ok'); return true; }
+    if(mode !== 'auto' && snap === ed.lastSaved) return true;
+    setSaveState('Saving…', '');
+    const run = (async ()=> {
+      if(data.slug !== ed.oldSlug) { const d = await db.doc(`bookingSlugs/${data.slug}`).get().catch(()=> null); if(d && d.exists) return {error: 'That link is taken. Pick another one.', step: 0}; }
+      const ref = ed.id ? db.doc(`bookingPages/${ed.id}`) : db.collection('bookingPages').doc();
+      const write = Object.assign({}, data, {updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+      if(!ed.id) write.createdAt = firebase.firestore.FieldValue.serverTimestamp(); else write.buffer = firebase.firestore.FieldValue.delete();
+      await ref.set(write, {merge: true});
+      if(!ed.id) { ed.id = ref.id; }
+      if(data.slug !== ed.oldSlug) {
+        try { await db.doc(`bookingSlugs/${data.slug}`).set({pageId: ref.id, uid: me, workspaceId: wsId}); }
+        catch(e2){ await ref.update({slug: ed.oldSlug || data.slug}).catch(()=>{}); return {error: 'That link was just taken. Pick another one.', step: 0}; }
+        if(ed.oldSlug) await db.doc(`bookingSlugs/${ed.oldSlug}`).delete().catch(()=>{});
+        ed.oldSlug = data.slug;
+      }
+      ed.draft = data.draft === true; ed.lastSaved = snap;
+      return null;
+    })();
+    saving = run.catch((e)=> { console.error(e); return {error: 'Couldn’t save. Check your connection.'}; });
+    const r = await saving; saving = null;
+    if(r) { if(mode === 'auto') setSaveState(r.error, 'warn'); else fail(r); if(again) { again = false; scheduleAutosave(); } return false; }
+    setSaveState(ed.draft ? 'Draft saved · not live yet' : 'All changes saved', 'ok');
+    if(again) { again = false; scheduleAutosave(); }
+    return true;
+  }
+  async function save(){   // the last step's button
+    const btn = $('eSave'); if(btn) btn.disabled = true; $('eErr').textContent = '';
+    const wasDraft = editing.draft || !editing.id;
+    const ok = await persist(wasDraft ? 'publish' : 'close');
+    if(!ok) { if(btn) btn.disabled = false; return; }
+    editing = null; tab = 'pages'; render();
+    toast(wasDraft ? 'Your booking page is live. Copy the link to share it.' : 'All changes saved.');
+  }
+  async function closeEditor(){
+    if(!editing) return;
+    const ok = await persist('close');
+    if(!ok && editing) {
+      const c = check(editing.v);
+      if(!(await ask(c && !editing.id ? 'This page has no name or link yet, so it can’t be saved. Leave anyway?' : 'Some of your last changes couldn’t be saved. Leave anyway?', {title: 'Leave the editor?', ok: 'Leave', cancel: 'Keep editing'}))) return;
+    }
+    if(editing && editing.draft) toast('Saved as a draft. Open it any time to finish it.');
+    editing = null; render();
+  }
+  // leaving the tab or closing the browser: save right away
+  document.addEventListener('visibilitychange', ()=> { if(document.visibilityState === 'hidden' && editing) persist('close'); });
+  window.addEventListener('pagehide', ()=> { if(editing) persist('close'); });
+  // typing anywhere in the editor
+  document.addEventListener('input', (e)=> { if(editing && e.target.closest && e.target.closest('.ed2')) scheduleAutosave(); });
+  document.addEventListener('change', (e)=> { if(editing && e.target.closest && e.target.closest('.ed2')) scheduleAutosave(); });
+
 
   // ---------- loading ----------
   let shown = false;
