@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a call</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#F7F6F2;--card:#fff;--sunk:#F2F0EB;--ink:#0F1115;--ink2:#4A4D57;--ink3:#8B8E97;--line:rgba(15,17,21,.09);--line2:rgba(15,17,21,.16);
+    --accent:#3730B3;--on:#fff;--soft:color-mix(in srgb,var(--accent) 8%,#fff);--bad:#B42335;--ok:#1F8A61;
+    --head:'Inter Tight','Inter',system-ui,sans-serif;--sans:'Inter',system-ui,-apple-system,sans-serif;}
+  *{box-sizing:border-box;} html,body{margin:0;}
+  body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column;}
+  button,input,textarea,select{font:inherit;color:inherit;}
+  .wrap{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:56px 20px 40px;}
+  .card{width:100%;max-width:1000px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 1px 2px rgba(15,17,21,.04),0 30px 70px -40px rgba(15,17,21,.28);display:grid;grid-template-columns:320px minmax(0,1fr);overflow:hidden;min-height:560px;}
+  .side{padding:34px 30px;border-right:1px solid var(--line);}
+  .host{display:flex;align-items:center;gap:12px;margin-bottom:26px;}
+  .host img,.host .ini{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;}
+  .host .ini{display:flex;align-items:center;justify-content:center;background:var(--sunk);font:600 16px var(--head);color:var(--ink2);}
+  .host b{display:block;font:600 15px var(--head);letter-spacing:-.01em;} .host small{display:block;color:var(--ink3);font-size:13px;line-height:1.4;}
+  h1{font:600 26px/1.15 var(--head);letter-spacing:-.03em;margin:0 0 18px;}
+  .facts{display:flex;flex-direction:column;gap:11px;margin:0 0 22px;padding:0;list-style:none;}
+  .facts li{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:14px;}
+  .facts svg{width:17px;height:17px;flex:none;color:var(--ink3);}
+  .desc{color:var(--ink2);font-size:14px;line-height:1.65;white-space:pre-line;border-top:1px solid var(--line);padding-top:20px;}
+  .picked{margin-top:20px;padding:14px 16px;border-radius:14px;background:var(--soft);border:1px solid color-mix(in srgb,var(--accent) 18%,transparent);font-size:14px;}
+  .picked b{display:block;font:600 14px var(--head);color:var(--accent);} .picked span{color:var(--ink2);}
+  .main{padding:34px 36px;min-width:0;}
+  .steps{display:flex;gap:18px;margin:0 0 24px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);}
+  .steps span.on{color:var(--ink);} .steps span.done{color:var(--ok);}
+  h2{font:600 21px/1.2 var(--head);letter-spacing:-.02em;margin:0 0 6px;} .lead{color:var(--ink3);margin:0 0 24px;font-size:14px;}
+  label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 7px;}
+  .f{margin-bottom:16px;} .f small{color:var(--ink3);font-weight:400;}
+  input[type=text],input[type=email],input[type=tel],textarea,select{width:100%;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s;}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 12%,transparent);}
+  textarea{resize:vertical;min-height:84px;}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:12px;border:1px solid transparent;background:var(--accent);color:var(--on);font-weight:600;cursor:pointer;transition:background .15s,opacity .15s;}
+  .btn:hover{background:color-mix(in srgb,var(--accent) 88%,#000);} .btn:disabled{opacity:.55;cursor:default;}
+  .btn.ghost{background:#fff;color:var(--ink);border-color:var(--line2);} .btn.ghost:hover{background:var(--sunk);}
+  .btn.wide{width:100%;} .btn svg{width:16px;height:16px;flex:none;} a.btn{text-decoration:none;}
+  .note{margin:16px 0 0;font-size:12.5px;color:var(--ink3);line-height:1.55;}
+  .err{margin:12px 0 0;color:var(--bad);font-size:13.5px;min-height:1px;}
+  /* the calendar */
+  .pick{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:28px;}
+  .mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .mhead b{font:600 15px var(--head);} .mnav{display:flex;gap:6px;}
+  .mnav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink2);}
+  .mnav button:disabled{opacity:.35;cursor:default;}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .grid .wd{text-align:center;font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--ink3);padding:4px 0 8px;text-transform:uppercase;}
+  .grid button{aspect-ratio:1;border:0;border-radius:50%;background:transparent;color:var(--ink3);font-size:14px;cursor:default;max-width:46px;justify-self:center;width:100%;}
+  .grid button.av{background:var(--soft);color:var(--accent);font-weight:600;cursor:pointer;}
+  .grid button.av:hover{background:color-mix(in srgb,var(--accent) 16%,#fff);}
+  .grid button.sel{background:var(--accent);color:var(--on);}
+  .grid button.today{box-shadow:inset 0 0 0 1px var(--line2);}
+  .tz{margin-top:18px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);}
+  .tz svg{width:16px;height:16px;color:var(--ink3);flex:none;} .tz select{width:auto;max-width:100%;padding:6px 10px;border-radius:10px;font-size:13px;}
+  .times h3{font:600 14px var(--head);margin:6px 0 12px;}
+  .tlist{display:flex;flex-direction:column;gap:8px;max-height:380px;overflow:auto;padding-right:4px;}
+  .tlist button{flex:none;height:44px;border-radius:11px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);background:#fff;color:var(--accent);font-weight:600;cursor:pointer;}
+  .tlist button:hover{border-color:var(--accent);}
+  .tlist .row{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .tlist .row button.t{background:var(--ink2);color:#fff;border-color:var(--ink2);}
+  .tlist .row button.go{background:var(--accent);color:var(--on);border-color:var(--accent);}
+  .empty{color:var(--ink3);font-size:14px;padding:10px 0;}
+  /* done */
+  .done{text-align:left;}
+  .ok{width:52px;height:52px;border-radius:50%;background:color-mix(in srgb,var(--ok) 12%,#fff);color:var(--ok);display:flex;align-items:center;justify-content:center;margin-bottom:18px;}
+  .ok svg{width:24px;height:24px;}
+  .sum{margin:20px 0;border:1px solid var(--line);border-radius:14px;}
+  .sum div{display:grid;grid-template-columns:90px 1fr;gap:12px;padding:13px 16px;border-top:1px solid var(--line);font-size:14px;} .sum div:first-child{border-top:0;}
+  .sum span{color:var(--ink3);} .sum a{color:var(--accent);word-break:break-all;}
+  .acts{display:flex;gap:10px;flex-wrap:wrap;}
+  .foot{text-align:center;padding:0 20px 28px;font-size:12.5px;color:var(--ink3);} .foot a{color:var(--ink2);text-decoration:none;font-weight:600;}
+  .load{padding:80px 0;text-align:center;color:var(--ink3);}
+  .spin{width:22px;height:22px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--accent);animation:sp .8s linear infinite;display:inline-block;}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .hidden{display:none !important;}
+  .back{background:none;border:0;padding:0;margin:0 0 18px;color:var(--ink3);cursor:pointer;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;}
+  .back:hover{color:var(--ink);}
+  @media (max-width:860px){
+    .wrap{padding:16px 12px 28px;} .card{grid-template-columns:1fr;border-radius:18px;min-height:0;}
+    .side{border-right:0;border-bottom:1px solid var(--line);padding:24px 22px;} .main{padding:24px 22px;}
+    .pick{grid-template-columns:1fr;gap:22px;} .steps{gap:12px;font-size:10.5px;letter-spacing:.1em;white-space:nowrap;} .tlist{max-height:none;} h1{font-size:23px;}
+    .desc{display:none;} .side.full .desc{display:block;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="card">
+  <aside class="side" id="side"><div class="load"><span class="spin"></span></div></aside>
+  <main class="main" id="main"><div class="load"><span class="spin"></span></div></main>
+</div></div>
+<div class="foot">Scheduling by <a href="https://www.palatrack.com" target="_blank" rel="noopener">PalaTrack</a></div>
+
+<script>
+(function () {
+  const API = 'https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/bookingApi';
+  const q = new URLSearchParams(location.search);
+  const slug = (q.get('p') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  const manage = (q.get('m') || '').replace(/[^a-f0-9]/g, '').slice(0, 48);
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const IC = {
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m21.5 8-6 4 6 4z"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg>',
+    left: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+    right: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  };
+  let page = null, slots = [], booking = null, sid = (q.get('s') || '').replace(/[^\w-]/g, '').slice(0, 40), me = null;
+  let tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels'; } catch (e) { return 'Europe/Brussels'; } })();
+  let month = null, day = null, chosen = null, mode = manage ? 'manage' : 'details';
+  const lang = navigator.language || 'en-GB';
+
+  async function call(data) {
+    const r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+    let j = {}; try { j = await r.json(); } catch (e) { /* empty */ }
+    j.status = r.status; return j;
+  }
+  // dates in the visitor's time zone
+  const fmt = (ms, o) => { try { return new Intl.DateTimeFormat(lang, Object.assign({timeZone: tz}, o)).format(new Date(ms)); } catch (e) { return new Date(ms).toString(); } };
+  const keyOf = (ms) => fmt(ms, {year: 'numeric', month: '2-digit', day: '2-digit'}).replace(/[^\d]/g, '-');   // locale order doesn't matter, it's a key
+  const ymd = (ms) => { const p = {}; new Intl.DateTimeFormat('en-CA', {timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit'}).formatToParts(new Date(ms)).forEach((x) => { p[x.type] = x.value; }); return `${p.year}-${p.month}-${p.day}`; };
+  const timeOf = (ms) => fmt(ms, {hour: '2-digit', minute: '2-digit'});
+  const longDay = (ms) => fmt(ms, {weekday: 'long', day: 'numeric', month: 'long'});
+  const whenLine = (ms) => `${longDay(ms)}, ${timeOf(ms)}`;
+
+  function side() {
+    const h = page.host || {}, ini = (h.name || page.title || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+    const loc = page.location === 'phone' ? [IC.phone, 'Phone call'] : page.location === 'custom' ? [IC.pin, page.place || 'Details follow'] : [IC.video, 'Google Meet'];
+    $('side').innerHTML = `${h.name ? `<div class="host">${h.photo ? `<img src="${esc(h.photo)}" alt="">` : `<span class="ini">${esc(ini)}</span>`}<div><b>${esc(h.name)}</b>${h.role ? `<small>${esc(h.role)}</small>` : ''}</div></div>` : ''}
+      <h1>${esc(page.title)}</h1>
+      <ul class="facts"><li>${IC.clock}${page.duration} min</li><li>${loc[0]}${esc(loc[1])}</li></ul>
+      ${page.description ? `<div class="desc">${esc(page.description)}</div>` : ''}
+      ${chosen && mode !== 'done' ? `<div class="picked"><b>${esc(whenLine(chosen))}</b><span>${esc(tz.replace(/_/g, ' '))}</span></div>` : ''}`;
+    document.title = page.title + (h.name ? ' · ' + h.name : '');
+  }
+  const stepsBar = (n) => `<div class="steps">${['Your details', 'Pick a time', 'Booked'].map((t, i) => `<span class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}">${i + 1}. ${t}</span>`).join('')}</div>`;
+
+  // ---------- step 1: details (saved as soon as they click Next) ----------
+  function details() {
+    mode = 'details'; side();
+    const ph = page.askPhone, who = (page.host && page.host.name) || 'we';
+    const v = me || {};
+    $('main').innerHTML = `${stepsBar(1)}<h2>Your details</h2><p class="lead">Fill these in first, then pick a time that suits you.</p>
+      <form id="fDet" novalidate>
+        <div class="f"><label for="iName">Name</label><input type="text" id="iName" autocomplete="name" maxlength="120" value="${esc(v.name || '')}" required></div>
+        <div class="f"><label for="iEmail">Email</label><input type="email" id="iEmail" autocomplete="email" maxlength="200" value="${esc(v.email || '')}" required></div>
+        ${ph !== 'hidden' ? `<div class="f"><label for="iPhone">Phone number ${ph === 'optional' ? '<small>(optional)</small>' : ''}</label><input type="tel" id="iPhone" autocomplete="tel" maxlength="40" value="${esc(v.phone || '')}"></div>` : ''}
+        <div class="f"><label for="iNote">Anything you’d like to share before the call? <small>(optional)</small></label><textarea id="iNote" maxlength="1500"></textarea></div>
+        <input class="hp" id="iWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn wide" id="bNext" type="submit">Next: pick a time ${IC.right}</button>
+        <div class="err" id="eDet" role="alert"></div>
+        <p class="note">When you click Next, your details are saved so ${esc(who)} can follow up with you, even if you don’t finish booking.</p>
+      </form>`;
+    $('fDet').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = $('iName').value.trim(), email = $('iEmail').value.trim(), phone = $('iPhone') ? $('iPhone').value.trim() : '', note = $('iNote').value.trim();
+      const err = (t) => { $('eDet').textContent = t; };
+      if (!name) { err('Fill in your name.'); $('iName').focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err('Fill in a valid email address.'); $('iEmail').focus(); return; }
+      if (ph === 'required' && phone.replace(/\D/g, '').length < 6) { err('Fill in your phone number.'); $('iPhone').focus(); return; }
+      err(''); $('bNext').disabled = true; $('bNext').innerHTML = '<span class="spin" style="width:16px;height:16px;border-top-color:#fff"></span>';
+      const r = await call({a: 'start', p: slug, name, email, phone, note, tz, website: $('iWeb').value}).catch(() => ({}));
+      if (!r.ok) { $('bNext').disabled = false; $('bNext').innerHTML = `Next: pick a time ${IC.right}`; err(r.error || 'Something went wrong. Try again.'); return; }
+      sid = r.s; me = {name, email, phone};
+      try { sessionStorage.setItem('ptBook:' + slug, JSON.stringify({s: sid, me})); } catch (x) { /* ignore */ }
+      pickTime();
+    });
+  }
+
+  // ---------- step 2: the calendar ----------
+  function byDay() { const m = {}; slots.forEach((t) => { const k = ymd(t); (m[k] = m[k] || []).push(t); }); return m; }
+  function pickTime() {
+    mode = mode === 'move' ? 'move' : 'time'; chosen = null; side();
+    const days = byDay(), keys = Object.keys(days).sort();
+    if (!month) { const f = keys[0] || ymd(Date.now()); month = f.slice(0, 7); }
+    if (!day || !days[day]) day = keys.find((k) => k.startsWith(month)) || null;
+    const [y, m] = month.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)), startWd = (first.getUTCDay() + 6) % 7, nDays = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const minMonth = (keys[0] || ymd(Date.now())).slice(0, 7), maxMonth = (keys[keys.length - 1] || minMonth).slice(0, 7), today = ymd(Date.now());
+    const wds = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(lang, {weekday: 'short', timeZone: 'UTC'}).format(new Date(Date.UTC(2024, 0, 1 + i))));
+    let cells = wds.map((w) => `<span class="wd">${esc(w.slice(0, 2))}</span>`).join('') + '<span></span>'.repeat(startWd);
+    for (let dd = 1; dd <= nDays; dd++) { const k = `${month}-${String(dd).padStart(2, '0')}`, av = !!days[k];
+      cells += `<button type="button" class="${av ? 'av' : ''}${k === day ? ' sel' : ''}${k === today ? ' today' : ''}" ${av ? `data-day="${k}"` : 'disabled'} aria-label="${k}">${dd}</button>`; }
+    const monthName = new Intl.DateTimeFormat(lang, {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(Date.UTC(y, m - 1, 15)));
+    const tzs = (() => { try { return Intl.supportedValuesOf('timeZone'); } catch (e) { return [tz, 'Europe/Brussels', 'Europe/London', 'America/New_York', 'America/Los_Angeles', 'Asia/Dubai']; } })();
+    if (!tzs.includes(tz)) tzs.unshift(tz);
+    const list = day ? days[day] : [];
+    $('main').innerHTML = `${mode === 'move' ? '' : stepsBar(2)}${mode === 'move' ? `<button class="back" id="bBack">${IC.left}Back</button>` : (manage ? '' : `<button class="back" id="bBack">${IC.left}Change your details</button>`)}
+      <h2>${mode === 'move' ? 'Pick a new time' : 'Pick a time'}</h2><p class="lead">${keys.length ? 'Times are shown in your time zone.' : ''}</p>
+      ${keys.length ? `<div class="pick"><div><div class="mhead"><b>${esc(monthName)}</b><div class="mnav"><button type="button" id="mPrev" aria-label="Previous month" ${month <= minMonth ? 'disabled' : ''}>${IC.left}</button><button type="button" id="mNext" aria-label="Next month" ${month >= maxMonth ? 'disabled' : ''}>${IC.right}</button></div></div>
+        <div class="grid">${cells}</div>
+        <div class="tz">${IC.globe}<select id="tzSel" aria-label="Time zone">${tzs.map((z) => `<option value="${esc(z)}"${z === tz ? ' selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`).join('')}</select></div></div>
+        <div class="times"><h3>${day ? esc(longDay(days[day][0])) : 'Pick a day'}</h3><div class="tlist" id="tlist">${list.map((t) => `<button type="button" data-t="${t}">${esc(timeOf(t))}</button>`).join('') || '<div class="empty">No free times this day.</div>'}</div></div></div>
+        <div class="err" id="eTime" role="alert"></div>`
+      : `<div class="empty">There are no free times right now. Please check back later${page.host && page.host.name ? ', or reply to ' + esc(page.host.name) + ' directly' : ''}.</div>`}`;
+    const bb = $('bBack'); if (bb) bb.onclick = () => { if (mode === 'move') { mode = 'manage'; manageView(); } else details(); };
+    if (!keys.length) return;
+    $('mPrev').onclick = () => { const d = new Date(Date.UTC(y, m - 2, 1)); month = d.toISOString().slice(0, 7); day = null; pickTime(); };
+    $('mNext').onclick = () => { const d = new Date(Date.UTC(y, m, 1)); month = d.toISOString().slice(0, 7); day = null; pickTime(); };
+    $('tzSel').onchange = (e) => { tz = e.target.value; day = null; month = null; pickTime(); };
+    $('main').querySelectorAll('[data-day]').forEach((b) => { b.onclick = () => { day = b.dataset.day; pickTime(); }; });
+    $('tlist').addEventListener('click', (e) => {
+      const go = e.target.closest('[data-go]'); if (go) { confirmTime(Number(go.dataset.go)); return; }
+      const b = e.target.closest('[data-t]'); if (!b) return;
+      const t = Number(b.dataset.t); chosen = t; side();
+      $('tlist').querySelectorAll('.row').forEach((r) => { r.outerHTML = `<button type="button" data-t="${r.dataset.r}">${esc(timeOf(Number(r.dataset.r)))}</button>`; });
+      const nb = $('tlist').querySelector(`[data-t="${t}"]`);
+      nb.outerHTML = `<div class="row" data-r="${t}"><button type="button" class="t" data-t="${t}">${esc(timeOf(t))}</button><button type="button" class="go" data-go="${t}">${mode === 'move' ? 'Move' : 'Confirm'}</button></div>`;
+    });
+  }
+  async function confirmTime(t) {
+    const go = $('tlist').querySelector('[data-go]'); if (go) { go.disabled = true; go.innerHTML = '<span class="spin" style="width:15px;height:15px;border-top-color:#fff"></span>'; }
+    const r = mode === 'move' ? await call({a: 'move', m: manage, start: t, tz}).catch(() => ({})) : await call({a: 'book', p: slug, s: sid, start: t, tz}).catch(() => ({}));
+    if (r.status === 409 && r.slots) { slots = r.slots; chosen = null; pickTime(); $('eTime').textContent = r.error; return; }
+    if (!r.ok) { if (go) { go.disabled = false; go.textContent = mode === 'move' ? 'Move' : 'Confirm'; } $('eTime').textContent = r.error || 'Something went wrong. Try again.'; return; }
+    try { sessionStorage.removeItem('ptBook:' + slug); } catch (x) { /* ignore */ }
+    if (mode === 'move') { booking.start = r.start; booking.end = r.end; mode = 'manage'; manageView('Your call has a new time. We’ve sent you an updated invitation.'); return; }
+    mode = 'done'; doneView(t, r);
+  }
+
+  // ---------- step 3: booked ----------
+  function doneView(t, r) {
+    side();
+    const who = (page.host && page.host.name) || '';
+    $('main').innerHTML = `${stepsBar(3)}<div class="done"><div class="ok">${IC.check}</div><h2>You’re booked${me && me.name ? ', ' + esc(me.name.split(/\s+/)[0]) : ''}</h2>
+      <p class="lead">${page.thanks ? esc(page.thanks) : `A confirmation is on its way to ${esc(me ? me.email : 'your inbox')}${who ? `, with a calendar invitation from ${esc(who)}` : ''}.`}</p>
+      <div class="sum"><div><span>What</span><b>${esc(page.title)} · ${page.duration} min</b></div><div><span>When</span><b>${esc(whenLine(t))}<br><small style="color:var(--ink3);font-weight:400">${esc(tz.replace(/_/g, ' '))}</small></b></div>
+        <div><span>Where</span><b>${r.meet ? `<a href="${esc(r.meet)}" target="_blank" rel="noopener">${esc(r.meet)}</a>` : esc(r.location || '')}</b></div></div>
+      <div class="acts"><a class="btn ghost" href="${googleCalLink(t)}" target="_blank" rel="noopener">${IC.cal}Add to Google Calendar</a></div>
+      <p class="note">Need to change it? Use the link in your confirmation email to reschedule or cancel.</p></div>`;
+  }
+  function googleCalLink(t) {
+    const z = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const end = t + page.duration * 60000;
+    return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({action: 'TEMPLATE', text: page.title + (page.host && page.host.name ? ' with ' + page.host.name : ''), dates: z(t) + '/' + z(end)}).toString();
+  }
+
+  // ---------- from the confirmation email: reschedule or cancel ----------
+  function manageView(msg) {
+    mode = 'manage'; chosen = null; side();
+    const b = booking, gone = b.status !== 'booked';
+    $('main').innerHTML = `<h2>${gone ? 'This call was canceled' : 'Your booked call'}</h2><p class="lead">${msg ? esc(msg) : gone ? 'You can book a new time whenever you like.' : 'Reschedule or cancel below.'}</p>
+      <div class="sum"><div><span>What</span><b>${esc(page.title)} · ${page.duration} min</b></div><div><span>When</span><b>${esc(whenLine(b.start))}<br><small style="color:var(--ink3);font-weight:400">${esc(tz.replace(/_/g, ' '))}</small></b></div>
+        ${b.meet && !gone ? `<div><span>Where</span><b><a href="${esc(b.meet)}" target="_blank" rel="noopener">${esc(b.meet)}</a></b></div>` : ''}</div>
+      ${gone ? '' : b.canMove === false ? '<p class="note">This call has already taken place.</p>' : `<div class="acts"><button class="btn" id="bMove">Reschedule</button><button class="btn ghost" id="bCancel">Cancel the call</button></div>
+      <div id="cBox" class="hidden" style="margin-top:22px"><label for="iWhy">Why are you canceling? <small>(optional)</small></label><textarea id="iWhy" maxlength="500"></textarea>
+        <div class="acts" style="margin-top:12px"><button class="btn" id="bCancelGo" style="background:var(--bad)">Yes, cancel the call</button><button class="btn ghost" id="bKeep">Keep it</button></div></div>`}
+      <div class="err" id="eMan" role="alert"></div>`;
+    if (gone || b.canMove === false) return;
+    $('bMove').onclick = () => { mode = 'move'; month = null; day = null; pickTime(); };
+    $('bCancel').onclick = () => { $('cBox').classList.remove('hidden'); $('iWhy').focus(); };
+    $('bKeep').onclick = () => $('cBox').classList.add('hidden');
+    $('bCancelGo').onclick = async () => {
+      $('bCancelGo').disabled = true;
+      const r = await call({a: 'cancel', m: manage, reason: $('iWhy').value.trim()}).catch(() => ({}));
+      if (!r.ok) { $('bCancelGo').disabled = false; $('eMan').textContent = r.error || 'Something went wrong. Try again.'; return; }
+      booking.status = 'canceled'; manageView('Your call is canceled. We’ve let them know.');
+    };
+  }
+
+  // ---------- start ----------
+  async function load() {
+    if (!slug && !manage) { $('side').innerHTML = ''; $('main').innerHTML = '<h2>This booking link isn’t complete</h2><p class="lead">Check the link you were sent.</p>'; return; }
+    try { const saved = JSON.parse(sessionStorage.getItem('ptBook:' + slug) || 'null'); if (saved && !sid) { sid = saved.s; me = saved.me; } } catch (e) { /* ignore */ }
+    const r = await call(manage ? {a: 'page', m: manage} : {a: 'page', p: slug, s: sid}).catch(() => ({}));
+    if (!r.ok) { $('card').style.gridTemplateColumns = '1fr'; $('side').classList.add('hidden'); $('main').innerHTML = `<h2>${esc(r.error || 'This page couldn’t load')}</h2><p class="lead">${r.status ? '' : 'Check your connection and try again.'}</p>`; return; }
+    page = r.page; slots = r.slots || []; booking = r.booking || null;
+    if (r.me) me = r.me;
+    if (page.accent) document.documentElement.style.setProperty('--accent', page.accent);
+    if (booking) { manageView(); return; }
+    if (sid && me) pickTime(); else details();
+  }
+  load();
+})();
+</script>
+</body>
+</html>
