@@ -1,3 +1,12 @@
+// ---------- one look on every app page: loads pt-design.js (headings, buttons, tabs, no emojis in the interface) ----------
+(function () {
+  var APP = ['account', 'billing', 'boards', 'boards-trash', 'booking-analytics', 'booking-pages', 'calendar', 'call-pages', 'campaigns', 'chat', 'client-processes', 'content-writer',
+    'dashboard', 'email-history', 'email-settings', 'feedback', 'help-center', 'home', 'instagram-analytics', 'instagram-dm-log', 'landing-pages', 'library', 'linkedin-dm-log',
+    'linkedin-post-composer', 'notification-settings', 'offer-doc', 'scheduled-emails', 'sequence-builder', 'sequences', 'statistics', 'tasks', 'team', 'timer', 'trash', 'vsl-pages', 'whiteboard'];
+  var p = (location.pathname.split('/').pop() || 'index').replace(/\.html$/i, '');
+  if (APP.indexOf(p) < 0 || document.getElementById('ptDesignJs')) return;
+  var s = document.createElement('script'); s.id = 'ptDesignJs'; s.src = 'pt-design.js?v=1'; (document.head || document.documentElement).appendChild(s);
+})();
 // ---------- in-app dialogs: PalaTrack's own window instead of the browser's "www.palatrack.com says…" ----------
 // ptDialog.confirm(message, {ok, cancel, danger, title}) → Promise<true|false>
 // ptDialog.alert(message, {title}) → Promise
