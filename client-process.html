@@ -1919,14 +1919,36 @@
     const k = t.closest('.fdoc').dataset.doc; if (fromOpen.has(k)) fromOpen.delete(k); else fromOpen.add(k);
     $('fromList').dataset.h = ''; fromRender();
   }, true);
+  // "What you've sent": each item is a row you open (it got too long); the open/closed state survives re-renders
+  const sentOpen = new Set();
+  const SENT_IC = '<svg class="i sm" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
   function sentRender() {
     fromRender();
     const list = (proc && proc.inbox) || [];
-    $('sentList').innerHTML = list.length ? '<h3>What you’ve sent</h3>' + list.slice(0, 10).map((x) => `<div class="sent-item"><b>✓ ${escS(x.by)} sent ${x.files.length ? `${x.files.length} file${x.files.length === 1 ? '' : 's'}` : 'a message'}</b>
-      <small>${x.at ? new Date(x.at).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''}${x.files.length && !x.files.some((f) => f.review) ? ' · ' + x.files.map((f) => escS(f.name)).join(', ') : ''}</small>${x.message ? `<q>${escS(x.message)}</q>` : ''}
-      ${x.files.some((f) => f.review) ? `<div class="sent-files">${x.files.map((f) => { const v = f.review;
-        return `<div class="sent-file">📄 ${escS(f.name)}${v ? `<span class="rvt ${v.status}">${v.status === 'yes' ? '✓ Approved' : v.status === 'edit' ? '✓ Approved with changes' : '✗ Not approved'}</span>${isNew(v.at) ? NEWB : ''}` : '<span class="rvt">Received</span>'}${v && v.status === 'no' && v.note ? `<div class="rv-note"><b>What to change:</b> ${escS(v.note)}</div>` : ''}${v && v.status === 'edit' && v.note ? `<div class="rv-note edit"><b>What was changed:</b> ${escS(v.note)}</div>` : ''}</div>`; }).join('')}</div>` : ''}</div>`).join('') : '';
+    if (!list.length) { $('sentList').innerHTML = ''; return; }
+    const label = (st) => st === 'yes' ? 'Approved' : st === 'edit' ? 'Approved with changes' : st === 'no' ? 'Not approved' : 'Received';
+    const html = `<h3>What you’ve sent<span class="sl-n">${list.length}</span></h3>` + list.slice(0, 10).map((x, i) => {
+      const key = String(x.id || x.at || i), open = sentOpen.has(key);
+      const revs = x.files.map((f) => f.review && f.review.status).filter(Boolean);
+      const st = revs.includes('no') ? 'no' : revs.length && revs.length === x.files.length ? (revs.includes('edit') ? 'edit' : 'yes') : revs.length ? 'part' : '';
+      const fresh = x.files.some((f) => f.review && isNew(f.review.at));
+      const when = x.at ? new Date(x.at).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
+      const what = x.files.length ? (x.files.length === 1 ? x.files[0].name : `${x.files.length} files`) : 'A message';
+      return `<div class="sent-item${open ? ' open' : ''}" data-sent="${escS(key)}">
+        <button type="button" class="sl-row" aria-expanded="${open}"><span class="sl-ic">${SENT_IC}</span>
+          <span class="sl-t"><b>${escS(what)}</b><small>${escS(x.by)} · ${escS(when)}</small></span>
+          ${x.files.length ? `<span class="rvt ${st || 'none'}">${st === 'part' ? 'Partly reviewed' : label(st)}</span>` : ''}${fresh ? NEWB : ''}
+          <span class="sl-chev">${ic('chev', 'sm')}</span></button>
+        ${open ? `<div class="sl-b">${x.message ? `<q>${escS(x.message)}</q>` : ''}
+          ${x.files.length ? `<div class="sent-files">${x.files.map((f) => { const v = f.review;
+            return `<div class="sent-file"><span class="sf-n">${SENT_IC}${escS(f.name)}</span><span class="rvt ${v ? v.status : 'none'}">${label(v && v.status)}</span>${v && v.status === 'no' && v.note ? `<div class="rv-note"><b>What to change:</b> ${escS(v.note)}</div>` : ''}${v && v.status === 'edit' && v.note ? `<div class="rv-note edit"><b>What was changed:</b> ${escS(v.note)}</div>` : ''}</div>`; }).join('')}</div>` : ''}</div>` : ''}</div>`; }).join('');
+    if ($('sentList').dataset.h !== html) { $('sentList').innerHTML = html; $('sentList').dataset.h = html; }
   }
+  $('sentList').addEventListener('click', (e) => {
+    const r = e.target.closest('.sl-row'); if (!r) return;
+    const k = r.closest('.sent-item').dataset.sent; if (sentOpen.has(k)) sentOpen.delete(k); else sentOpen.add(k);
+    sentRender();
+  });
   $('sendInput').addEventListener('change', (e) => { sendAdd(Array.from(e.target.files || [])); e.target.value = ''; });
   $('sendDrop').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('sendInput').click(); } });
   ['dragenter', 'dragover'].forEach((t) => $('sendDrop').addEventListener(t, (e) => { e.preventDefault(); $('sendDrop').classList.add('over'); }));
@@ -3151,5 +3173,33 @@ h1,h2,h3,.title,.bar .brand,.phase b,.num,.hring b,.hstat b{font-family:var(--he
 }
 </style>
 
+<style id="cpSentList">
+/* "What you've sent": compact rows that open */
+.sent-list{gap:8px !important;margin-top:26px !important;}
+.sent-list h3{display:flex;align-items:center;gap:8px;margin:0 0 4px !important;font:600 11px var(--sans) !important;letter-spacing:.16em !important;color:var(--he-ink3,#8B8E97) !important;}
+.sent-list .sl-n{font:600 11px var(--sans);letter-spacing:0;color:var(--he-ink3,#8B8E97);background:var(--he-sunk,#F2F0EB);border-radius:99px;padding:2px 8px;}
+.sent-item{padding:0 !important;background:var(--he-surface,#fff) !important;border:1px solid var(--he-line,rgba(15,17,21,.08)) !important;border-radius:14px !important;font-size:13.5px;overflow:hidden;}
+.sent-item.open{box-shadow:var(--he-shadow) !important;}
+.sl-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;cursor:pointer;}
+.sl-row:hover{background:var(--he-sunk,#F2F0EB);}
+.sl-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+.sl-ic{width:32px;height:32px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--he-sunk,#F2F0EB);color:var(--he-ink2,#4A4D57);}
+.sl-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.sl-t b{font-weight:600;color:var(--he-ink,#0F1115);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 !important;}
+.sl-t small{color:var(--he-ink3,#8B8E97);font-size:12.5px;}
+.sl-chev{color:var(--he-ink3,#8B8E97);display:flex;transition:transform .2s;flex:none;}
+.sent-item.open .sl-chev{transform:rotate(180deg);}
+.sent-item .rvt{flex:none;display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--he-sunk,#F2F0EB);color:var(--he-ink2,#4A4D57);}
+.sent-item .rvt.yes{background:#ECF7F1;color:#1F7A55;} .sent-item .rvt.edit{background:#EEF3FF;color:#2647B5;} .sent-item .rvt.no{background:#FDF0F1;color:#B42335;} .sent-item .rvt.part{background:#FFF6E8;color:#9A5B0B;}
+.sl-b{padding:2px 16px 16px 60px;border-top:1px solid var(--he-line,rgba(15,17,21,.08));padding-top:14px;}
+.sl-b q{display:block;margin:0 0 12px;font-style:normal;color:var(--he-ink2,#4A4D57);line-height:1.6;quotes:"“" "”";}
+.sent-files{gap:10px !important;margin-top:0 !important;}
+.sent-file{gap:10px !important;font-size:13px;color:var(--he-ink2,#4A4D57) !important;}
+.sent-file .sf-n{display:inline-flex;align-items:center;gap:6px;min-width:0;} .sent-file .sf-n svg{color:var(--he-ink3,#8B8E97);flex:none;}
+.sent-file .rv-note{margin:2px 0 0 !important;border-radius:10px !important;}
+html[data-theme="dark"] .sent-item .rvt.yes{background:rgba(70,192,143,.12);color:#5FD3A3;} html[data-theme="dark"] .sent-item .rvt.no{background:rgba(242,112,94,.12);color:#F2877A;}
+html[data-theme="dark"] .sent-item .rvt.edit{background:rgba(120,150,255,.12);color:#9DB4FF;} html[data-theme="dark"] .sent-item .rvt.part{background:rgba(245,170,70,.12);color:#F2B866;}
+@media (max-width:640px){ .sl-b{padding-left:16px;} .sl-row{flex-wrap:wrap;} .sl-t{flex-basis:calc(100% - 90px);} .sl-row .rvt{margin-left:44px;} }
+</style>
 </body>
 </html>
