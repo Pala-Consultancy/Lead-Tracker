@@ -284,6 +284,11 @@
   .fh{font-size:12.5px;color:var(--slate);margin-top:7px;line-height:1.5;}
   .req{color:var(--fail);} .opt-l{font-weight:400;color:var(--slate-light);font-size:12px;margin-left:4px;}
   .seg button{padding:7px 13px;} .seg.sm button{padding:5px 10px;font-size:12.5px;}
+  .segc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .cnum{display:inline-flex;align-items:center;gap:8px;animation:apIn .2s ease-out;}
+  .cnum .in{width:96px;height:38px;text-align:center;font-weight:600;-moz-appearance:textfield;}
+  .cnum .in::-webkit-outer-spin-button,.cnum .in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .cnum span{font-size:13px;color:var(--slate);}
   .kick{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);margin-bottom:4px;}
   .sw.sm{width:34px;height:20px;} .sw.sm::after{width:14px;height:14px;} .sw.sm.on::after{transform:translateX(14px);}
   .lockd{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--slate-light);white-space:nowrap;} .lockd svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;}
@@ -530,11 +535,16 @@
     if(p && p.bufferBefore == null) { v.bufferBefore = p.buffer || 0; v.bufferAfter = p.buffer || 0; }
     if(!p) v.slug = '';
     delete v.id;
-    editing = {id: p ? p.id : null, oldSlug: p ? p.slug : '', v, slugTouched: !!p, step: 0, seen: new Set([0]), open: null, previewDay: null};
+    editing = {id: p ? p.id : null, oldSlug: p ? p.slug : '', v, slugTouched: !!p, custom: new Set(), step: 0, seen: new Set([0]), open: null, previewDay: null};
     render(); document.querySelector('.bp-scroll').scrollTop = 0;
   }
   const opts = (list, cur)=> list.map(([v, t])=> `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(t)}</option>`).join('');
   const seg = (name, list, cur, cls)=> `<div class="seg${cls ? ' ' + cls : ''}" data-seg="${name}">${list.map(([val, t])=> `<button type="button" data-v="${esc(val)}" class="${String(val) === String(cur) ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
+  // preset buttons plus "Custom", which opens a number field
+  const LIM = {duration: [10, 240, 'minutes'], horizonDays: [1, 180, 'days'], noticeHours: [0, 336, 'hours'], step: [5, 240, 'minutes'], bufferBefore: [0, 120, 'minutes'], bufferAfter: [0, 120, 'minutes'], maxPerDay: [1, 30, 'calls']};
+  const segC = (name, list, cur)=> { const isC = editing.custom.has(name) || !list.some(([x])=> String(x) === String(cur)), [lo, hi, unit] = LIM[name];
+    return `<div class="segc"><div class="seg" data-seg="${name}">${list.map(([val, t])=> `<button type="button" data-v="${esc(val)}" class="${!isC && String(val) === String(cur) ? 'on' : ''}">${esc(t)}</button>`).join('')}<button type="button" data-cus="${name}" class="${isC ? 'on' : ''}">Custom</button></div>
+      ${isC ? `<span class="cnum"><input class="in" type="number" inputmode="numeric" data-cnum="${name}" min="${lo}" max="${hi}" step="1" value="${esc(cur)}" aria-label="Custom value"><span>${unit}</span></span>` : ''}</div>`; };
   const sw = (name, on, title, text, locked)=> `<div class="opt"><div class="tx"><b>${title}</b>${text ? `<small>${text}</small>` : ''}</div>${locked ? `<span class="lockd">${IC2.lock}Always on</span>` : `<button type="button" class="sw${on ? ' on' : ''}" data-sw="${name}" role="switch" aria-checked="${!!on}" aria-label="${esc(title)}"></button>`}</div>`;
   const field = (id, label, inner, hint, cls)=> `<div class="fl${cls ? ' ' + cls : ''}"><label for="${id}">${label}</label>${inner}${hint ? `<div class="fh">${hint}</div>` : ''}</div>`;
 
@@ -583,7 +593,7 @@
         <div class="fr">${field('eTitle', 'Name of the call <span class="req">*</span>', `<input class="in" id="eTitle" maxlength="120" value="${esc(v.title)}" placeholder="Strategy call">`, '', 'full')}
           ${field('eSlug', 'Link', `<div class="slug"><span>palatrack.com/book?p=</span><input class="in" id="eSlug" maxlength="40" value="${esc(v.slug)}" placeholder="strategy-call"></div><div id="slugMsg" class="fh"></div>`, '', 'full')}
           ${field('eDesc', 'What the call is about <span class="opt-l">optional</span>', `<textarea class="in" id="eDesc" maxlength="1500" placeholder="In 30 minutes we look at…">${esc(v.description)}</textarea>`, '', 'full')}
-          <div class="fl full"><label>How long</label>${seg('duration', [[15, '15 min'], [20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '1.5 hours']], v.duration)}</div>
+          <div class="fl full"><label>How long</label>${segC('duration', [[15, '15 min'], [20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '1.5 hours']], v.duration)}</div>
           <div class="fl full"><label>Where</label>${seg('location', [['meet', 'Google Meet'], ['phone', 'Phone call'], ['custom', 'Somewhere else']], v.location)}
             ${v.location === 'custom' ? `<input class="in" id="ePlace" maxlength="200" value="${esc(v.place)}" placeholder="A Zoom link, an address, …" style="margin-top:10px">` : v.location === 'phone' ? '<div class="fh">You call them on the number they fill in. Set the phone question to Required under Form.</div>' : `<div class="fh">${calConn ? 'A Meet link is made for every booking, in your connected Google Calendar.' : 'Connect Google Calendar on the Calendar page, so every booking gets a Meet link.'}</div>`}</div></div></div>
       <div class="sec"><h2>Who they book with</h2><p class="hint">Shown at the top of your page.</p>
@@ -608,13 +618,13 @@
       const custom = (list, cur)=> list.some(([x])=> String(x) === String(cur));
       return `<div class="rules-wrap"><div class="rules-main">
         <div class="sec"><h2>When people can book</h2>
-          <div class="fl"><label>How far ahead</label>${seg('horizonDays', [[7, '1 week'], [14, '2 weeks'], [30, '30 days'], [60, '60 days'], [90, '90 days']], v.horizonDays)}<div class="fh">How many days into the future people can pick a time.</div></div>
-          <div class="fl"><label>Minimum notice</label>${seg('noticeHours', [[0, 'None'], [1, '1h'], [2, '2h'], [4, '4h'], [12, '12h'], [24, '24h'], [48, '48h']], v.noticeHours)}<div class="fh">The soonest someone can book a time on your calendar.</div></div>
-          <div class="fl"><label for="eMax">Calls per day at most</label><select class="in" id="eMax" style="max-width:220px">${opts([[0, 'No limit'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']], v.maxPerDay)}</select></div></div>
+          <div class="fl"><label>How far ahead</label>${segC('horizonDays', [[7, '1 week'], [14, '2 weeks'], [30, '30 days'], [60, '60 days'], [90, '90 days']], v.horizonDays)}<div class="fh">How many days into the future people can pick a time.</div></div>
+          <div class="fl"><label>Minimum notice</label>${segC('noticeHours', [[0, 'None'], [1, '1h'], [2, '2h'], [4, '4h'], [12, '12h'], [24, '24h'], [48, '48h']], v.noticeHours)}<div class="fh">The soonest someone can book a time on your calendar.</div></div>
+          <div class="fl"><label>Calls per day at most</label>${segC('maxPerDay', [[0, 'No limit'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], v.maxPerDay)}</div></div>
         <div class="sec"><h2>How times are offered</h2>
-          <div class="fl"><label>Start times every</label>${seg('step', [[v.duration, 'Same as the call'], [15, '15 min'], [20, '20 min'], [30, '30 min'], [60, '1 hour']].filter((x, i, a)=> a.findIndex((y)=> String(y[0]) === String(x[0])) === i), v.step)}<div class="fh">Shorter than the call gives more options; booking one removes the times next to it.</div></div>
-          <div class="fl"><label>Free time before each call</label>${seg('bufferBefore', [[0, 'None'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour']], v.bufferBefore)}</div>
-          <div class="fl"><label>Free time after each call</label>${seg('bufferAfter', [[0, 'None'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour']], v.bufferAfter)}<div class="fh">Kept clear around every call, also around busy times in your Google Calendar.</div></div></div>
+          <div class="fl"><label>Start times every</label>${segC('step', [[v.duration, 'Same as the call'], [15, '15 min'], [20, '20 min'], [30, '30 min'], [60, '1 hour']].filter((x, i, a)=> a.findIndex((y)=> String(y[0]) === String(x[0])) === i), v.step)}<div class="fh">Shorter than the call gives more options; booking one removes the times next to it.</div></div>
+          <div class="fl"><label>Free time before each call</label>${segC('bufferBefore', [[0, 'None'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour']], v.bufferBefore)}</div>
+          <div class="fl"><label>Free time after each call</label>${segC('bufferAfter', [[0, 'None'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour']], v.bufferAfter)}<div class="fh">Kept clear around every call, also around busy times in your Google Calendar.</div></div></div>
       </div><aside class="prev"><div class="prev-h"><b>What visitors will see</b><span class="pill">${pd ? pd.times.length + ' open' : '0 open'}</span></div>
         <div class="prev-days">${days.map((d)=> `<button type="button" data-pday="${d.date}" class="${pd && d.date === pd.date ? 'on' : ''}">${esc(new Date(d.date + 'T12:00:00').toLocaleDateString(undefined, {weekday: 'short'}))}<b>${+d.date.slice(8)}</b></button>`).join('')}</div>
         ${pd ? `<div class="prev-t">${pd.times.map((t)=> `<span>${esc(new Date(t).toLocaleTimeString(undefined, {timeZone: v.tz, hour: '2-digit', minute: '2-digit'}))}</span>`).join('')}</div>` : '<p class="fh">No times in the next days. Check your hours or lower the notice.</p>'}
@@ -670,6 +680,7 @@
     set('title', 'eTitle', (x)=> x.trim()); set('slug', 'eSlug', (x)=> x.trim().toLowerCase()); set('place', 'ePlace', (x)=> x.trim()); set('description', 'eDesc');
     set('hostName', 'eHost', (x)=> x.trim()); set('hostRole', 'eRole', (x)=> x.trim()); set('tz', 'eTz'); set('maxPerDay', 'eMax', Number); set('boardId', 'eBoard'); set('thanks', 'eThanks');
     set('dqTitle', 'eDqT', (x)=> x.trim()); set('dqText', 'eDqX', (x)=> x.trim()); set('dqButtonLabel', 'eDqBL', (x)=> x.trim()); set('dqButtonUrl', 'eDqBU', (x)=> x.trim());
+    document.querySelectorAll('[data-cnum]').forEach((i)=> { const k = i.dataset.cnum, [lo, hi] = LIM[k], n = Math.round(Number(i.value)); if(i.value !== '' && Number.isFinite(n)) v[k] = Math.max(lo, Math.min(hi, n)); });
     document.querySelectorAll('[data-h]').forEach((i)=> { const [k, n, f] = i.dataset.h.split(':'); if(v.hours[k] && v.hours[k][+n]) v.hours[k][+n][f] = i.value; });
     document.querySelectorAll('[data-qf]').forEach((i)=> { const [n, f] = i.dataset.qf.split(':'), q = v.questions[+n]; if(!q) return; q[f] = (f === 'min' || f === 'max') ? (i.value === '' ? '' : Number(i.value)) : i.value; });
     document.querySelectorAll('[data-of]').forEach((i)=> { const [n, j] = i.dataset.of.split(':').map(Number), q = v.questions[n]; if(q && q.options[j]) q.options[j].label = i.value; });
@@ -699,9 +710,14 @@
     }
     document.querySelectorAll('[data-seg]').forEach((g)=> g.addEventListener('click', (e)=> { const b = e.target.closest('[data-v]'); if(!b) return; collect(); const k = g.dataset.seg, val = b.dataset.v;
       if(k.startsWith('q') && k.includes(':')) { const [qi, f] = k.slice(1).split(':'); v.questions[+qi][f] = val; }
-      else v[k] = ['duration', 'horizonDays', 'noticeHours', 'step', 'bufferBefore', 'bufferAfter'].includes(k) ? Number(val) : val;
+      else { v[k] = ['duration', 'horizonDays', 'noticeHours', 'step', 'bufferBefore', 'bufferAfter', 'maxPerDay'].includes(k) ? Number(val) : val; editing.custom.delete(k); }
       if(k === 'duration' && ![15, 20, 30, 60].includes(v.step)) v.step = v.duration;
       renderEditor(); }));
+    document.querySelectorAll('[data-cus]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.cus; editing.custom.add(k); if(k === 'maxPerDay' && !v.maxPerDay) v.maxPerDay = 6; renderEditor(); const i = document.querySelector(`[data-cnum="${k}"]`); if(i) { i.focus(); i.select(); } });
+    // redraw after the click that moved focus away has finished
+    const later = (f)=> setTimeout(()=> { if(!editing) return; const a = document.activeElement, sel = a && a.dataset ? (a.dataset.cnum ? `[data-cnum="${a.dataset.cnum}"]` : a.dataset.h ? `[data-h="${a.dataset.h}"]` : '') : '';
+      f(); if(sel) { const n = document.querySelector(sel); if(n && n !== document.activeElement) n.focus(); } }, 0);   // keep the cursor in the field they moved to
+    document.querySelectorAll('[data-cnum]').forEach((i)=> i.addEventListener('change', ()=> later(()=> { if(!document.body.contains(i)) return; collect(); renderEditor(); })));
     document.querySelectorAll('[data-sw]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.sw; if(!k) return; const offByDefault = ['nudge', 'notifyDq'].includes(k); v[k] = offByDefault ? !(v[k] === true) : !(v[k] !== false); renderEditor(); });
     document.querySelectorAll('[data-day]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.day; v.hours[k] = (v.hours[k] || []).length ? [] : [{s: '09:00', e: '17:00'}]; if(editing.lastDay === k && !v.hours[k].length) editing.lastDay = null; renderEditor(); });
     document.querySelectorAll('[data-addr]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.addr, rs = v.hours[k], last = rs[rs.length - 1];
@@ -710,7 +726,7 @@
       editing.lastDay = k; renderEditor(); });
     document.querySelectorAll('[data-rm]').forEach((b)=> b.onclick = ()=> { collect(); const [k, i] = b.dataset.rm.split(':'); v.hours[k].splice(+i, 1); renderEditor(); });
     // change a day's hours, and that day offers to copy them to the other days
-    document.querySelectorAll('[data-h]').forEach((i)=> i.addEventListener('change', ()=> { collect(); editing.lastDay = i.dataset.h.split(':')[0]; renderEditor(); }));
+    document.querySelectorAll('[data-h]').forEach((i)=> i.addEventListener('change', ()=> later(()=> { if(!document.body.contains(i)) return; collect(); editing.lastDay = i.dataset.h.split(':')[0]; renderEditor(); })));
     document.querySelectorAll('[data-apply]').forEach((b)=> b.onclick = ()=> { collect(); const [src, which] = b.dataset.apply.split(':'), list = which === 'all' ? DAYS : DAYS.slice(0, 5);
       list.forEach(([k])=> { v.hours[k] = JSON.parse(JSON.stringify(v.hours[src])); }); editing.lastDay = null; renderEditor();
       toast(which === 'all' ? 'These hours now apply to every day.' : 'These hours now apply to Monday to Friday.'); });
