@@ -345,6 +345,16 @@
   .apply button:focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
   @keyframes apIn{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:none}}
   .wk{padding:9px 16px;background:var(--panel-alt);border-top:1px solid var(--border-soft);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--slate-light);}
+  .avtop{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px;} .avtop h2{font:600 18px 'Inter Tight','Inter',sans-serif;margin:0 0 6px;letter-spacing:-.01em;} .avtop .hint{max-width:640px;margin:0;}
+  .avtop .as{margin-left:auto;white-space:nowrap;padding-top:4px;font-size:12.5px;color:var(--slate);} .avtop .as.ok{color:var(--slate);} .avtop .as.warn{color:#B45309;}
+  .avps{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+  .avp{display:flex;align-items:center;gap:14px;padding:14px 16px;border-top:1px solid var(--border-soft);flex-wrap:wrap;} .avp:first-child{border-top:0;}
+  .avp b{display:block;font-size:14px;} .avp small{display:block;color:var(--slate);font-size:12.5px;margin-top:3px;} .avp .sp{flex:1;}
+  .avsum{border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+  .avsum div{display:flex;gap:16px;padding:11px 16px;border-top:1px solid var(--border-soft);font-size:14px;} .avsum div:first-child{border-top:0;}
+  .avsum span{width:110px;font-weight:600;} .avsum b{font-weight:500;} .avsum .off span,.avsum .off b{color:var(--slate-light);font-weight:500;}
+  .avb{display:flex;align-items:center;gap:20px;margin-top:18px;flex-wrap:wrap;}
+  .avnote{font-size:13px;color:var(--slate);margin:-2px 2px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
   /* rules + preview */
   .rules-wrap{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start;}
   .rules-main .sec .fl{margin-bottom:20px;} .rules-main .sec .fl:last-child{margin-bottom:0;}
@@ -430,8 +440,9 @@
   const DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
   const myTz = (()=> { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels'; } catch(e){ return 'Europe/Brussels'; } })();
   let me = null, myEmail = '', wsId = null, profile = {}, pages = null, bookings = null, starts = null, boards = [], calConn = undefined;
-  let tab = (location.hash || '').replace('#', '') || 'pages'; if(!['pages', 'bookings', 'unbooked', 'disqualified'].includes(tab)) tab = 'pages';
+  let tab = (location.hash || '').replace('#', '') || 'pages'; if(!['pages', 'bookings', 'unbooked', 'disqualified', 'availability'].includes(tab)) tab = 'pages';
   let editing = null, showPast = false;
+  let shared = null, sharedSaved = false, av = null;   // your availability for every page (kept on your member profile)
 
   const ago = (ms)=> { if(!ms) return ''; const m = Math.round((Date.now() - ms) / 60000); if(m < 1) return 'just now'; if(m < 60) return m + ' min ago'; if(m < 1440) return Math.round(m / 60) + ' h ago'; const d = Math.round(m / 1440); return d === 1 ? 'yesterday' : d + ' days ago'; };
   const msOf = (t)=> !t ? 0 : t.toMillis ? t.toMillis() : (typeof t === 'number' ? t : Date.parse(t) || 0);
@@ -458,14 +469,16 @@
       <div class="tabs" role="tablist"><button data-tab="pages" class="${tab === 'pages' ? 'on' : ''}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg>Pages<span class="n">${pages && pages.length ? pages.length : ''}</span></button>
         <button data-tab="bookings" class="${tab === 'bookings' ? 'on' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>Bookings<span class="n">${upcoming.length || ''}</span></button>
         <button data-tab="unbooked" class="${tab === 'unbooked' ? 'on' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>Didn’t book<span class="n${fresh ? ' hot' : ''}">${fresh || (unbooked.length || '')}</span></button>
-        <button data-tab="disqualified" class="${tab === 'disqualified' ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Turned away<span class="n">${turned.length || ''}</span></button></div>
+        <button data-tab="disqualified" class="${tab === 'disqualified' ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Turned away<span class="n">${turned.length || ''}</span></button>
+        <button data-tab="availability" class="${tab === 'availability' ? 'on' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Availability</button></div>
       <div id="tabBody"></div>`;
     $('bNew').onclick = ()=> openEditor(null);
-    root.querySelectorAll('[data-tab]').forEach((b)=> b.onclick = ()=> { tab = b.dataset.tab; history.replaceState(null, '', '#' + tab); render(); });
+    root.querySelectorAll('[data-tab]').forEach((b)=> b.onclick = ()=> { if(tab === 'availability' && b.dataset.tab !== 'availability' && av && av.dirty) saveShared(); tab = b.dataset.tab; history.replaceState(null, '', '#' + tab); render(); });
     const body = $('tabBody');
     if(tab === 'pages') body.innerHTML = pagesHtml();
     else if(tab === 'bookings') body.innerHTML = bookingsHtml();
     else if(tab === 'disqualified') body.innerHTML = unbookedHtml(turned, true);
+    else if(tab === 'availability') renderAvail(body);
     else body.innerHTML = unbookedHtml(unbooked);
   }
   function pagesHtml(){
@@ -578,6 +591,7 @@
     if(p && p.draft === true) v.active = p.wantActive !== false;
     if(p && p.bufferBefore == null) { v.bufferBefore = p.buffer || 0; v.bufferAfter = p.buffer || 0; }
     if(!p) v.slug = '';
+    v.ownHours = p ? !follows(p) : false; if(!v.ownHours) Object.assign(v, clone(sharedNow()));
     delete v.id;
     editing = {id: p ? p.id : null, oldSlug: p ? p.slug : '', draft: !!(p && p.draft === true), lastSaved: '', v, slugTouched: !!p, custom: new Set(), step: 0, seen: new Set([0]), open: null, previewDay: null};
     if(p) { try { const d = pageData(JSON.parse(JSON.stringify(v))); if(editing.draft) { d.wantActive = d.active; d.active = false; d.draft = true; } editing.lastSaved = JSON.stringify(d); } catch(e){ /* first save writes it */ } }
@@ -750,20 +764,13 @@
         <div class="fr">${field('eHost', 'Your name', `<input class="in" id="eHost" maxlength="80" value="${esc(v.hostName)}">`)}${field('eRole', 'Your role', `<input class="in" id="eRole" maxlength="120" value="${esc(v.hostRole)}" placeholder="Co-Founder · Your company">`)}</div>
         ${myPhoto() || profile.photoURL ? sw('showPhoto', v.showPhoto !== false, 'Show my profile photo', 'The photo from your PalaTrack profile.') : '<p class="fh" style="margin-top:14px">Add a profile photo in Settings to show it on your page.</p>'}</div>`,
 
-    availability: (v)=> { const tzs = (()=> { try { return Intl.supportedValuesOf('timeZone'); } catch(e){ return [v.tz]; } })(); if(!tzs.includes(v.tz)) tzs.unshift(v.tz);
-      const active = DAYS.filter(([k])=> (v.hours[k] || []).length).length;
-      const row = ([k, n])=> { const rs = v.hours[k] || [];
-        return `<div class="day2${rs.length ? '' : ' off'}"><button type="button" class="sw sm${rs.length ? ' on' : ''}" data-day="${k}" role="switch" aria-checked="${!!rs.length}" aria-label="${n}"></button><span class="dn2">${n}</span>
-          <div class="rs2">${rs.length ? rs.map((r, i)=> `<div class="r2"><input class="in" type="time" step="900" data-h="${k}:${i}:s" value="${r.s}"><span class="ar">→</span><input class="in" type="time" step="900" data-h="${k}:${i}:e" value="${r.e}">${rs.length > 1 ? `<button type="button" class="ib" data-rm="${k}:${i}" title="Remove these hours" aria-label="Remove">${IC2.trash}</button>` : ''}</div>`).join('') : '<span class="un">Unavailable</span>'}</div>
-          ${rs.length ? `<div class="da">${editing.lastDay === k ? `<div class="apply"><button type="button" data-apply="${k}:week">Apply to weekdays</button><button type="button" data-apply="${k}:all">Apply to all days</button></div>` : ''}${rs.length < 3 ? `<button type="button" class="lnk" data-addr="${k}">＋ ${rs.length === 1 ? 'Add a break' : 'Add hours'}</button>` : ''}</div>` : ''}</div>`; };
-      return `<div class="sec"><div class="av-h"><div><div class="kick">Working hours</div><h2>Weekly schedule</h2><p class="hint" style="margin:2px 0 0">${active} active day${active === 1 ? '' : 's'} · times in your time zone</p></div><span class="sp"></span>
-          <select class="in tzs" id="eTz" aria-label="Your time zone">${tzs.map((z)=> `<option value="${esc(z)}"${z === v.tz ? ' selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`).join('')}</select>
-          <span class="acc"><button type="button" class="sw${v.active !== false ? ' on' : ''}" data-sw="active" role="switch" aria-checked="${v.active !== false}" aria-label="Accepting bookings"></button>Accepting bookings</span></div>
-        <div class="days2">${DAYS.slice(0, 5).map(row).join('')}<div class="wk">Weekend</div>${DAYS.slice(5).map(row).join('')}</div></div>
-        <div class="sec"><h2>Days off</h2><p class="hint">Holidays and trips. Nobody can book you on these days.</p>
-          <div style="display:flex;gap:8px;max-width:360px"><input class="in" type="date" id="eOff"><button type="button" class="btn" id="eOffAdd">Add</button></div>
-          <div class="chips">${(v.daysOff || []).slice().sort().map((d)=> `<span class="chip">${esc(new Date(d + 'T12:00:00').toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}))}<button type="button" data-offrm="${d}" aria-label="Remove">×</button></span>`).join('') || '<span class="fh">No days off yet.</span>'}</div></div>`; },
-
+    availability: (v)=> {
+      const acc = `<span class="acc"><button type="button" class="sw${v.active !== false ? ' on' : ''}" data-sw="active" role="switch" aria-checked="${v.active !== false}" aria-label="Accepting bookings"></button>Accepting bookings</span>`;
+      if(!v.ownHours) { const sh = sharedNow();
+        return `<div class="sec"><div class="av-h"><div><div class="kick">Your availability</div><h2>Same hours as your other pages</h2><p class="hint" style="margin:2px 0 0">This page uses the hours you set under Booking pages → Availability.</p></div><span class="sp"></span>${acc}</div>
+          ${hoursSummary(sh)}
+          <div class="avb"><button type="button" class="btn" id="eGoAvail">Change my availability</button><button type="button" class="lnk" id="eOwnOn">Use different hours for this page only</button></div></div>`; }
+      return availBlock(v, editing, acc) + `<div class="avnote">These hours are only for this page. <button type="button" class="lnk" id="eOwnOff">Use my availability instead</button></div>`; },
     rules: (v)=> { const days = previewTimes(v), pd = days.find((d)=> d.date === editing.previewDay) || days[0];
       const custom = (list, cur)=> list.some(([x])=> String(x) === String(cur));
       return `<div class="rules-wrap"><div class="rules-main">
@@ -910,19 +917,10 @@
       f(); if(sel) { const n = document.querySelector(sel); if(n && n !== document.activeElement) n.focus(); } }, 0);   // keep the cursor in the field they moved to
     document.querySelectorAll('[data-cnum]').forEach((i)=> i.addEventListener('change', ()=> later(()=> { if(!document.body.contains(i)) return; collect(); renderEditor(); })));
     document.querySelectorAll('[data-sw]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.sw; if(!k) return; const offByDefault = ['nudge', 'notifyDq'].includes(k); v[k] = offByDefault ? !(v[k] === true) : !(v[k] !== false); renderEditor(); });
-    document.querySelectorAll('[data-day]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.day; v.hours[k] = (v.hours[k] || []).length ? [] : [{s: '09:00', e: '17:00'}]; if(editing.lastDay === k && !v.hours[k].length) editing.lastDay = null; renderEditor(); });
-    document.querySelectorAll('[data-addr]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.addr, rs = v.hours[k], last = rs[rs.length - 1];
-      if(rs.length === 1 && last.s < '12:00' && last.e > '13:00') { const end = last.e; last.e = '12:00'; rs.push({s: '13:00', e: end}); }
-      else { const s0 = last && last.e <= '21:00' ? addT(last.e, 60) : '18:00'; rs.push({s: s0, e: addT(s0, 120)}); }
-      editing.lastDay = k; renderEditor(); });
-    document.querySelectorAll('[data-rm]').forEach((b)=> b.onclick = ()=> { collect(); const [k, i] = b.dataset.rm.split(':'); v.hours[k].splice(+i, 1); renderEditor(); });
-    // change a day's hours, and that day offers to copy them to the other days
-    document.querySelectorAll('[data-h]').forEach((i)=> i.addEventListener('change', ()=> later(()=> { if(!document.body.contains(i)) return; collect(); editing.lastDay = i.dataset.h.split(':')[0]; renderEditor(); })));
-    document.querySelectorAll('[data-apply]').forEach((b)=> b.onclick = ()=> { collect(); const [src, which] = b.dataset.apply.split(':'), list = which === 'all' ? DAYS : DAYS.slice(0, 5);
-      list.forEach(([k])=> { v.hours[k] = JSON.parse(JSON.stringify(v.hours[src])); }); editing.lastDay = null; renderEditor();
-      toast(which === 'all' ? 'These hours now apply to every day.' : 'These hours now apply to Monday to Friday.'); });
-    document.querySelectorAll('[data-offrm]').forEach((b)=> b.onclick = ()=> { collect(); v.daysOff = (v.daysOff || []).filter((d)=> d !== b.dataset.offrm); renderEditor(); });
-    if($('eOffAdd')) $('eOffAdd').onclick = ()=> { const d = $('eOff').value; if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; collect(); v.daysOff = [...new Set([...(v.daysOff || []), d])]; renderEditor(); };
+    wireHours(v, editing, collect, renderEditor, ()=> !!editing && editing.v === v);
+    if($('eOwnOn')) $('eOwnOn').onclick = ()=> { collect(); v.ownHours = true; editing.lastDay = null; renderEditor(); toast('This page now has its own hours. Your other pages keep your availability.'); };
+    if($('eOwnOff')) $('eOwnOff').onclick = ()=> { collect(); Object.assign(v, clone(sharedNow())); v.ownHours = false; renderEditor(); toast('This page uses your availability again.'); };
+    if($('eGoAvail')) $('eGoAvail').onclick = async ()=> { const ok = await persist('close'); if(!ok) return; editing = null; av = null; tab = 'availability'; history.replaceState(null, '', '#availability'); render(); };
     document.querySelectorAll('[data-pday]').forEach((b)=> b.onclick = ()=> { editing.previewDay = b.dataset.pday; R(); });
     // the question builder
     const Q = v.questions = v.questions || [];
@@ -938,6 +936,106 @@
     ['eDqT', 'eDqX', 'eDqBL', 'eDqBU', 'eAfterUrl'].forEach((id)=> { const x = $(id); if(x) x.addEventListener('change', ()=> later(()=> { if(document.body.contains(x)) R(); })); });
   }
   const addT = (hhmm, mins)=> { const [h, m] = hhmm.split(':').map(Number), t = Math.min(23 * 60 + 45, h * 60 + m + mins); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+
+  // ---------- availability: one schedule for every page ----------
+  const clone = (x)=> JSON.parse(JSON.stringify(x));
+  const AVK = ['tz', 'hours', 'daysOff'];
+  const avOf = (p)=> ({tz: p.tz || myTz, hours: clone(p.hours || {}), daysOff: (p.daysOff || []).slice().sort()});
+  const sameAv = (a, b)=> { const n = (x)=> { const h = {}; DAYS.forEach(([k])=> { h[k] = (x.hours[k] || []).map((r)=> r.s + '-' + r.e); }); return JSON.stringify([x.tz, h, (x.daysOff || []).slice().sort()]); }; return n(a) === n(b); };
+  // without saved availability yet: your newest page's hours (or 9 to 5 on weekdays)
+  function sharedNow(){ if(shared) return shared; const p = (pages || []).find((x)=> !x.draft) || (pages || [])[0]; return p ? avOf(p) : avOf(defaults()); }
+  const follows = (p)=> p.ownHours === false || (p.ownHours !== true && sameAv(avOf(p), sharedNow()));
+  function hoursSummary(a){
+    const t = (x)=> { const [h, m] = x.split(':'); return new Date(2000, 0, 1, +h, +m).toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'}); };
+    const off = (a.daysOff || []).filter((d)=> d >= new Date().toISOString().slice(0, 10));
+    return `<div class="avsum">${DAYS.map(([k, n])=> { const rs = a.hours[k] || []; return `<div class="${rs.length ? '' : 'off'}"><span>${n}</span><b>${rs.length ? rs.map((r)=> t(r.s) + ' – ' + t(r.e)).join(', ') : 'Unavailable'}</b></div>`; }).join('')}</div>
+      <p class="fh" style="margin-top:12px">Time zone: ${esc((a.tz || '').replace(/_/g, ' '))}${off.length ? ` · ${off.length} day${off.length === 1 ? '' : 's'} off coming up` : ''}</p>`;
+  }
+  // the weekly schedule + days off. st remembers which day you just changed
+  function availBlock(v, st, extra){
+    const tzs = (()=> { try { return Intl.supportedValuesOf('timeZone'); } catch(e){ return [v.tz]; } })(); if(!tzs.includes(v.tz)) tzs.unshift(v.tz);
+    const active = DAYS.filter(([k])=> (v.hours[k] || []).length).length;
+    const row = ([k, n])=> { const rs = v.hours[k] || [];
+      return `<div class="day2${rs.length ? '' : ' off'}"><button type="button" class="sw sm${rs.length ? ' on' : ''}" data-day="${k}" role="switch" aria-checked="${!!rs.length}" aria-label="${n}"></button><span class="dn2">${n}</span>
+        <div class="rs2">${rs.length ? rs.map((r, i)=> `<div class="r2"><input class="in" type="time" step="900" data-h="${k}:${i}:s" value="${r.s}"><span class="ar">→</span><input class="in" type="time" step="900" data-h="${k}:${i}:e" value="${r.e}">${rs.length > 1 ? `<button type="button" class="ib" data-rm="${k}:${i}" title="Remove these hours" aria-label="Remove">${IC2.trash}</button>` : ''}</div>`).join('') : '<span class="un">Unavailable</span>'}</div>
+        ${rs.length ? `<div class="da">${st.lastDay === k ? `<div class="apply"><button type="button" data-apply="${k}:week">Apply to weekdays</button><button type="button" data-apply="${k}:all">Apply to all days</button></div>` : ''}${rs.length < 3 ? `<button type="button" class="lnk" data-addr="${k}">＋ ${rs.length === 1 ? 'Add a break' : 'Add hours'}</button>` : ''}</div>` : ''}</div>`; };
+    return `<div class="sec"><div class="av-h"><div><div class="kick">Working hours</div><h2>Weekly schedule</h2><p class="hint" style="margin:2px 0 0">${active} active day${active === 1 ? '' : 's'} · times in your time zone</p></div><span class="sp"></span>
+        <select class="in tzs" id="eTz" aria-label="Your time zone">${tzs.map((z)=> `<option value="${esc(z)}"${z === v.tz ? ' selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`).join('')}</select>${extra || ''}</div>
+      <div class="days2">${DAYS.slice(0, 5).map(row).join('')}<div class="wk">Weekend</div>${DAYS.slice(5).map(row).join('')}</div></div>
+      <div class="sec"><h2>Days off</h2><p class="hint">Holidays and trips. Nobody can book you on these days.</p>
+        <div style="display:flex;gap:8px;max-width:360px"><input class="in" type="date" id="eOff"><button type="button" class="btn" id="eOffAdd">Add</button></div>
+        <div class="chips">${(v.daysOff || []).slice().sort().map((d)=> `<span class="chip">${esc(new Date(d + 'T12:00:00').toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}))}<button type="button" data-offrm="${d}" aria-label="Remove">×</button></span>`).join('') || '<span class="fh">No days off yet.</span>'}</div></div>`;
+  }
+  function readHours(v){ document.querySelectorAll('[data-h]').forEach((i)=> { const [k, n, f] = i.dataset.h.split(':'); if(v.hours[k] && v.hours[k][+n]) v.hours[k][+n][f] = i.value; }); const z = $('eTz'); if(z) v.tz = z.value; }
+  // the buttons in the schedule. read: pull the fields into v; redraw: draw again; alive: still on screen
+  function wireHours(v, st, read, redraw, alive){
+    const later = (f)=> setTimeout(()=> { if(!alive()) return; const a = document.activeElement, sel = a && a.dataset && a.dataset.h ? `[data-h="${a.dataset.h}"]` : '';
+      f(); if(sel) { const n = document.querySelector(sel); if(n && n !== document.activeElement) n.focus(); } }, 0);
+    document.querySelectorAll('[data-day]').forEach((b)=> b.onclick = ()=> { read(); const k = b.dataset.day; v.hours[k] = (v.hours[k] || []).length ? [] : [{s: '09:00', e: '17:00'}]; if(st.lastDay === k && !v.hours[k].length) st.lastDay = null; redraw(); });
+    document.querySelectorAll('[data-addr]').forEach((b)=> b.onclick = ()=> { read(); const k = b.dataset.addr, rs = v.hours[k], last = rs[rs.length - 1];
+      if(rs.length === 1 && last.s < '12:00' && last.e > '13:00') { const end = last.e; last.e = '12:00'; rs.push({s: '13:00', e: end}); }
+      else { const s0 = last && last.e <= '21:00' ? addT(last.e, 60) : '18:00'; rs.push({s: s0, e: addT(s0, 120)}); }
+      st.lastDay = k; redraw(); });
+    document.querySelectorAll('[data-rm]').forEach((b)=> b.onclick = ()=> { read(); const [k, i] = b.dataset.rm.split(':'); v.hours[k].splice(+i, 1); redraw(); });
+    // change a day's hours, and that day offers to copy them to the other days
+    document.querySelectorAll('[data-h]').forEach((i)=> i.addEventListener('change', ()=> later(()=> { if(!document.body.contains(i)) return; read(); st.lastDay = i.dataset.h.split(':')[0]; redraw(); })));
+    document.querySelectorAll('[data-apply]').forEach((b)=> b.onclick = ()=> { read(); const [src, which] = b.dataset.apply.split(':'), list = which === 'all' ? DAYS : DAYS.slice(0, 5);
+      list.forEach(([k])=> { v.hours[k] = clone(v.hours[src]); }); st.lastDay = null; redraw();
+      toast(which === 'all' ? 'These hours now apply to every day.' : 'These hours now apply to Monday to Friday.'); });
+    document.querySelectorAll('[data-offrm]').forEach((b)=> b.onclick = ()=> { read(); v.daysOff = (v.daysOff || []).filter((d)=> d !== b.dataset.offrm); redraw(); });
+    if($('eOffAdd')) $('eOffAdd').onclick = ()=> { const d = $('eOff').value; if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) { toast('Pick a date first.', true); return; } read(); v.daysOff = [...new Set([...(v.daysOff || []), d])]; redraw(); };
+    if($('eTz')) $('eTz').addEventListener('change', ()=> { read(); redraw(); });
+  }
+  const hoursError = (v)=> { for(const [k, n] of DAYS) for(const r of v.hours[k] || []) if(!(r.s && r.e && r.e > r.s)) return `Check your hours on ${n}: the end must be after the start.`;
+    return DAYS.some(([k])=> (v.hours[k] || []).length) ? '' : 'Turn on at least one day.'; };
+
+  // ---------- the Availability tab ----------
+  function renderAvail(body){
+    if(pages === null) { body.innerHTML = '<div class="hint">Loading…</div>'; return; }
+    if(av && document.querySelector('[data-h]')) readHours(av.v);   // keep what you typed when the list refreshes
+    if(!av) av = {v: clone(sharedNow()), lastDay: null, state: sharedSaved ? ['All changes saved', 'ok'] : ['', '']};
+    const list = (pages || []).map((p)=> { const f = follows(p);
+      return `<div class="avp"><div><b>${esc(p.title || 'Untitled')}</b><small>palatrack.com/book?p=${esc(p.slug || '')}${p.memo ? ' · ' + esc(p.memo) : ''}</small></div><span class="sp"></span>
+        <span class="tag${f ? ' ok' : ''}">${f ? 'Uses these hours' : 'Its own hours'}</span>
+        <button type="button" class="btn sm" data-avuse="${esc(p.id)}" data-on="${f ? '0' : '1'}">${f ? 'Give it its own hours' : 'Use these hours'}</button></div>`; }).join('');
+    body.innerHTML = `<div class="avtop"><div><h2>Your availability</h2><p class="hint">Set your hours once and every booking page follows them. Busy times in your Google Calendar are always left out on top of this. Want different hours for one page? Change it here below, or in that page’s Availability step.</p></div>
+        <span class="as ${esc(av.state[1])}" id="avState">${esc(av.state[0])}</span></div>
+      ${availBlock(av.v, av, '')}
+      <div class="sec"><h2>Booking pages</h2><p class="hint">${(pages || []).length ? 'Pages that use these hours change as soon as you change them here.' : 'Your booking pages will use these hours when you make them.'}</p>${list ? `<div class="avps">${list}</div>` : ''}</div>`;
+    const read = ()=> readHours(av.v), redraw = ()=> { if(tab === 'availability' && !editing) { av.dirty = true; render(); saveSoon(); } };
+    wireHours(av.v, av, read, redraw, ()=> tab === 'availability' && !editing);
+    body.querySelectorAll('[data-avuse]').forEach((b)=> b.onclick = async ()=> { const p = pages.find((x)=> x.id === b.dataset.avuse); if(!p) return; b.disabled = true; read();
+      const use = b.dataset.on === '1', a = sharedNow();
+      try { if(use && !sharedSaved) await saveShared(true);
+        const up = use ? {ownHours: false, tz: a.tz, hours: clone(a.hours), daysOff: a.daysOff.slice()} : {ownHours: true};
+        await db.doc(`bookingPages/${p.id}`).update(Object.assign({}, up, {updatedAt: firebase.firestore.FieldValue.serverTimestamp()}));
+        Object.assign(p, up); if(tab === 'availability' && !editing) render();
+        toast(use ? `“${p.title || 'This page'}” now uses your availability.` : `“${p.title || 'This page'}” keeps its own hours. Change them in that page’s Availability step.`);
+      } catch(e){ console.error(e); b.disabled = false; toast('Couldn’t change it. Try again.', true); } });
+  }
+  let avTimer = 0, avSaving = null;
+  function setAvState(t, c){ if(!av) return; av.state = [t, c || '']; const el = $('avState'); if(el) { el.textContent = t; el.className = 'as ' + (c || ''); } }
+  function saveSoon(){ clearTimeout(avTimer); setAvState('Saving…'); avTimer = setTimeout(()=> saveShared(), 900); }
+  // keeps your availability and copies it to every page that uses it
+  async function saveShared(force){
+    clearTimeout(avTimer); if(!av || !me || !wsId) return;
+    if(tab === 'availability' && !editing && document.querySelector('[data-h]')) readHours(av.v);
+    const err = hoursError(av.v); if(err) { setAvState('Not saved yet: ' + err.charAt(0).toLowerCase() + err.slice(1), 'warn'); return; }
+    const a = {tz: av.v.tz, hours: clone(av.v.hours), daysOff: (av.v.daysOff || []).slice().sort().slice(0, 200)};
+    if(!force && sharedSaved && shared && sameAv(a, shared)) { setAvState('All changes saved', 'ok'); return; }
+    if(avSaving) await avSaving;
+    const followers = (pages || []).filter(follows);
+    avSaving = (async ()=> {
+      await db.doc(`workspaces/${wsId}/members/${me}`).update({bookingAvailability: Object.assign({}, a, {updatedAt: firebase.firestore.FieldValue.serverTimestamp()})});
+      shared = a; sharedSaved = true; profile.bookingAvailability = a;
+      for(const p of followers) if(!(editing && editing.id === p.id))
+        { await db.doc(`bookingPages/${p.id}`).update({ownHours: false, tz: a.tz, hours: a.hours, daysOff: a.daysOff, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+          Object.assign(p, {ownHours: false, tz: a.tz, hours: clone(a.hours), daysOff: a.daysOff.slice()}); }
+    })();
+    try { await avSaving; if(av) av.dirty = false; setAvState('All changes saved', 'ok'); }
+    catch(e){ console.error(e); shared = sharedSaved ? shared : null; setAvState('Couldn’t save. Check your connection.', 'warn'); }
+    avSaving = null;
+  }
   // ---------- saving: automatic while you edit, plus "Create booking page" for a new one ----------
   // checks: what blocks a save, and what is left out until it's complete
   function check(v){
@@ -965,7 +1063,7 @@
       .filter((q)=> q.label && !((q.type === 'choice' || q.type === 'multi') && q.options.length < 2));
     return {workspaceId: wsId, createdBy: me, title: v.title.slice(0, 120), memo: String(v.memo || '').slice(0, 140), slug: v.slug, duration: v.duration, location: v.location, place: (v.place || '').slice(0, 200), description: (v.description || '').slice(0, 1500),
       hostName: (v.hostName || '').slice(0, 80), hostRole: (v.hostRole || '').slice(0, 120), showPhoto: v.showPhoto !== false, hostPhoto: v.showPhoto !== false ? (myPhoto() || v.hostPhoto || '') : '',
-      tz: v.tz, hours: v.hours, step: v.step, bufferBefore: v.bufferBefore, bufferAfter: v.bufferAfter, noticeHours: v.noticeHours, horizonDays: v.horizonDays, maxPerDay: v.maxPerDay, daysOff: (v.daysOff || []).slice(0, 200),
+      tz: v.tz, hours: v.hours, ownHours: v.ownHours === true, step: v.step, bufferBefore: v.bufferBefore, bufferAfter: v.bufferAfter, noticeHours: v.noticeHours, horizonDays: v.horizonDays, maxPerDay: v.maxPerDay, daysOff: (v.daysOff || []).slice(0, 200),
       boardId: v.boardId || '', askPhone: v.askPhone, askNote: v.askNote !== false, questions: qs.slice(0, 15).map((q)=> ({id: q.id, type: q.type, label: q.label.slice(0, 200), help: String(q.help || '').slice(0, 300), required: q.required === 'optional' ? 'optional' : 'required',
         unit: String(q.unit || '').slice(0, 30), map: q.map || '', options: q.options.slice(0, 12).map((o)=> ({id: o.id || uid(), label: String(o.label).slice(0, 160), dq: o.dq === true})), min: q.min === '' || q.min == null ? '' : Number(q.min), max: q.max === '' || q.max == null ? '' : Number(q.max), dqIf: q.dqIf || ''})),
       emails: (()=> { const o = {}; ['confirm', 'r24', 'r1', 'nudge'].forEach((k)=> { const m = (v.emails || {})[k] || {}, url = String(m.btnUrl || '').trim(), okBtn = /^https?:\/\/\S+$/i.test(url);
@@ -989,6 +1087,7 @@
     clearTimeout(autoTimer);
     if(saving) { if(mode === 'auto') { again = true; return false; } await saving; }
     const ed = editing; collect();
+    if(!ed.v.ownHours) Object.assign(ed.v, clone(sharedNow()));
     const v = ed.v, fail = (c)=> { if(mode === 'auto') setSaveState('Not saved yet: ' + c.error.charAt(0).toLowerCase() + c.error.slice(1), 'warn');
       else { if(c.step != null && c.step !== ed.step) { ed.step = c.step; ed.seen.add(c.step); renderEditor(); } $('eErr').textContent = c.error; } return false; };
     const c = check(v) || (mode === 'publish' ? strictCheck(v) : null); if(c) return fail(c);
@@ -1078,7 +1177,7 @@
     try {
       const dir = await db.doc(`userDirectory/${me}`).get(); wsId = dir.exists ? dir.data().workspaceId : null;
       if(!wsId){ location.href = 'home.html'; return; }
-      db.doc(`workspaces/${wsId}/members/${me}`).get().then(async (m)=> { profile = m.exists ? m.data() : {}; if(!profile.photoURL) profile.photoURL = profile.linkedinPhotoURL || u.photoURL || ''; if(!profile.name) profile.name = u.displayName || '';
+      db.doc(`workspaces/${wsId}/members/${me}`).get().then(async (m)=> { profile = m.exists ? m.data() : {}; if(profile.bookingAvailability && profile.bookingAvailability.hours) { shared = avOf(profile.bookingAvailability); sharedSaved = true; av = null; if(!editing && tab === 'availability') render(); } if(!profile.photoURL) profile.photoURL = profile.linkedinPhotoURL || u.photoURL || ''; if(!profile.name) profile.name = u.displayName || '';
         profile.photoSmall = await smallPhoto(profile.photoURL); }).catch(()=>{}).finally(()=> { profileLoaded(); fixMissingPhotos(); });
       db.collection(`workspaces/${wsId}/boards`).get().then((q)=> { boards = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((b)=> !b.deleted).sort((a, b)=> String(a.name || '').localeCompare(b.name || '')); }).catch(()=>{});
       db.doc(`calendarConnections/${me}`).get().then((d)=> { calConn = d.exists ? d.data() : null; if(!editing) render(); }).catch(()=> { calConn = null; });
@@ -1088,8 +1187,9 @@
       db.collection('bookingStarts').where('createdBy', '==', me).onSnapshot((q)=> { starts = q.docs.map((d)=> ({id: d.id, ...d.data()})); if(!editing) render(); }, (e)=> { console.error(e); starts = []; render(); });
     } catch(e){ console.error(e); toast('Couldn’t load your booking pages.', true); }
   });
-  window.addEventListener('hashchange', ()=> { const h = location.hash.replace('#', ''); if(['pages', 'bookings', 'unbooked', 'disqualified'].includes(h)) { tab = h; editing = null; render(); } });
-  setInterval(()=> { if(shown && !editing) render(); }, 60000);
+  window.addEventListener('hashchange', ()=> { const h = location.hash.replace('#', ''); if(['pages', 'bookings', 'unbooked', 'disqualified', 'availability'].includes(h)) { tab = h; editing = null; render(); } });
+  setInterval(()=> { if(shown && !editing && tab !== 'availability') render(); }, 60000);
+  window.addEventListener('pagehide', ()=> { if(tab === 'availability' && av && av.dirty) saveShared(); });
 })();
 </script>
 </body>
