@@ -113,18 +113,9 @@
     '@keyframes xmSpin{0%{transform:rotate(0) scale(1);}40%{transform:rotate(200deg) scale(1.18);}100%{transform:rotate(360deg) scale(1);}}',
     '#ptXmas .xm-sleigh{position:absolute;left:0;top:0;width:200px;height:50px;color:var(--xm-ink);opacity:.75;will-change:transform;}',
     '#ptXmas .xm-spark{position:absolute;width:5px;height:5px;border-radius:50%;background:#F4C542;box-shadow:0 0 8px 2px rgba(244,197,66,.8);}',
-    // the side panel in Christmas colours (app)
-    '.pts-host.pt-xm{background:radial-gradient(120% 34% at 0% 0%,rgba(214,40,57,.10),transparent 70%),radial-gradient(120% 30% at 100% 100%,rgba(42,157,92,.10),transparent 70%),var(--panel);}',
-    '.pts-host.pt-xm .seq-sidebar-label{color:#B42332;} html[data-theme="dark"] .pts-host.pt-xm .seq-sidebar-label{color:#FF8A95;}',
-    '.pts-host.pt-xm .seq-sidebar-link:hover{background:rgba(214,40,57,.07);color:#9E1E2B;} html[data-theme="dark"] .pts-host.pt-xm .seq-sidebar-link:hover{color:#FFB3BA;}',
-    '.pts-host.pt-xm .seq-sidebar-link.active{background:linear-gradient(90deg,rgba(214,40,57,.14),rgba(42,157,92,.07));color:#B42332;box-shadow:inset 3px 0 0 #D62839;}',
-    'html[data-theme="dark"] .pts-host.pt-xm .seq-sidebar-link.active{color:#FF9AA4;background:linear-gradient(90deg,rgba(214,40,57,.2),rgba(42,157,92,.1));}',
-    '.pts-host.pt-xm .seq-sidebar-link.active .icon{color:#D62839;}',
-    // the selected menu item: a little candy-cane on its left edge
-    '.pts-host.pt-xm .seq-sidebar-link.active{position:relative;box-shadow:none;}',
-    '.pts-host.pt-xm .seq-sidebar-link.active::after{content:"";position:absolute;left:0;top:7px;bottom:7px;width:4px;border-radius:3px;background:repeating-linear-gradient(-45deg,#D62839 0 4px,#FFFFFF 4px 8px);box-shadow:0 0 0 1px rgba(214,40,57,.22);}',
-    // the side panel: a soft festive tint (red at the top, green at the bottom), without snowflakes
-    '.pts-host.pt-xm{background-image:radial-gradient(120% 34% at 0% 0%,rgba(214,40,57,.10),transparent 70%),radial-gradient(120% 30% at 100% 100%,rgba(42,157,92,.10),transparent 70%) !important;background-size:auto,auto !important;}',
+    PLACE === 'app' ? '#ptXmas .xm-glow{display:none !important;}' : '',   // no coloured wash over the pages
+    // the side panel stays calm and premium in December too: the hat, the lights, the snow and the greeting carry the season
+    '.pts-host.pt-xm .seq-sidebar-link.active .icon{color:#C8283A;} html[data-theme="dark"] .pts-host.pt-xm .seq-sidebar-link.active .icon{color:#FF8A95;}',
     // snow on the cards (Home: the two big cards, the quick-access tiles and the panels at the bottom)
     'html.pt-xm-on .home-hub-card,html.pt-xm-on .home-quick-card,html.pt-xm-on .attention-card{position:relative;}',
     'html.pt-xm-on .home-hub-card::after,html.pt-xm-on .home-quick-card::after,html.pt-xm-on .attention-card::after{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:14px;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 200 20%27 preserveAspectRatio=%27none%27%3E%3Cpath d=%27M0 0H200V8C192 13 184 9 174 12C162 16 152 8 140 11C128 14 120 18 108 12C98 7 88 13 76 11C64 9 56 16 44 12C32 8 24 14 14 11C8 9 3 12 0 10Z%27 fill=%27%23FFFFFF%27/%3E%3C/svg%3E") top/100% 100% no-repeat;filter:drop-shadow(0 2px 1.5px rgba(110,130,165,.28));pointer-events:none;z-index:1;}',
@@ -138,7 +129,6 @@
     '.pt-xm-greet{overflow:visible !important;}',
     '.pt-xm-greet::before{content:"";position:absolute;right:-6px;top:-12px;width:44px;height:30px;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 60 40%27%3E%3Cpath d=%27M30 22C22 12 12 16 4 10c4 6 0 10 6 13 4 2 12 0 20-1z%27 fill=%27%232A9D5C%27/%3E%3Cpath d=%27M30 22c8-10 18-6 26-12-4 6 0 10-6 13-4 2-12 0-20-1z%27 fill=%27%23237F4B%27/%3E%3Ccircle cx=%2726%27 cy=%2724%27 r=%274%27 fill=%27%23E63946%27/%3E%3Ccircle cx=%2734%27 cy=%2724%27 r=%274%27 fill=%27%23D62839%27/%3E%3Ccircle cx=%2730%27 cy=%2729%27 r=%274%27 fill=%27%23C1121F%27/%3E%3Ccircle cx=%2725%27 cy=%2723%27 r=%271.2%27 fill=%27%23fff%27 opacity=%27.7%27/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(12deg);z-index:2;pointer-events:none;}',
     '.pt-xm-greet .xm-cap{position:absolute;left:-1px;right:-1px;top:-2px;height:9px;border-radius:14px 14px 0 0;background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 200 20%27 preserveAspectRatio=%27none%27%3E%3Cpath d=%27M0 0H200V8C192 13 184 9 174 12C162 16 152 8 140 11C128 14 120 18 108 12C98 7 88 13 76 11C64 9 56 16 44 12C32 8 24 14 14 11C8 9 3 12 0 10Z%27 fill=%27%23FFFFFF%27/%3E%3C/svg%3E") top/100% 100% no-repeat;pointer-events:none;}',
-    '.pts-host.pt-xm .pts-user{background:linear-gradient(var(--panel-alt,var(--pts-soft)),var(--panel-alt,var(--pts-soft))) padding-box,linear-gradient(135deg,#D62839,#2A9D5C) border-box;border:1px solid transparent;}',
     '.pt-xm-greet{margin:10px 6px 6px;padding:11px 12px;border-radius:14px;background:linear-gradient(135deg,#0F3D2A,#1C5A3C);color:#FFE7A3;display:flex;align-items:center;gap:9px;box-shadow:0 8px 20px -10px rgba(15,61,42,.6);position:relative;overflow:hidden;}',
     '.pt-xm-greet::after{content:"";position:absolute;inset:0;border-radius:inherit;background-image:radial-gradient(rgba(255,255,255,.5) 1px,transparent 1.5px);background-size:18px 18px;opacity:.25;pointer-events:none;}',
     '.pt-xm-greet .tr{font-size:19px;line-height:1;filter:drop-shadow(0 0 6px rgba(255,231,163,.6));animation:xmTree 3s ease-in-out infinite;}',

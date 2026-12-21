@@ -502,6 +502,9 @@ html[data-theme="dark"] .bk-btn.lost{color:#FCA5A5;border-color:rgba(248,113,113
   .an-d{display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
   .an-d em{font-style:normal;font-weight:500;opacity:.75;}
   .an-d.up{background:#E7F4EE;color:#0E7A55;} .an-d.down{background:#FBEBEA;color:#B42318;} .an-d.eq{background:#F3F2EF;color:#646978;}
+  /* quieter: coloured figure, grey words, no pill */
+  .an-d{padding:0 !important;background:none !important;border-radius:0;font-variant-numeric:tabular-nums;} .an-d em{color:var(--slate-light);opacity:1;}
+  html[data-theme="dark"] .an-d.up{color:#4CC38A;} html[data-theme="dark"] .an-d.down{color:#F2877F;}
   .an-top-s{margin-top:8px;font-size:12.5px;color:var(--slate);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .an-fcard{margin-top:12px;}
   .an-fcard-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;} .an-fcard-h h3{margin:0 !important;} .an-fcard-h span{font-size:13px;color:var(--slate);}
@@ -679,6 +682,22 @@ html body .oc-sel{width:100%;height:44px;border:1px solid #E3E1DC !important;bor
 .oc-board{margin-top:14px;padding:10px 12px;border-radius:11px;background:#F6F5F2;font-size:13px;color:#4A4F59;}
 html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="dark"] .oc-money,html[data-theme="dark"] .oc-sel{background:var(--panel) !important;} html[data-theme="dark"] .oc-board{background:rgba(255,255,255,.05);color:var(--slate);}
 
+
+  /* ---------- premium pass: calmer numbers, neutral to-dos, one accent ---------- */
+  .an-top-n{font-weight:600 !important;font-size:36px !important;letter-spacing:-.03em !important;}
+  .an-fn-s b{font-weight:600 !important;letter-spacing:-.03em !important;}
+  .an-num{font-weight:600 !important;letter-spacing:-.03em !important;}
+  .an-sum b{font-weight:600 !important;letter-spacing:-.02em !important;}
+  .an-m b{font-weight:600 !important;}
+  .an-todo-i{background:var(--panel) !important;border-color:var(--border) !important;}
+  .an-todo-i:hover{border-color:var(--slate-light) !important;}
+  .an-todo-i .an-ic{background:var(--panel-alt) !important;color:var(--slate) !important;}
+  .an-todo-i .an-go{color:var(--slate-light) !important;}
+  html[data-theme="dark"] .an-todo-i{background:var(--panel) !important;border-color:var(--border) !important;}
+  .an-leak{background:var(--panel-alt) !important;border:1px solid var(--border-soft);color:var(--slate) !important;}
+  .an-leak-t{text-transform:none !important;letter-spacing:0 !important;font-size:12.5px !important;font-weight:600 !important;color:#B42318;}
+  html[data-theme="dark"] .an-leak{background:var(--panel-alt) !important;} html[data-theme="dark"] .an-leak-t{color:#F2877F;}
+  .an-fn-s{background:var(--panel-alt) !important;}
 </style>
 </head>
 <body>
@@ -1127,26 +1146,28 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
     const prevNew = days ? firstContacts().filter((t)=> t >= from - days * 864e5 && t < from).length : null;
     const vsTxt = days ? `vs previous ${days} days` : '';
     const delta = (curV, preV, isPts)=>{ if(!prev || preV == null) return '';
-      if(isPts){ if(curV == null || preV == null) return ''; const d = curV - preV; return d === 0 ? `<span class="an-d eq">No change ${vsTxt}</span>` : `<span class="an-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)} pts <em>${vsTxt}</em></span>`; }
+      if(isPts){ if(curV == null || preV == null) return ''; const d = curV - preV; return d === 0 ? `<span class="an-d eq">No change ${vsTxt}</span>` : `<span class="an-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d)} pts <em>${vsTxt}</em></span>`; }
+      if(!curV && !preV) return '';   // nothing happened in either period: say nothing
       if(curV === preV) return `<span class="an-d eq">No change ${vsTxt}</span>`;
-      if(!preV) return `<span class="an-d up">▲ up from 0 <em>${vsTxt}</em></span>`;
-      const d = Math.round((curV - preV) / preV * 100); return `<span class="an-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}% <em>${vsTxt}</em></span>`; };
+      if(!preV) return `<span class="an-d up">new <em>${vsTxt}</em></span>`;
+      const d = Math.round((curV - preV) / preV * 100); return `<span class="an-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d)}% <em>${vsTxt}</em></span>`; };
     const replyN = pctN(outReplied, outbound.length), prevReplyN = prev ? pctN(prev.outRep, prev.out) : null;
     const big = (ic, num, label, sub, d, view)=> `<button type="button" class="an-top" ${view ? `data-statview="${view}"` : 'tabindex="-1"'}><span class="an-top-h"><span class="an-ic">${svg(ic)}</span>${label}</span><span class="an-top-n">${num}</span>${d || ''}<span class="an-top-s">${sub || '&nbsp;'}</span></button>`;
     // ---- the funnel, and where most people drop off ----
-    const repliedC = facts.filter((f)=> f.contacted && f.replied).length;
-    const STEPS = [{k: 'Contacted', v: contacted}, {k: 'Replied', v: repliedC}, {k: 'Call booked', v: booked}, {k: 'Won', v: closed}];
-    const rates = [[repliedC, contacted], [booked, repliedC], [closed, booked]].map(([x, y])=> y ? x / y : null);
+    // one rule everywhere: the same people as the reply rate, and calls and clients when they happened (like the cards above)
+    const fC = outbound.length, fR = outReplied, fB = E.booked, fW = E.closed;
+    const STEPS = [{k: 'Contacted', v: fC}, {k: 'Replied', v: fR}, {k: 'Call booked', v: fB}, {k: 'Won', v: fW}];
+    const rates = [[fR, fC], [fB, fR], [fW, fB]].map(([x, y])=> y ? Math.min(1, x / y) : null);
     const TIPS = [
       ['Most people don’t reply', 'Keep the first message short and about them, not you, and follow up after 3 to 4 days.'],
       ['People reply, but don’t book a call', 'Ask for the call sooner, with a clear day or your booking link, once they show interest.'],
       ['Calls don’t turn into clients', 'Check “Why deals are lost” below, and send a pre-call page so they arrive warm.']];
-    const bases = [contacted, repliedC, booked];
+    const bases = [fC, fR, fB];
     let leak = -1; rates.forEach((r, i)=>{ if(r != null && bases[i] >= 3 && (leak < 0 || r < rates[leak])) leak = i; });
     const funnel = `<div class="an-fn">${STEPS.map((st, i)=> `${i ? `<div class="an-fn-a${i - 1 === leak ? ' leak' : ''}"><b>${rates[i - 1] == null ? '–' : Math.round(rates[i - 1] * 100) + '%'}</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>` : ''}
-        <div class="an-fn-s s${i + 1}"><span>${st.k}</span><b>${st.v}</b><i style="--w:${contacted ? Math.max(st.v ? 6 : 0, Math.round(st.v / contacted * 100)) : 0}%"></i></div>`).join('')}</div>`;
+        <div class="an-fn-s s${i + 1}"><span>${st.k}</span><b>${st.v}</b><i style="--w:${fC ? Math.max(st.v ? 6 : 0, Math.min(100, Math.round(st.v / fC * 100))) : 0}%"></i></div>`).join('')}</div>`;
     // ---- today's to-do ----
-    const todo = [['bell', fuDue, `follow-up${fuDue === 1 ? '' : 's'} due`, 'fu'], ['ghost', ghost, `${ghost === 1 ? 'person hasn’t' : 'people haven’t'} replied in a week`, 'wait'],
+    const todo = [['bell', fuDue, `follow-up${fuDue === 1 ? '' : 's'} due`, 'fu'], ['clock', ghost, `${ghost === 1 ? 'person hasn’t' : 'people haven’t'} replied in a week`, 'wait'],
       ['cal', noOutcome, `call${noOutcome === 1 ? '' : 's'} without an outcome`, 'booked'], ['pause', recheck, `“not a good fit” to check back on`, 'notnow']].filter((t)=> t[1] > 0);
     const periodTxt = anPeriod === 'all' ? 'All time' : `Last ${anPeriod} days`;
     box.innerHTML = `<div class="an-head"><div><h2>Performance</h2><p>${anPeriod === 'all' ? 'All your logged conversations' : `Conversations started in the last ${anPeriod} days`} · ${n} conversation${n === 1 ? '' : 's'}</p></div>
@@ -1156,21 +1177,21 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
         : `<p class="an-todo-ok">You’re all caught up: no follow-ups due and nobody waiting too long.</p>`}</section>
       <div class="an-tops">
         ${big('reply', replyN == null ? '–' : replyN + '%', 'Reply rate', outbound.length ? `${outReplied} of ${outbound.length} people replied` : 'no outreach yet', delta(replyN, prevReplyN, true), 'all')}
-        ${big('cal', E.booked, 'Calls booked', 'booked in this time, whenever you first talked', delta(E.booked, EP && EP.booked), 'booked')}
+        ${big('cal', E.booked, 'Calls booked', 'booked in this time', delta(E.booked, EP && EP.booked), 'booked')}
         ${big('trophy', E.closed, 'Clients won', E.closed + E.lost ? `${pct(E.closed, E.closed + E.lost)} win rate after a call` : 'closed in this time', delta(E.closed, EP && EP.closed), 'closed')}
         ${big('spark', money(E.revenue), 'Revenue', E.valued ? `${money(E.revenue / E.valued)} average deal` : E.closed ? 'add a value when you mark a deal Closed' : 'from deals closed in this time', delta(E.revenue, EP && EP.revenue), 'closed')}
       </div>
-      <section class="an-card an-fcard"><div class="an-fcard-h"><h3>Your funnel</h3><span>People you first talked to in this time: ${pct(closed, contacted)} became clients</span></div>
+      <section class="an-card an-fcard"><div class="an-fcard-h"><h3>Your funnel</h3><span>${inbound ? `Plus ${inbound} ${inbound === 1 ? 'person' : 'people'} who messaged you first · ` : ''}calls and clients count on the day they happened</span></div>
         ${funnel}
         ${leak >= 0 ? `<div class="an-leak"><span class="an-leak-t">Biggest drop: ${STEPS[leak].k} → ${STEPS[leak + 1].k} (${Math.round(rates[leak] * 100)}%)</span><b>${TIPS[leak][0]}.</b> ${TIPS[leak][1]}</div>` : `<p class="an-hint">Log a few more conversations to see where most people drop off.</p>`}
-        <p class="an-foot">${lost ? `<b>${lost}</b> lost after a call · ` : ''}${notNow ? `<b>${notNow}</b> marked as not a good fit right now · ` : ''}${waiting.length ? `<b>${waiting.length}</b> waiting for your reply` : 'nobody waiting for your reply'}</p></section>
+        <p class="an-foot">${E.lost ? `<b>${E.lost}</b> lost after a call in this time · ` : ''}${waiting.length ? `<b>${waiting.length}</b> haven’t replied to your last message yet${ghost ? `, <b>${ghost}</b> of them for a week or more` : ''}` : 'everyone has replied to your last message'}</p></section>
       <h4 class="an-sec">More numbers</h4>
       <div class="an-mini">
         <button type="button" class="an-m" tabindex="-1"><span>New people</span><b>${addTotal}</b><small>${delta(addTotal, prevNew) || `${todayN} today`}</small></button>
         <button type="button" class="an-m" data-statview="all"><span>Conversations</span><b>${n}</b><small>${inbound ? `${inbound} inbound · ${n - inbound} outbound` : `${contacted} started by you`}</small></button>
         <button type="button" class="an-m" tabindex="-1"><span>Median reply time</span><b>${dur(medReply)}</b><small>${medReply != null ? 'after your first message' : 'no replies yet'}</small></button>
-        <button type="button" class="an-m" data-statview="lost"><span>Lost</span><b>${lost}</b><small>${decided ? `${pct(lost, decided)} of decided deals` : 'no lost deals'}</small></button>
-        <button type="button" class="an-m" data-statview="wait"><span>Waiting for reply</span><b>${waiting.length}</b><small>${waiting.length ? `longest: ${dur(oldestWait)}` : 'nobody waiting'}</small></button>
+        <button type="button" class="an-m" data-statview="lost"><span>Lost</span><b>${E.lost}</b><small>${E.closed + E.lost ? `${pct(E.lost, E.closed + E.lost)} of decided deals` : 'no lost deals'}</small></button>
+        <button type="button" class="an-m" data-statview="wait"><span>No reply yet</span><b>${waiting.length}</b><small>${waiting.length ? `longest: ${dur(oldestWait)}` : 'nobody waiting'}</small></button>
       </div>
       <div class="an-grid">
         <section class="an-card an-new"><h3>New people per day <span>first message, last ${nDays} days</span></h3>
@@ -1596,7 +1617,7 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
   }
   // money in the board's currency (Settings in your board; euro if none is chosen)
   const CUR = (()=>{ try { return localStorage.getItem('lead_ledger_currency_v1') || 'EUR'; } catch(e){ return 'EUR'; } })();
-  const money = (v)=> { try { return new Intl.NumberFormat(undefined, {style: 'currency', currency: CUR, maximumFractionDigits: v % 1 ? 2 : 0}).format(v); } catch(e){ return '€' + Math.round(v); } };
+  const money = (v)=> { try { return new Intl.NumberFormat(undefined, {style: 'currency', currency: CUR, currencyDisplay: 'narrowSymbol', maximumFractionDigits: v % 1 ? 2 : 0}).format(v); } catch(e){ return '€' + Math.round(v); } };
   const curSym = (()=>{ try { return new Intl.NumberFormat(undefined, {style: 'currency', currency: CUR}).formatToParts(0).find((x)=> x.type === 'currency').value; } catch(e){ return '€'; } })();
   const LOST_REASONS = ['Never replied', 'Price', 'Timing', 'No budget', 'Chose someone else', 'Went silent after the call', 'Not the right fit', 'Other'];   // the same reasons as in the lead board
   // ---------- this person on a lead board: update the lead there, or add it to a board if it isn't on one yet ----------

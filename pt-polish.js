@@ -29,9 +29,14 @@
     'html.pt-polish:not([data-theme="dark"]) body::before,html.pt-polish:not([data-theme="dark"]) body::after{background-image:none !important;}',
     'html.pt-polish body{-webkit-font-smoothing:antialiased;}',
     // headings: Inter Tight, tight and calm
-    'html.pt-polish h1,html.pt-polish h2{font-family:"Inter Tight","Inter",sans-serif !important;letter-spacing:-.03em !important;}',
+    'html.pt-polish h1,html.pt-polish h2{font-family:"Inter Tight","Inter",sans-serif !important;letter-spacing:-.018em !important;}',
+    'html.pt-polish h1{letter-spacing:-.024em !important;}',
     'html.pt-polish:not([data-theme="dark"]) h1,html.pt-polish:not([data-theme="dark"]) h2{color:#0C0E13;}',
-    'html.pt-polish h1{font-weight:700 !important;}',
+    'html.pt-polish h1{font-weight:600 !important;}',
+    // explanations stay available but quiet: the (?) icons only stand out when you point at them
+    'html.pt-polish .hq{opacity:.38;transition:opacity .15s;} html.pt-polish :hover > .hq,html.pt-polish .hq:hover,html.pt-polish .hq:focus-visible{opacity:1;}',
+    // numbers line up and read calmly
+    'html.pt-polish b,html.pt-polish strong{font-variant-numeric:tabular-nums;}',
     // the side panel: quiet, with one clear current page
     'html.pt-polish:not([data-theme="dark"]) .pts-host{background:#FBFBFA !important;border-right:1px solid var(--pt-line) !important;--pts-soft:#F1F0ED;}',
     'html.pt-polish .pts-host .pts-word{font-family:"Inter Tight","Inter",sans-serif !important;font-weight:700 !important;}',

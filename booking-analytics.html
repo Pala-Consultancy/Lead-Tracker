@@ -128,7 +128,7 @@
   .ba-scroll{flex:1;overflow-y:auto;}
   .ba{max-width:1180px;margin:0 auto;padding:32px 32px 80px;}
   .ba-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px;}
-  .ba-head h1{font:700 30px/1.1 'Inter Tight','Inter',sans-serif;letter-spacing:-.03em;margin:0;}
+  .ba-head h1{font:600 30px/1.1 'Inter Tight','Inter',sans-serif;letter-spacing:-.022em;margin:0;}
   .ba-head p{margin:6px 0 0;color:var(--slate);font-size:14px;max-width:620px;line-height:1.5;}
   .ba-head .sp{flex:1;}
   .ba-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:22px;}
@@ -149,13 +149,14 @@
   .wide{margin-bottom:16px;}
   /* funnel */
   .fun{display:flex;flex-direction:column;gap:10px;}
-  .fr2{display:grid;grid-template-columns:210px minmax(0,1fr) 170px;align-items:center;gap:16px;}
+  .fr2{display:grid;grid-template-columns:220px minmax(0,1fr) 150px;align-items:center;gap:20px;padding:6px 0;}
   .fr2 .lb{font-size:13.5px;font-weight:600;} .fr2 .lb small{display:block;font-weight:500;color:var(--slate-light);font-size:12px;margin-top:2px;}
-  .fr2 .tr{height:30px;border-radius:8px;background:var(--panel-alt);overflow:hidden;position:relative;}
-  .fr2 .tr i{display:block;height:100%;border-radius:8px;background:var(--teal);min-width:3px;transition:width .5s cubic-bezier(.2,.7,.2,1);}
-  .fr2 .tr i.l{opacity:.45;}
-  .fr2 .vl{text-align:right;font-size:13px;color:var(--slate);font-variant-numeric:tabular-nums;} .fr2 .vl b{color:var(--ink);font-size:15px;margin-right:6px;}
-  .fr2 .drop{display:block;font-size:11.5px;color:var(--fail);margin-top:2px;}
+  .fr2 .tr{height:8px;border-radius:99px;background:var(--panel-alt);overflow:hidden;position:relative;}
+  .fr2 .tr i{display:block;height:100%;border-radius:99px;background:var(--teal);min-width:3px;transition:width .5s cubic-bezier(.2,.7,.2,1);}
+  .fr2 .tr i.l{background:color-mix(in srgb,var(--teal) 38%,var(--panel));opacity:1;}
+  .fun-note{margin:14px 0 0;font-size:12.5px;color:var(--slate);}
+  .fr2 .vl{text-align:left;font-size:13px;color:var(--slate);font-variant-numeric:tabular-nums;} .fr2 .vl b{color:var(--ink);font-size:15px;margin-right:6px;}
+  .fr2 .drop{display:block;font-size:11.5px;color:var(--slate-light);margin-top:2px;}
   /* time chart */
   .tc{position:relative;} .tc svg{display:block;width:100%;height:240px;overflow:visible;}
   .tc .ax{font-size:11px;fill:var(--slate-light);font-variant-numeric:tabular-nums;} .tc .gl{stroke:var(--border-soft);stroke-width:1;} .tc .base{stroke:var(--border);stroke-width:1;}
@@ -381,8 +382,7 @@
   }
 
   function delta(a, b, kind){
-    if(!b && !a) return '<small>No change</small>';
-    if(!b) return '<small><i class="up">New</i> this period</small>';
+    if(!b) return '<small>&nbsp;</small>';   // nothing to compare with yet: say nothing
     if(kind === 'pp') { const d = Math.round((a - b) * 10) / 10; return `<small><i class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d} pt</i> vs before</small>`; }
     if(kind === 'time') { const d = Math.round((a - b) / b * 100); return `<small><i class="${d < 0 ? 'up' : d > 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d}%</i> vs before</small>`; }
     const d = Math.round((a - b) / b * 100); return `<small><i class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d}%</i> vs before</small>`;
@@ -401,7 +401,7 @@
       ${k('People', 'Different phones and computers that visited. One person on two devices counts twice.', nf.format(a.people), delta(a.people, p.people))}
       ${k('Leads', 'Visitors who filled in their name and email. They’re on your lead board, also when they didn’t book.', nf.format(a.l), delta(a.l, p.l))}
       ${k('Booked calls', 'Visitors who booked a call in this period.', nf.format(a.b), delta(a.b, p.b))}
-      ${k('Booking rate', 'Booked calls divided by visits. The higher, the better your page converts.', (Math.round(a.conv * 10) / 10) + '%', delta(a.conv, p.conv, 'pp'))}
+      ${k('Booking rate', 'Booked calls divided by visits. The higher, the better your page converts.', (a.conv >= 10 || a.conv === 0 ? Math.round(a.conv) : Math.round(a.conv * 10) / 10) + '%', delta(a.conv, p.conv, 'pp'))}
       ${k('Time to book', 'The usual time between opening your page and booking (the median). Short means your page is clear.', dur(a.tt), isNaN(a.tt) || isNaN(p.tt) ? '<small>&nbsp;</small>' : delta(a.tt, p.tt, 'time'))}</div>`;
   }
   function funnel(cur){
@@ -413,10 +413,13 @@
     const reached = (v, k)=> { if(k === 'view') return true; if(k === 'details' && st(v, 'dq')) return true; const i = ORDER.indexOf(k); return ORDER.slice(i).some((x)=> st(v, x)); };
     const counts = steps.map(([, k])=> cur.filter((v)=> reached(v, k)).length);
     const dq = cur.filter((v)=> st(v, 'dq')).length;
-    const rows = steps.map(([t, k, s], i)=> { const c = counts[i], lost = i ? counts[i - 1] - c : 0;
+    // steps where nobody dropped off are folded into the next one, so the list shows only what matters
+    const keep = steps.map((x, i)=> i === 0 || i === steps.length - 1 || counts[i] !== counts[i - 1]);
+    const folded = steps.filter((x, i)=> !keep[i]).map(([t])=> t.toLowerCase());
+    const rows = steps.map(([t, k, s], i)=> { if(!keep[i]) return ''; const c = counts[i], lost = i ? counts[i - 1] - c : 0;
       return `<div class="fr2"><div class="lb">${esc(t)}<small>${esc(s)}</small></div><div class="tr"><i class="${k === 'booked' ? '' : 'l'}" style="width:${n ? Math.max(c ? 1 : 0, c / n * 100) : 0}%"></i></div>
         <div class="vl"><b>${nf.format(c)}</b>${pctTxt(c, n)}${i && lost > 0 ? `<span class="drop">${nf.format(lost)} stopped here${k === 'questions' && dq ? `, ${nf.format(dq)} turned away` : ''}</span>` : ''}</div></div>`; }).join('');
-    return `<div class="wide">${card('From visit to booked call', 'Each step of your booking page and how many visitors reached it. The biggest drop shows where you lose people: for example many stop at the questions, so ask fewer.', 'Where visitors stop.', `<div class="fun">${rows}</div>`)}</div>`;
+    return `<div class="wide">${card('From visit to booked call', 'Each step of your booking page and how many visitors reached it. The biggest drop shows where you lose people: for example many stop at the questions, so ask fewer.', 'Where visitors stop.', `<div class="fun">${rows}</div>${folded.length && n ? `<p class="fun-note">Nobody stopped at ${folded.length === 1 ? 'the step' : 'the steps'} ${folded.join(', ').replace(/, ([^,]*)$/, ' and $1')}.</p>` : ''}`)}</div>`;
   }
   // visits per day (or week), with the part that booked in the darker color
   function buckets(cur){
