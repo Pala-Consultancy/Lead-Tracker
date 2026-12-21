@@ -232,6 +232,11 @@
   .cards{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;}
   .pc{border-radius:14px;padding:20px 20px 16px;gap:14px;box-shadow:0 1px 2px rgba(16,24,40,.04);}
   .pc .top{display:flex;align-items:center;gap:10px;}
+  .pc .memo{all:unset;cursor:pointer;display:block;margin:-4px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink);opacity:.82;border-radius:6px;}
+  .pc .memo:hover{opacity:1;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;}
+  .pc .memo.add{font-size:12.5px;color:var(--slate-light, #8A8E99);opacity:1;} .pc .memo.add:hover{color:var(--ink);text-decoration:none;}
+  .pc .memo-in{margin:-4px 0 0;width:100%;box-sizing:border-box;font:400 13.5px Inter,sans-serif;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--ink);outline:none;}
+  .pc .memo-in:focus{border-color:var(--ink);}
   .pc h3{font-size:16.5px;font-weight:600;flex:1;min-width:0;}
   .pc .st{display:inline-flex;align-items:center;gap:6px;padding:0;background:transparent !important;font-size:12px;font-weight:500;color:var(--slate) !important;}
   .pc .st::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);}
@@ -469,6 +474,7 @@
     return `<div class="cards">${pages.map((p)=> {
       const nb = (bookings || []).filter((b)=> b.pageId === p.id && b.status === 'booked').length, ns = (starts || []).filter((s)=> s.pageId === p.id && s.status === 'started').length, nd = (starts || []).filter((s)=> s.pageId === p.id && s.status === 'disqualified').length;
       return `<div class="pc${p.active === false ? ' off' : ''}"><div class="top"><h3>${esc(p.title || 'Untitled')}</h3><span class="st${p.draft ? ' draft' : ''}">${p.draft ? 'Draft' : p.active === false ? 'Off' : 'Live'}</span></div>
+        ${p.memo ? `<button type="button" class="memo" data-memo="${esc(p.id)}" title="Only you see this note. Click to change it.">${esc(p.memo)}</button>` : `<button type="button" class="memo add" data-memo="${esc(p.id)}">+ Add a note for yourself</button>`}
         <div class="meta"><span>${p.duration || 30} min</span><span>${p.location === 'phone' ? 'Phone call' : p.location === 'custom' ? esc(p.place || 'Custom place') : 'Google Meet'}</span></div>
         <div class="nums"><div><b>${nb}</b>booked</div><div><b>${ns}</b>didn’t book</div><div><b>${nd}</b>turned away</div></div>
         <div class="link"><span>palatrack.com/book?p=${esc(p.slug)}</span></div>
@@ -502,6 +508,18 @@
   document.addEventListener('click', async (e)=> {
     const t = e.target.closest('button,[data-copy]'); if(!t || editing) return;
     if(t.matches('[data-new]')) { openEditor(null); return; }
+    if(t.dataset.memo) {
+      const p = pages.find((x)=> x.id === t.dataset.memo); if(!p) return;
+      const inp = document.createElement('input'); inp.className = 'memo-in'; inp.maxLength = 140; inp.value = p.memo || ''; inp.placeholder = 'For example: for people from my LinkedIn posts';
+      t.replaceWith(inp); inp.focus();
+      let done = false;
+      const save = async (keep)=> { if(done) return; done = true; const val = inp.value.trim().slice(0, 140);
+        if(keep && val !== (p.memo || '')) { p.memo = val; try { await db.doc(`bookingPages/${p.id}`).update({memo: val}); toast(val ? 'Note saved. Only you see it.' : 'Note removed.'); } catch(err){ console.error(err); toast('Couldn’t save the note.', true); } }
+        render(); };
+      inp.addEventListener('keydown', (ev)=> { if(ev.key === 'Enter') save(true); if(ev.key === 'Escape') save(false); });
+      inp.addEventListener('blur', ()=> save(true));
+      return;
+    }
     if(t.id === 'bPast') { showPast = !showPast; render(); return; }
     if(t.dataset.copy) { try { await navigator.clipboard.writeText(BASE + t.dataset.copy); toast('Link copied.'); } catch(err){ window.ptDialog && window.ptDialog.copy('Your booking link', BASE + t.dataset.copy); } return; }
     if(t.dataset.edit) { openEditor(pages.find((p)=> p.id === t.dataset.edit)); return; }
@@ -579,6 +597,7 @@
   const HELP = {
     details: {
       'Name of the call': 'The name visitors see in big letters on your booking page and in their emails, for example “Strategy call”.',
+      'Note for yourself': 'A short note only you see on the card of this page, for example “for LinkedIn DMs” or “for clients who already paid”. Handy when you have several booking pages.',
       'Link': 'The end of your booking link. Share palatrack.com/book?p=this-name with your leads. Changing it later breaks links you already sent.',
       'What the call is about': 'A short description under the name. Tell people what they get from the call, so they want to book it.',
       'How long': 'How long each call lasts. Visitors see it on the page, and it decides how much time is blocked in your calendar.',
@@ -721,6 +740,7 @@
   const STEP_HTML = {
     details: (v)=> `<div class="sec">
         <div class="fr">${field('eTitle', 'Name of the call <span class="req">*</span>', `<input class="in" id="eTitle" maxlength="120" value="${esc(v.title)}" placeholder="Strategy call">`, '', 'full')}
+          ${field('eMemo', 'Note for yourself <span class="opt-l">only you see this</span>', `<input class="in" id="eMemo" maxlength="140" value="${esc(v.memo || '')}" placeholder="For example: for people from my LinkedIn posts">`, 'Shown on this page’s card in PalaTrack, so you know which link to copy. Visitors never see it.', 'full')}
           ${field('eSlug', 'Link', `<div class="slug"><span>palatrack.com/book?p=</span><input class="in" id="eSlug" maxlength="40" value="${esc(v.slug)}" placeholder="strategy-call"></div><div id="slugMsg" class="fh"></div>`, '', 'full')}
           ${field('eDesc', 'What the call is about <span class="opt-l">optional</span>', `<textarea class="in" id="eDesc" maxlength="1500" placeholder="In 30 minutes we look at…">${esc(v.description)}</textarea>`, '', 'full')}
           <div class="fl full"><label>How long</label>${segC('duration', [[15, '15 min'], [20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '1.5 hours']], v.duration)}</div>
@@ -839,7 +859,7 @@
   function collect(){
     const v = editing.v, g = (id)=> { const x = $(id); return x ? x.value : null; };
     const set = (k, id, f)=> { const x = g(id); if(x !== null) v[k] = f ? f(x) : x; };
-    set('title', 'eTitle', (x)=> x.trim()); set('slug', 'eSlug', (x)=> x.trim().toLowerCase()); set('place', 'ePlace', (x)=> x.trim()); set('description', 'eDesc');
+    set('title', 'eTitle', (x)=> x.trim()); set('slug', 'eSlug', (x)=> x.trim().toLowerCase()); set('place', 'ePlace', (x)=> x.trim()); set('description', 'eDesc'); set('memo', 'eMemo', (x)=> x.trim());
     set('hostName', 'eHost', (x)=> x.trim()); set('hostRole', 'eRole', (x)=> x.trim()); set('tz', 'eTz'); set('maxPerDay', 'eMax', Number); set('boardId', 'eBoard'); set('thanks', 'eThanks');
     set('afterUrl', 'eAfterUrl', (x)=> x.trim()); set('dqRedirectUrl', 'eDqUrl', (x)=> x.trim());
     set('dqTitle', 'eDqT', (x)=> x.trim()); set('dqText', 'eDqX', (x)=> x.trim()); set('dqButtonLabel', 'eDqBL', (x)=> x.trim()); set('dqButtonUrl', 'eDqBU', (x)=> x.trim());
@@ -943,7 +963,7 @@
   function pageData(v){
     const qs = (v.questions || []).map((q)=> Object.assign({}, q, {label: String(q.label || '').trim(), options: (q.options || []).filter((o)=> String(o.label || '').trim())}))
       .filter((q)=> q.label && !((q.type === 'choice' || q.type === 'multi') && q.options.length < 2));
-    return {workspaceId: wsId, createdBy: me, title: v.title.slice(0, 120), slug: v.slug, duration: v.duration, location: v.location, place: (v.place || '').slice(0, 200), description: (v.description || '').slice(0, 1500),
+    return {workspaceId: wsId, createdBy: me, title: v.title.slice(0, 120), memo: String(v.memo || '').slice(0, 140), slug: v.slug, duration: v.duration, location: v.location, place: (v.place || '').slice(0, 200), description: (v.description || '').slice(0, 1500),
       hostName: (v.hostName || '').slice(0, 80), hostRole: (v.hostRole || '').slice(0, 120), showPhoto: v.showPhoto !== false, hostPhoto: v.showPhoto !== false ? (myPhoto() || v.hostPhoto || '') : '',
       tz: v.tz, hours: v.hours, step: v.step, bufferBefore: v.bufferBefore, bufferAfter: v.bufferAfter, noticeHours: v.noticeHours, horizonDays: v.horizonDays, maxPerDay: v.maxPerDay, daysOff: (v.daysOff || []).slice(0, 200),
       boardId: v.boardId || '', askPhone: v.askPhone, askNote: v.askNote !== false, questions: qs.slice(0, 15).map((q)=> ({id: q.id, type: q.type, label: q.label.slice(0, 200), help: String(q.help || '').slice(0, 300), required: q.required === 'optional' ? 'optional' : 'required',
