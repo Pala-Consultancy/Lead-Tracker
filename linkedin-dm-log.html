@@ -1336,8 +1336,9 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
   let coPeriod = '90'; try { const v = localStorage.getItem('ptCoachPeriod'); if(CO_PERIODS.some((x)=> x[0] === v)) coPeriod = v; } catch(e){ /* fine */ }
   const coPer = ()=> CO_PERIODS.find((x)=> x[0] === coPeriod) || CO_PERIODS[3];
   const lastOf = (c)=> { const ms = c.messages || []; let t = String(c.lastAt || ''); ms.forEach((m)=> { if(String(m.at || '') > t) t = String(m.at); }); return t; };
-  const inPeriod = ()=> { const from = new Date(Date.now() - coPer()[2] * 86400000).toISOString();
-    return convs.filter((c)=> (c.messages || []).length && lastOf(c) >= from); };
+  // the same rule as the Analytics tab, so the numbers match: conversations that started in that time
+  const inPeriod = ()=> { const from = Date.now() - coPer()[2] * 86400000;
+    return convs.filter((c)=> (c.messages || []).length && startOf(c).getTime() >= from); };
   function coachInput(){
     const list = inPeriod().sort((a, b)=> lastOf(b).localeCompare(lastOf(a))).slice(0, 300);
     const S = {conversations: list.length, startedByYou: 0, gotReply: 0, callsBooked: 0, won: 0, lost: 0};
@@ -1350,6 +1351,7 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
       const outcome = c.closed ? 'won' : c.lost ? 'lost' : c.noShow ? 'noShow' : c.booked ? 'booked' : c.notNow ? 'notNow' : ft ? 'replied' : 'none';
       if(startedBy === 'me'){ S.startedByYou++; if(ft) S.gotReply++; } if(c.booked || c.closed) S.callsBooked++; if(c.closed) S.won++; if(c.lost) S.lost++;
       return {ref: c.id, who: 'Prospect ' + (i + 1), headline: clean((c.prospect || {}).headline || ''), startedBy, outcome,
+        flags: {booked: !!(c.booked || c.closed), won: !!c.closed, lost: !!c.lost, notNow: !!c.notNow, noShow: !!(c.noShow || c.noShowCount)},
         lostReason: c.lost ? (c.lost.reason || '') : undefined, dealValue: c.closed && +c.closed.value > 0 ? +c.closed.value : undefined,
         messages: ms.map((m)=> ({from: m.from === 'them' ? 'them' : 'me', day: String(m.at || '').slice(0, 10),
           text: clean(m.text) || (m.post ? '[shared a LinkedIn post]' : m.voice ? '[voice message]' : m.files ? '[sent a file]' : '')})).filter((m)=> m.text)};
@@ -1381,7 +1383,7 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
     const n = inPeriod().length, use = Math.min(n, 300), per = coPer();
     const head = `<div class="co-hero"><div class="co-hero-t"><span class="co-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>AI coach</span>
         <h2>What your conversations are telling you</h2>
-        <p>The AI reads every conversation you had in the time you choose: what you wrote, what they answered and how each one ended. It shows what works, what to fix and which ice breakers get replies. Prospects’ names are hidden before anything is sent.</p>
+        <p>The AI reads every conversation you started or got in the time you choose: what you wrote, what they answered and how each one ended. It shows what works, what to fix and which ice breakers get replies. Prospects’ names are hidden before anything is sent.</p>
         <div class="co-per"><span>Look back</span><div class="co-seg" role="radiogroup" aria-label="How far back the AI looks">${CO_PERIODS.map((x)=> `<button type="button" role="radio" aria-checked="${x[0] === coPeriod}" class="${x[0] === coPeriod ? 'on' : ''}" data-coper="${x[0]}" ${coachBusy ? 'disabled' : ''}>${x[1]}</button>`).join('')}</div>
           <em>${n === 0 ? 'No conversations in this time' : `${n} conversation${n === 1 ? '' : 's'}${n > use ? `, the ${use} most recent are read` : ''}`}</em></div></div>
         <button type="button" class="btn primary co-run" id="coRun" ${coachBusy || n < 3 ? 'disabled' : ''} ${n < 3 && !coachBusy ? 'title="Pick a longer time: at least 3 conversations are needed"' : ''}>${coachBusy ? 'Analysing…' : coach ? 'Analyse again' : 'Analyse my conversations'}</button></div>`;
