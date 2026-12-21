@@ -206,6 +206,12 @@
   .chips2{display:flex;flex-wrap:wrap;gap:6px;}
   .chips2 button{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:99px;border:1px solid var(--border);background:var(--panel);color:var(--ink);}
   .chips2 button.on{background:var(--ink);color:var(--panel);border-color:var(--ink);}
+  .chips2 .own{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:99px;background:var(--panel);overflow:hidden;}
+  .chips2 .own button{border:0 !important;border-radius:0 !important;} .chips2 .own.on{background:var(--ink);border-color:var(--ink);}
+  .chips2 .own .x{padding:7px 11px 7px 4px !important;color:var(--slate) !important;font-weight:500 !important;background:transparent !important;} .chips2 .own.on .x{color:var(--panel) !important;}
+  .chips2 .own .x:hover{color:#B42318 !important;}
+  .chips2 .add{border-style:dashed !important;color:var(--slate) !important;} .chips2 .add:hover{color:var(--ink) !important;border-color:var(--ink) !important;}
+  .chips2 .addsrc{display:inline-flex;align-items:center;gap:6px;} .chips2 .addsrc .in{height:34px;width:200px;padding:0 12px;font-size:13px;}
   .outl{display:flex;gap:8px;margin-top:16px;align-items:stretch;} .outl code{flex:1;min-width:0;padding:11px 14px;border-radius:11px;background:var(--panel-alt);border:1px solid var(--border);font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;}
   .outl .btn{height:auto;}
   .ba-empty{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:36px;text-align:center;margin-bottom:16px;}
@@ -266,11 +272,11 @@
 
   // where a visitor came from
   const SRC = [[/linkedin|lnkd/i, 'LinkedIn'], [/instagram|^ig$/i, 'Instagram'], [/facebook|^fb$|messenger/i, 'Facebook'], [/youtube|youtu\.be|^yt$/i, 'YouTube'], [/tiktok/i, 'TikTok'],
-    [/twitter|^x$|^t\.co$|^x\.com$/i, 'X'], [/whatsapp|wa\.me/i, 'WhatsApp'], [/google/i, 'Google'], [/bing/i, 'Bing'], [/duckduckgo/i, 'DuckDuckGo'], [/newsletter|e-?mail|mailchimp|brevo|gmail|outlook|webmail/i, 'Email'], [/palatrack/i, 'PalaTrack'], [/calendly/i, 'Calendly']];
+    [/twitter|^x$|^t\.co$|^x\.com$/i, 'X'], [/whatsapp|wa\.me/i, 'WhatsApp'], [/google/i, 'Google'], [/bing/i, 'Bing'], [/duckduckgo/i, 'DuckDuckGo'], [/newsletter|e-?mail|mailchimp|brevo|gmail|outlook|webmail/i, 'Email'], [/palatrack/i, 'PalaTrack'], [/calendly/i, 'Calendly'], [/^clients?$/i, 'Clients']];
   const named = (s)=> { for(const [re, n] of SRC) if(re.test(s)) return n; return ''; };
   function sourceOf(v){
     const u = String((v.utm && v.utm.source) || '').trim();
-    if(u) return named(u) || (u.charAt(0).toUpperCase() + u.slice(1));
+    if(u) { const t = u.replace(/[-_]+/g, ' '); return named(u) || (t.charAt(0).toUpperCase() + t.slice(1)); }
     if(v.inApp) return v.inApp === 'Google app' ? 'Google' : v.inApp;
     const h = String(v.refHost || '').toLowerCase();
     if(h) { if(/^(mail\.|outlook\.|webmail)/.test(h)) return 'Email'; return named(h) || h; }
@@ -500,7 +506,13 @@
   // ---------- tracking links ----------
   let lbPage = '', lbSrc = 'linkedin|post', lbCamp = '';
   const LB = [['linkedin|post', 'LinkedIn post'], ['linkedin|dm', 'LinkedIn message'], ['linkedin|profile', 'LinkedIn profile'], ['instagram|bio', 'Instagram bio'], ['instagram|story', 'Instagram story'], ['instagram|dm', 'Instagram message'],
-    ['youtube|video', 'YouTube'], ['email|email', 'Email'], ['newsletter|email', 'Newsletter'], ['whatsapp|message', 'WhatsApp'], ['website|button', 'Your website']];
+    ['youtube|video', 'YouTube'], ['email|email', 'Email'], ['newsletter|email', 'Newsletter'], ['whatsapp|message', 'WhatsApp'], ['website|button', 'Your website'], ['clients|client', 'Clients']];
+  // your own places to share, kept on this device
+  const ownKey = ()=> 'ptLinkSources:' + (me || '');
+  const ownSrc = ()=> { try { const a = JSON.parse(localStorage.getItem(ownKey()) || '[]'); return Array.isArray(a) ? a.filter((x)=> x && x.v && x.t).slice(0, 30) : []; } catch(e){ return []; } };
+  const saveOwn = (a)=> { try { localStorage.setItem(ownKey(), JSON.stringify(a.slice(0, 30))); } catch(e){ /* fine */ } };
+  const srcSlug = (t)=> t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  let lbAdding = false;
   function linkOf(){
     const p = pages.find((x)=> x.id === lbPage) || pages[0]; if(!p) return '';
     const [s, m] = lbSrc.split('|'), u = new URLSearchParams({p: p.slug, utm_source: s, utm_medium: m});
@@ -513,7 +525,9 @@
     return `<div class="wide">${card('Tracking links', 'A tracking link is your normal booking link with a label at the end. It opens the same page, but here you see exactly which post, message or channel brought each visit and booking.', 'Use a different link per place you share it, and see above which one brings the most bookings.',
       `<div class="lb2"><div><label for="lbPage">Booking page</label><select class="in" id="lbPage">${pages.map((p)=> `<option value="${esc(p.id)}"${p.id === lbPage ? ' selected' : ''}>${esc(p.title || p.slug)}</option>`).join('')}</select></div>
         <div><label for="lbCamp">Campaign name <span style="font-weight:400;color:var(--slate-light)">optional</span></label><input class="in" id="lbCamp" maxlength="60" value="${esc(lbCamp)}" placeholder="For example december-post"></div></div>
-      <label style="display:block;font-size:12.5px;font-weight:600;margin:16px 0 8px">Where you’ll share it</label><div class="chips2" id="lbSrc">${LB.map(([v, t])=> `<button type="button" data-v="${v}" class="${v === lbSrc ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <label style="display:block;font-size:12.5px;font-weight:600;margin:16px 0 8px">Where you’ll share it</label><div class="chips2" id="lbSrc">${LB.map(([v, t])=> `<button type="button" data-v="${v}" class="${v === lbSrc ? 'on' : ''}">${t}</button>`).join('')}${ownSrc().map((x)=> `<span class="own${x.v === lbSrc ? ' on' : ''}"><button type="button" data-v="${esc(x.v)}" class="${x.v === lbSrc ? 'on' : ''}">${esc(x.t)}</button><button type="button" class="x" data-rmsrc="${esc(x.v)}" aria-label="Remove ${esc(x.t)}" title="Remove">×</button></span>`).join('')}${lbAdding
+        ? `<span class="addsrc"><input class="in" id="lbNew" maxlength="40" placeholder="For example Podcast"><button type="button" class="btn sm primary" id="lbAddGo">Add</button><button type="button" class="btn sm" id="lbAddX">Cancel</button></span>`
+        : `<button type="button" class="add" id="lbAdd">+ Add your own</button>`}</div>
       <div class="outl"><code id="lbOut">${esc(linkOf())}</code><button class="btn primary" id="lbCopy">Copy link</button></div>`)}</div>`;
   }
 
@@ -525,7 +539,15 @@
     document.querySelectorAll('[data-hm]').forEach((c)=> { c.onmousemove = (e)=> { const [a, b] = c.dataset.hm.split('|'); showVtip(`<b>${esc(a)}</b>${esc(b)}`, e.clientX, e.clientY); }; c.onmouseleave = hideVtip; });
     const lp = $('lbPage'); if(lp) lp.onchange = ()=> { lbPage = lp.value; $('lbOut').textContent = linkOf(); };
     const lc = $('lbCamp'); if(lc) lc.oninput = ()=> { lbCamp = lc.value; $('lbOut').textContent = linkOf(); };
-    document.querySelectorAll('#lbSrc [data-v]').forEach((b)=> b.onclick = ()=> { lbSrc = b.dataset.v; document.querySelectorAll('#lbSrc [data-v]').forEach((x)=> x.classList.toggle('on', x === b)); $('lbOut').textContent = linkOf(); });
+    document.querySelectorAll('#lbSrc [data-v]').forEach((b)=> b.onclick = ()=> { lbSrc = b.dataset.v; document.querySelectorAll('#lbSrc [data-v]').forEach((x)=> { x.classList.toggle('on', x === b); if(x.parentNode.classList.contains('own')) x.parentNode.classList.toggle('on', x === b); }); $('lbOut').textContent = linkOf(); });
+    const la = $('lbAdd'); if(la) la.onclick = ()=> { lbAdding = true; render(); const n = $('lbNew'); if(n) n.focus(); };
+    const addOwn = ()=> { const n = $('lbNew'), t = (n ? n.value : '').trim().replace(/\s+/g, ' ').slice(0, 40), sl = srcSlug(t);
+      if(!sl){ if(n) n.focus(); return; }
+      const v = sl + '|custom', list = ownSrc().filter((x)=> x.v !== v); list.push({v, t}); saveOwn(list); lbSrc = v; lbAdding = false; render(); toast(`“${t}” added. Copy your link below.`); };
+    const ag = $('lbAddGo'); if(ag) ag.onclick = addOwn;
+    const ax = $('lbAddX'); if(ax) ax.onclick = ()=> { lbAdding = false; render(); };
+    const ln = $('lbNew'); if(ln) ln.onkeydown = (e)=> { if(e.key === 'Enter') addOwn(); if(e.key === 'Escape'){ lbAdding = false; render(); } };
+    document.querySelectorAll('#lbSrc [data-rmsrc]').forEach((b)=> b.onclick = ()=> { saveOwn(ownSrc().filter((x)=> x.v !== b.dataset.rmsrc)); if(lbSrc === b.dataset.rmsrc) lbSrc = 'linkedin|post'; render(); });
     const cp = $('lbCopy'); if(cp) cp.onclick = async ()=> { const t = linkOf(); try { await navigator.clipboard.writeText(t); toast('Tracking link copied.'); } catch(e){ if(window.ptDialog) window.ptDialog.copy('Your tracking link', t); } };
   }
   let rT = 0; window.addEventListener('resize', ()=> { clearTimeout(rT); rT = setTimeout(()=> { if(shown && pages) drawTime(visitsIn(Date.now() - period * DAY, Date.now())); }, 150); });
