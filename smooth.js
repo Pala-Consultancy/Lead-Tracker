@@ -1,3 +1,48 @@
+// ---------- loading your workspace: never give up on the first hiccup ----------
+// Right after a page opens (or after your laptop wakes up), the first database reads can fail for a moment while
+// your sign-in is refreshed. Those reads (your workspace, its members, which workspace is yours) now quietly try again
+// a few times, with a fresh sign-in, before a page says "Could not load your workspace".
+(function () {
+  var WS = /^(userDirectory\/[^\/]+|workspaces\/[^\/]+(\/members(\/[^\/]+)?)?)$/;
+  var CODES = ['unavailable', 'permission-denied', 'deadline-exceeded', 'internal', 'unauthenticated', 'unknown', 'aborted', 'resource-exhausted'];
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function freshSignIn() {
+    try {
+      var a = window.firebase && firebase.auth && firebase.auth();
+      if (!a) return Promise.resolve();
+      if (a.currentUser) return a.currentUser.getIdToken(true).catch(function () {});
+      return new Promise(function (r) { var off = a.onAuthStateChanged(function () { off(); r(); }); setTimeout(r, 3000); });
+    } catch (e) { return Promise.resolve(); }
+  }
+  function withRetry(run, path) {
+    var tries = 0;
+    function go() {
+      return run().catch(function (err) {
+        var code = err && err.code ? String(err.code).replace(/^firestore\//, '') : '';
+        if (tries >= 3 || CODES.indexOf(code) < 0) throw err;
+        tries++;
+        console.warn('PalaTrack: reading ' + path + ' failed (' + code + '), trying again (' + tries + '/3)');
+        return wait(tries === 1 ? 350 : tries === 2 ? 1000 : 2200).then(freshSignIn).then(go);
+      });
+    }
+    return go();
+  }
+  function patch() {
+    try {
+      var fs = window.firebase && firebase.firestore;
+      if (!fs || !fs.DocumentReference || !fs.Query) return false;
+      if (fs.DocumentReference.prototype.__ptRetry) return true;
+      var dget = fs.DocumentReference.prototype.get;
+      fs.DocumentReference.prototype.get = function (o) { var ref = this; return WS.test(ref.path || '') ? withRetry(function () { return dget.call(ref, o); }, ref.path) : dget.call(ref, o); };
+      var qget = fs.Query.prototype.get;
+      fs.Query.prototype.get = function (o) { var q = this, path = q.path || ''; return WS.test(path) ? withRetry(function () { return qget.call(q, o); }, path) : qget.call(q, o); };
+      fs.DocumentReference.prototype.__ptRetry = true;
+      return true;
+    } catch (e) { return true; }
+  }
+  if (!patch()) { var n = 0, t = setInterval(function () { if (patch() || ++n > 1500) clearInterval(t); }, 10); document.addEventListener('DOMContentLoaded', patch); }
+})();
+
 // ---------- one look on every app page: loads pt-design.js (headings, buttons, tabs, no emojis in the interface) ----------
 (function () {
   var APP = ['account', 'billing', 'boards', 'boards-trash', 'booking-analytics', 'booking-pages', 'calendar', 'call-pages', 'campaigns', 'chat', 'client-processes', 'content-writer',
