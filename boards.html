@@ -3555,6 +3555,26 @@ html:not([data-theme="dark"]) .board-action-btn.pin-btn.pinned{color:#3730B3 !im
       document.getElementById('loginForm').style.display = '';
     }
 
+    // Is email two-step on for this person? Asked up to 3 times; the answer is remembered on this device,
+    // so a database hiccup never shows the code screen to someone who doesn't use two-step.
+    const twoStepKey = (uid)=> 'ptTwoStepOn:' + uid;
+    function rememberTwoStep(uid, on){ try{ localStorage.setItem(twoStepKey(uid), on ? '1' : '0'); }catch(e){} }
+    async function twoStepIsOn(uid){
+      for(let i = 0; i < 3; i++){
+        try{
+          if(i){ await new Promise((r)=> setTimeout(r, 500 * i)); try{ await auth.currentUser.getIdToken(true); }catch(e){} }
+          const directoryDoc = await db.collection('userDirectory').doc(uid).get();
+          const wsId = directoryDoc.exists ? directoryDoc.data().workspaceId : null;
+          if(!wsId){ rememberTwoStep(uid, false); return false; }
+          const memberDoc = await db.doc(`workspaces/${wsId}/members/${uid}`).get();
+          const on = memberDoc.exists && memberDoc.data().emailTwoStepEnabled === true;
+          rememberTwoStep(uid, on); return on;
+        }catch(err){ console.warn('two-step check', i + 1, err && err.code); }
+      }
+      // still no answer: what we knew last time on this device; never seen before: ask for the code, to be safe
+      let known = null; try{ known = localStorage.getItem(twoStepKey(uid)); }catch(e){}
+      return known === '0' ? false : true;
+    }
     document.getElementById('loginForm').addEventListener('submit', (e)=>{
       e.preventDefault();
       clearLoginError();
@@ -3574,19 +3594,10 @@ html:not([data-theme="dark"]) .board-action-btn.pin-btn.pinned{color:#3730B3 !im
         // this flag exists to prevent in the first place.
         try{ sessionStorage.setItem('ptJustLoggedIn', String(Date.now())); }catch(e){}
         const uid = cred.user.uid;
-        let emailTwoStepOn = false;
-        try{
-          const directoryDoc = await db.collection('userDirectory').doc(uid).get();
-          const wsId = directoryDoc.exists ? directoryDoc.data().workspaceId : null;
-          if(wsId){
-            const memberDoc = await db.doc(`workspaces/${wsId}/members/${uid}`).get();
-            emailTwoStepOn = memberDoc.exists && memberDoc.data().emailTwoStepEnabled === true;
-          }
-        }catch(err){
-          // If we can't even check, fail safe by requiring the challenge
-          // rather than silently skipping a security step the user turned on.
-          emailTwoStepOn = true;
-        }
+        // Right after signing in, the first reads can fail for a moment (the sign-in is still reaching the database).
+        // That used to count as "two-step is on" and flashed the code screen (and sent a code) to people who never
+        // turned it on. Now it asks again a few times, and if it still can't tell, it uses what it knew last time.
+        const emailTwoStepOn = await twoStepIsOn(uid);
         if(emailTwoStepOn){
           if(twoStepSendInProgress){
             // onAuthStateChanged's own check already won this race and is
@@ -4473,6 +4484,7 @@ html:not([data-theme="dark"]) .board-action-btn.pin-btn.pinned{color:#3730B3 !im
           if(!wsId) return finishAuthFlow(user);
           return db.doc(`workspaces/${wsId}/members/${user.uid}`).get().then(memberDoc=>{
             const emailTwoStepOn = memberDoc.exists && memberDoc.data().emailTwoStepEnabled === true;
+            rememberTwoStep(user.uid, emailTwoStepOn);
             // A plain refresh of a tab that already verified this session
             // doesn't need to ask again — only a genuinely new tab, or a
             // new sign-in, does. See isEmailTwoStepVerifiedThisTab above
