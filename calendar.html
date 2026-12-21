@@ -1358,6 +1358,8 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
   .gc-detail .line .ic{width:14px;text-align:center;flex-shrink:0;}
   .gc-detail .line .v{white-space:pre-wrap;word-break:break-word;}
   .gc-detail .acts{display:flex;gap:6px;justify-content:flex-end;margin-top:12px;}
+  .gc-detail .acts .gc-cancel{color:#B42318;border-color:rgba(180,35,24,.25);} .gc-detail .acts .gc-cancel:hover{background:rgba(180,35,24,.06);border-color:#B42318;}
+  html[data-theme="dark"] .gc-detail .acts .gc-cancel{color:#FF8A80;}
   .gc-detail .acts button,.gc-detail .acts a{border:1px solid var(--border);background:var(--panel);border-radius:9px;padding:7px 12px;font:600 12.5px 'Inter',sans-serif;color:var(--ink);cursor:pointer;text-decoration:none;}
   .gc-detail .acts .del:hover{border-color:#D83A52;color:#B42338;}
   .gc-overlay{position:fixed;inset:0;z-index:90;background:rgba(16,20,40,.4);display:none;align-items:flex-start;justify-content:center;padding:6vh 16px;}
@@ -1924,7 +1926,7 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
   }
   async function askGoogleEdit(){
     const yes = await ptAsk({icon: GICON, title: 'Allow PalaTrack to edit your events',
-      body: 'To change the time of a Google Calendar event, like a call that ran longer, PalaTrack needs permission to edit your events. You’ll connect Google Calendar again and tick “edit events”. PalaTrack only changes an event when you do it yourself.',
+      body: 'To change or cancel a Google Calendar event, like a call that ran longer, PalaTrack needs permission to edit your events. You’ll connect Google Calendar again and tick “edit events”. PalaTrack only changes an event when you do it yourself.',
       ok: 'Connect Google Calendar', cancel: 'Not now'});
     if(!yes) return;
     firebase.functions().httpsCallable('startGoogleCalendarConnect')({tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels'})
@@ -1980,6 +1982,7 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
       const end = g.end && g.end.length > 10 ? g.end.slice(11, 16) : null;
       out.push({type: 'google', id: 'g' + k, gid: g.id || null, gk: k, date: g.date, time: g.allDay ? null : g.time, end: g.allDay ? null : (end && end > g.time ? end : fromMins(toMins(g.time) + 60)), allDay: !!g.allDay || !g.time, title: g.title,
         resizable: !!g.id && !g.allDay && !!g.time && g.mine !== false,
+        cancelable: !!g.id && !g.allDay && !!g.time && g.mine !== false && new Date(g.date + 'T' + (end && end > g.time ? end : g.time) + ':00') > new Date(),
         color: GOOGLE_COLOR[g.colorId] || TYPES.google.color, link: g.link ? asGoogleUser(g.link) : null, raw: {location: g.location || null, meet: g.meet || null}});
     });
     if(holCountries){
@@ -2254,7 +2257,8 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
       ${loc ? `<div class="line"><span class="ic">📍</span><span class="v">${loc}</span></div>` : ''}
       ${e.description || (x.type === 'task' && e.notes) ? `<div class="line"><span class="ic">📝</span><span class="v">${esc(e.description || e.notes)}</span></div>` : ''}
       ${showGuests && guests.length ? `<div class="line"><span class="ic">👥</span><span class="v">${guests.length} guest${guests.length === 1 ? '' : 's'}: ${esc(guests.join(', '))}</span></div>` : ''}
-      <div class="line"><span class="ic">📅</span><span class="v">${x.type === 'event' ? esc(mineEv ? myName : (e.createdByName || 'A teammate') + ' (you’re a guest)') : x.type === 'task' ? 'Tasks · ' + esc(myName) : esc(TYPES[x.type].label)}${x.type === 'google' ? ' (read only)' : ''}</span></div>
+      <div class="line"><span class="ic">📅</span><span class="v">${x.type === 'event' ? esc(mineEv ? myName : (e.createdByName || 'A teammate') + ' (you’re a guest)') : x.type === 'task' ? 'Tasks · ' + esc(myName) : esc(TYPES[x.type].label)}${x.type === 'google' && !x.cancelable ? ' (read only)' : ''}</span></div>
+      ${x.type === 'google' && x.cancelable ? `<div class="acts"><button type="button" data-d="gcancel" class="gc-cancel">Cancel this call</button></div>` : ''}
       ${x.type === 'task' || x.type === 'event' ? `<div class="acts">${x.type === 'task' ? `<button type="button" data-d="done">${x.done ? 'Mark as not done' : '✓ Mark as done'}</button>` : ''}<button type="button" data-d="nextweek">Copy to next week</button></div>` : ''}`;
     detail.dataset.key = key;
     place(detail, r.right, r.top + 40);
@@ -2413,6 +2417,7 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
     if(b.dataset.d === 'copy'){ closePops(); copyToClip(x); return; }
     if(b.dataset.d === 'nextweek'){ closePops(); pasteClip(x, addDaysISO(x.date, 7), x.time || null); return; }
     if(b.dataset.d === 'delete'){ closePops(); if(x.type === 'event') deleteEvent(x.id, x.title); else deleteTask(x.id, x.title); }
+    if(b.dataset.d === 'gcancel'){ closePops(); cancelGoogleCall(x); return; }
     if(b.dataset.d === 'done'){
       const done = !x.done; closePops();
       db.collection('tasks').doc(x.id).update(done ? {status: 'done', completed: true, completedAt: FV.serverTimestamp(), completedBy: myUid, completedByName: myName}
@@ -2641,6 +2646,25 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
       if(!opts.quiet) showToast(id ? 'Event saved.' : `Event added${invited.length ? ` and ${invited.length} guest${invited.length === 1 ? '' : 's'} invited` : ''}.`);
       return opts.quiet ? newId : true;
     }).catch(err=>{ showToast('Could not save that: ' + (err.message || ''), true); return false; });
+  }
+  // Cancel a call that's in your Google Calendar. A call booked on your PalaTrack booking page is canceled the PalaTrack way:
+  // the guest gets the cancellation email with a link to pick a new time, and the lead goes back to New.
+  // Anything else is deleted from your Google Calendar, and Google lets the guests know.
+  async function cancelGoogleCall(x){
+    const ok = await ptAsk({icon: GICON, title: 'Cancel this call?', body: `“${x.title}” on ${whenText(x)}. The other people on the call are told it’s canceled, and it’s removed from your Google Calendar. This can’t be undone.`,
+      ok: 'Cancel the call', cancel: 'Keep it'});
+    if(!ok) return;
+    try {
+      const r = await firebase.functions().httpsCallable('cancelCalendarCall')({id: x.gid});
+      const d = r.data || {};
+      Object.keys(gEvents).forEach(k=>{ gEvents[k] = (gEvents[k] || []).filter(g=> g.id !== x.gid); });
+      saveSnap(); render(); loadCalls(); setTimeout(refreshGoogle, 1500);
+      showToast(d.already ? 'This call was already canceled.' : d.booking ? `Call canceled. ${d.name ? d.name.split(' ')[0] : 'They'} got an email with a link to pick a new time.` : 'Call canceled and removed from your Google Calendar. Google lets the guests know.');
+    } catch(err){
+      const m = String((err && err.message) || '');
+      if(m.includes('needs-permission')){ askGoogleEdit(); return; }
+      showToast(m || 'Couldn’t cancel the call. Try again.', true);
+    }
   }
   async function deleteEvent(id, title){
     const ok = await showConfirmModal({title: 'Delete this event?', message: `"${title}" is removed for you and your guests, also from Google Calendar.`, confirmLabel: 'Delete'});
