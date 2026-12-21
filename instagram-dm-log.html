@@ -1114,6 +1114,14 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
     const avgLen = n ? facts.reduce((s, f)=> s + f.ms.length, 0) / n : null;
     // deals, speed, calls and lost reasons
     const vals = facts.filter((f)=> f.closed && f.value > 0).map((f)=> f.value), revenue = vals.reduce((a, b)=> a + b, 0), avgDeal = vals.length ? revenue / vals.length : null, noValue = closed - vals.length;
+    // calls booked, clients won and revenue count in the period they happened (the day you marked them),
+    // so a deal closed this month counts this month, also when the conversation started earlier
+    const evAt = (x, c)=> { const t = x && x.at ? new Date(x.at).getTime() : NaN; return isNaN(t) ? startOf(c).getTime() : t; };
+    const events = (lo, hi)=>{ const inW = (t)=> t >= lo && t < hi;
+      const bk = all.filter((c)=> (c.booked || c.closed) && inW(evAt(c.booked || c.closed, c))), won = all.filter((c)=> c.closed && inW(evAt(c.closed, c))), lostE = all.filter((c)=> c.lost && inW(evAt(c.lost, c)));
+      const valued = won.filter((c)=> +c.closed.value > 0);
+      return {booked: bk.length, closed: won.length, lost: lostE.length, revenue: valued.reduce((x, c)=> x + (+c.closed.value), 0), valued: valued.length}; };
+    const E = events(from, now + 864e5), EP = days ? events(from - days * 864e5, from) : null;
     const toCall = median(facts.filter((f)=> f.bookedAt && f.firstAt).map((f)=> (f.bookedAt - f.firstAt) / 864e5).filter((x)=> x >= 0));
     const toWin = median(facts.filter((f)=> f.closed && f.closedAt && f.bookedAt).map((f)=> (f.closedAt - f.bookedAt) / 864e5).filter((x)=> x >= 0));
     const toWinAll = median(facts.filter((f)=> f.closed && f.closedAt && f.firstAt).map((f)=> (f.closedAt - f.firstAt) / 864e5).filter((x)=> x >= 0));
@@ -1172,16 +1180,16 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
     const periodTxt = anPeriod === 'all' ? 'All time' : `Last ${anPeriod} days`;
     box.innerHTML = `<div class="an-head"><div><h2>Performance</h2><p>${anPeriod === 'all' ? 'All your logged conversations' : `Conversations started in the last ${anPeriod} days`} · ${n} conversation${n === 1 ? '' : 's'}</p></div>
         <div class="an-seg" role="radiogroup" aria-label="Period">${P.map(([k, l])=> `<button type="button" role="radio" aria-checked="${anPeriod === k}" class="${anPeriod === k ? 'on' : ''}" data-period="${k}">${l}</button>`).join('')}</div></div>
-      <div class="an-sum"><span class="an-sum-p">${periodTxt}</span><span><b>${addTotal}</b> new ${addTotal === 1 ? 'person' : 'people'}</span><i>→</i><span><b>${booked}</b> call${booked === 1 ? '' : 's'} booked</span><i>→</i><span><b>${closed}</b> client${closed === 1 ? '' : 's'}</span><i>→</i><span><b>${revenue ? money(revenue) : money(0)}</b> revenue</span></div>
+      <div class="an-sum"><span class="an-sum-p">${periodTxt}</span><span><b>${addTotal}</b> new ${addTotal === 1 ? 'person' : 'people'}</span><i>→</i><span><b>${E.booked}</b> call${E.booked === 1 ? '' : 's'} booked</span><i>→</i><span><b>${E.closed}</b> client${E.closed === 1 ? '' : 's'}</span><i>→</i><span><b>${money(E.revenue)}</b> revenue</span></div>
       <section class="an-todo"><h3>To do today</h3>${todo.length ? `<div class="an-todo-l">${todo.map(([ic, v, l, vw])=> `<button type="button" class="an-todo-i" data-statview="${vw}"><span class="an-ic">${svg(ic)}</span><span><b>${v}</b> ${l}</span><span class="an-go">${svg('arrow')}</span></button>`).join('')}</div>`
         : `<p class="an-todo-ok">You’re all caught up: no follow-ups due and nobody waiting too long.</p>`}</section>
       <div class="an-tops">
         ${big('reply', replyN == null ? '–' : replyN + '%', 'Reply rate', outbound.length ? `${outReplied} of ${outbound.length} people replied` : 'no outreach yet', delta(replyN, prevReplyN, true), 'all')}
-        ${big('cal', booked, 'Calls booked', replied ? `${pct(booked, replied)} of people who replied` : '', delta(booked, prev && prev.booked), 'booked')}
-        ${big('trophy', closed, 'Clients won', decided ? `${pct(closed, decided)} win rate after a call` : '', delta(closed, prev && prev.closed), 'closed')}
-        ${big('spark', revenue ? money(revenue) : money(0), 'Revenue', avgDeal != null ? `${money(avgDeal)} average deal` : 'add a value when you mark a deal Closed', delta(revenue, prev && prev.revenue), 'closed')}
+        ${big('cal', E.booked, 'Calls booked', 'booked in this time, whenever you first talked', delta(E.booked, EP && EP.booked), 'booked')}
+        ${big('trophy', E.closed, 'Clients won', E.closed + E.lost ? `${pct(E.closed, E.closed + E.lost)} win rate after a call` : 'closed in this time', delta(E.closed, EP && EP.closed), 'closed')}
+        ${big('spark', money(E.revenue), 'Revenue', E.valued ? `${money(E.revenue / E.valued)} average deal` : E.closed ? 'add a value when you mark a deal Closed' : 'from deals closed in this time', delta(E.revenue, EP && EP.revenue), 'closed')}
       </div>
-      <section class="an-card an-fcard"><div class="an-fcard-h"><h3>Your funnel</h3><span>${pct(closed, contacted)} of the people you contacted became clients</span></div>
+      <section class="an-card an-fcard"><div class="an-fcard-h"><h3>Your funnel</h3><span>People you first talked to in this time: ${pct(closed, contacted)} became clients</span></div>
         ${funnel}
         ${leak >= 0 ? `<div class="an-leak"><span class="an-leak-t">Biggest drop: ${STEPS[leak].k} → ${STEPS[leak + 1].k} (${Math.round(rates[leak] * 100)}%)</span><b>${TIPS[leak][0]}.</b> ${TIPS[leak][1]}</div>` : `<p class="an-hint">Log a few more conversations to see where most people drop off.</p>`}
         <p class="an-foot">${lost ? `<b>${lost}</b> lost after a call · ` : ''}${notNow ? `<b>${notNow}</b> marked as not a good fit right now · ` : ''}${waiting.length ? `<b>${waiting.length}</b> waiting for your reply` : 'nobody waiting for your reply'}</p></section>
@@ -1939,15 +1947,20 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
   function showApp(){ if(shown) return; shown = true; $('pageLoader').style.display = 'none'; $('appRoot').style.display = 'flex'; renderList(); renderThread(); }
   // the conversations you had last time: shown as soon as your sign-in is confirmed, and only to you
   const cached = readCache();
-  let unsub = null;
+  let unsub = null, listenFails = 0;
   function listen(){
     if(unsub) unsub();
     unsub = db.collection('instagramDmLogs').where('workspaceId', '==', wsId).where('createdBy', '==', me).onSnapshot((s)=>{
       convs = s.docs.map((d)=> Object.assign({id: d.id}, d.data(), {prospect: Object.assign({name: 'Prospect'}, d.data().prospect || {})}));
       if(openId && !convs.some((c)=> c.id === openId)) openId = null;
       const editing = document.querySelector('.msg textarea, #fuMenu, #stMenu'); renderList(); if(!editing) renderThread(true);
-      showApp(); writeCache(); fixDmLeadDates();
-    }, (e)=>{ console.error(e); toast('Couldn’t load your conversations.', true); showApp(); });
+      showApp(); writeCache(); fixDmLeadDates(); listenFails = 0;
+    }, (e)=>{ console.error(e); showApp();
+      // a dropped connection or an expired sign-in: try again a few times before saying anything
+      listenFails++;
+      if(e && e.code === 'permission-denied' && listenFails > 2){ toast('Your sign-in expired. Reload the page or sign in again to see your latest conversations.', true); return; }
+      if(listenFails <= 4){ setTimeout(()=>{ try { const u = firebase.auth().currentUser; if(u) u.getIdToken(true).catch(()=>{}).then(()=> listen()); else listen(); } catch(err){ listen(); } }, 1500 * listenFails); return; }
+      toast(convs.length ? 'Showing your saved conversations: the live connection dropped. Reload the page to try again.' : 'Couldn’t load your conversations. Check your connection and reload the page.', true); });
   }
   firebase.auth().onAuthStateChanged(async (u)=>{
     if(!u){ try { localStorage.removeItem(CACHE); } catch(e){ /* ignore */ } location.href = 'home.html'; return; }
