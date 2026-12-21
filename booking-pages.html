@@ -161,7 +161,8 @@
   .row .who .nt{margin-top:6px;font-size:12.5px;color:var(--slate);white-space:pre-line;}
   .row .ra{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
   .row.canceled{opacity:.55;} .tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--panel-alt);color:var(--slate);margin-left:6px;}
-  .tag.ok{background:rgba(30,158,116,.12);color:var(--ok);} .tag.bad{background:rgba(180,59,50,.1);color:var(--fail);}
+  .tag.ok{background:rgba(30,158,116,.12);color:var(--ok);} .tag.bad{background:rgba(180,59,50,.1);color:var(--fail);} .tag.warn{background:rgba(180,105,14,.12);color:#B4690E;}
+  html[data-theme="dark"] .tag.warn{color:#FFB547;}
   .sub-h{font:600 12px 'Inter',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--slate-light);margin:26px 0 10px;}
   .sub-h:first-child{margin-top:0;}
   .hint{font-size:13px;color:var(--slate);line-height:1.55;}
@@ -481,7 +482,7 @@
     const now = Date.now(), up = bookings.filter((b)=> b.status === 'booked' && b.endMs > now).sort((a, b)=> a.startMs - b.startMs);
     const past = bookings.filter((b)=> !(b.status === 'booked' && b.endMs > now)).sort((a, b)=> b.startMs - a.startMs);
     const row = (b)=> `<div class="row${b.status === 'canceled' ? ' canceled' : ''}"><div class="when"><b>${esc(dayFmt(b.startMs))}</b><small>${esc(timeFmt(b.startMs))} – ${esc(timeFmt(b.endMs))}</small></div>
-      <div class="who"><b>${esc(b.name)}${b.status === 'canceled' ? `<span class="tag bad">Canceled${b.canceledBy === 'them' ? ' by them' : ''}</span>` : b.movedFrom ? '<span class="tag">Moved</span>' : ''}</b><small>${esc(b.email)}${b.phone ? ' · ' + esc(b.phone) : ''} · ${esc(b.pageTitle || '')}</small>${answersHtml(b.answers)}${b.note ? `<div class="nt">“${esc(b.note)}”</div>` : ''}${b.cancelReason ? `<div class="nt">Reason: ${esc(b.cancelReason)}</div>` : ''}</div>
+      <div class="who"><b>${esc(b.name)}${b.status === 'canceled' ? `<span class="tag bad">Canceled${b.canceledBy === 'them' ? ' by them' : ''}</span>` : (b.movedFrom ? '<span class="tag">Moved</span>' : '') + (b.confirmedAt ? '<span class="tag ok">Confirmed</span>' : b.r24Sent && b.startMs > now ? '<span class="tag warn">Not confirmed yet</span>' : '') + ((b.watchSummary || []).length ? `<span class="tag">Watched ${Math.max(...b.watchSummary.map((w)=> w.pct || 0))}%</span>` : '')}</b><small>${esc(b.email)}${b.phone ? ' · ' + esc(b.phone) : ''} · ${esc(b.pageTitle || '')}</small>${answersHtml(b.answers)}${b.note ? `<div class="nt">“${esc(b.note)}”</div>` : ''}${b.cancelReason ? `<div class="nt">Reason: ${esc(b.cancelReason)}</div>` : ''}</div>
       <div class="ra">${b.meet && b.status === 'booked' ? `<a class="btn sm" href="${esc(b.meet)}" target="_blank" rel="noopener">Join Meet</a>` : ''}${leadUrl(b.leadPath) ? `<a class="btn sm" href="${leadUrl(b.leadPath)}">Lead</a>` : ''}<a class="btn sm" href="mailto:${esc(b.email)}">Email</a>
         ${b.status === 'booked' && b.startMs > now ? `<button class="btn sm danger" data-cancel="${esc(b.id)}">Cancel</button>` : ''}</div></div>`;
     return `<div class="sub-h">Coming up</div>${up.length ? `<div class="list">${up.map(row).join('')}</div>` : '<div class="empty"><b>No calls coming up</b>Share your booking link and booked calls show up here.</div>'}
@@ -551,7 +552,7 @@
     const hours = {}; DAYS.forEach(([k], i)=> { hours[k] = i < 5 ? [{s: '09:00', e: '17:00'}] : []; });
     return {title: 'Strategy call', slug: '', duration: 30, location: 'meet', place: '', description: '', hostName: profile.name || '', hostRole: [profile.jobTitle || profile.role || '', profile.company || ''].filter(Boolean).join(' · '),
       showPhoto: true, tz: myTz, hours, step: 30, bufferBefore: 0, bufferAfter: 0, noticeHours: 4, horizonDays: 30, maxPerDay: 0, daysOff: [], boardId: boards[0] ? boards[0].id : '',
-      askPhone: 'optional', askNote: true, questions: [], notifyUnbooked: true, notifyBooked: true, notifyDq: false, nudge: false, remind24: true, remind1: true, thanks: '', active: true,
+      askPhone: 'optional', askNote: true, questions: [], notifyUnbooked: true, notifyBooked: true, notifyDq: false, nudge: false, remind24: true, remind1: true, askConfirm: true, warnUnconfirmed: true, brief: true, thanks: '', active: true,
       dqTitle: 'Thanks for your interest', dqText: 'Based on your answers, this call isn’t the right fit right now. We’ll keep your details and reach out if that changes.', dqButtonLabel: '', dqButtonUrl: '', dqKeepLead: true, afterMode: 'palatrack', afterUrl: '', afterPass: true, dqMode: 'message', dqRedirectUrl: ''};
   }
   function openEditor(p){
@@ -633,6 +634,9 @@
       'Confirmation right after booking': 'Sent the moment they book, with the time, the place and a link to reschedule or cancel. Always on.',
       'Reminder a day before': 'An email 24 hours before the call. Reminders are the easiest way to cut no-shows.',
       'Reminder an hour before': 'An email about an hour before the call, with a button to join.',
+      'Ask them to confirm they’ll be there': 'Adds a “Yes, I’ll be there” button to the day-before reminder. People who say yes out loud show up more often, and you know who did.',
+      'A pre-call brief 30 minutes before': 'One email half an hour before every call: their answers, where they came from, how much of your VSL or pre-call video they watched, and your last DMs with them on LinkedIn or Instagram.',
+      'Warn me when they haven’t confirmed': 'If they didn’t click “Yes, I’ll be there” by 2 hours before the call, you get an email with their phone and email, so you can send a quick message and avoid a no-show.',
       'One reminder when they don’t finish booking': 'If someone fills in their details but doesn’t pick a time, they get one email an hour later with a link straight to your times.',
       'Subject': 'The subject line of this email. Leave it empty to use the text shown in grey.',
       'Message': 'Your own text for this email. Use the buttons below to insert their name, the date or the time. Leave it empty to use the text shown in grey.',
@@ -801,10 +805,13 @@
     notifications: (v)=> `<div class="sec"><h2>To your guest</h2><p class="hint">Sent from info@palatrack.com with your name; replies go to you. Click “Customize email” to write your own text or add a button, like a video to watch before the call.</p>
         ${mailRow('confirm', '', true, 'Confirmation right after booking', 'With the time in their time zone, the Meet link and a link to reschedule or cancel. Plus a Google Calendar invitation when your calendar is connected.', true)}
         ${mailRow('r24', 'remind24', v.remind24 !== false, 'Reminder a day before', 'Sent 24 hours before the call (skipped when they book less than 3 hours ahead).')}
+        ${sw('askConfirm', v.askConfirm !== false, 'Ask them to confirm they’ll be there', 'The day-before reminder gets a “Yes, I’ll be there” button. You see who confirmed under Bookings.')}
         ${mailRow('r1', 'remind1', v.remind1 !== false, 'Reminder an hour before', 'With a button to join the call.')}
         ${mailRow('nudge', 'nudge', v.nudge === true, 'One reminder when they don’t finish booking', 'An hour after they filled in their details without picking a time, with a link straight to the times. Only once.')}</div>
       <div class="sec"><h2>To you</h2><p class="hint">Emails to ${esc(myEmail || 'you')}. Everything also shows up in your notifications in PalaTrack.</p>
         ${sw('notifyBooked', v.notifyBooked !== false, 'Every new booking', 'With their answers, so you can prepare.')}
+        ${sw('brief', v.brief !== false, 'A pre-call brief 30 minutes before', 'Their answers, how they found you, what they watched on your VSL and pre-call pages, and your LinkedIn or Instagram DMs with them, in one email.')}
+        ${sw('warnUnconfirmed', v.warnUnconfirmed !== false, 'Warn me when they haven’t confirmed', '2 hours before the call, if they didn’t click “Yes, I’ll be there”, so you can send a quick message.')}
         ${sw('notifyUnbooked', v.notifyUnbooked !== false, 'Someone didn’t finish booking', 'Half an hour after they filled in their details without picking a time, with their email and phone number.')}
         ${sw('notifyDq', v.notifyDq === true, 'Someone was turned away', 'Right away, with the answers that didn’t fit.')}</div>`};
 
@@ -945,6 +952,7 @@
         const x = {subject: String(m.subject || '').trim().slice(0, 160), text: String(m.text || '').trim().slice(0, 2000), btnLabel: okBtn ? String(m.btnLabel || '').trim().slice(0, 60) : '', btnUrl: okBtn ? url.slice(0, 500) : ''};
         if(x.subject || x.text || x.btnLabel) o[k] = x; }); return o; })(),
       notifyUnbooked: v.notifyUnbooked !== false, notifyBooked: v.notifyBooked !== false, notifyDq: v.notifyDq === true, nudge: v.nudge === true, remind24: v.remind24 !== false, remind1: v.remind1 !== false,
+      askConfirm: v.askConfirm !== false, warnUnconfirmed: v.warnUnconfirmed !== false, brief: v.brief !== false,
       thanks: (v.thanks || '').slice(0, 600), dqTitle: (v.dqTitle || '').slice(0, 140), dqText: (v.dqText || '').slice(0, 1500), dqButtonLabel: (v.dqButtonLabel || '').slice(0, 60), dqButtonUrl: (v.dqButtonUrl || '').slice(0, 500), dqKeepLead: v.dqKeepLead !== false,
       afterMode: v.afterMode === 'redirect' ? 'redirect' : 'palatrack', afterUrl: String(v.afterUrl || '').trim().slice(0, 500), afterPass: v.afterPass !== false,
       dqMode: v.dqMode === 'redirect' ? 'redirect' : 'message', dqRedirectUrl: String(v.dqRedirectUrl || '').trim().slice(0, 500),

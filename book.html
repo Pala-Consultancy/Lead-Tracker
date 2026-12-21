@@ -500,7 +500,7 @@
   }
   async function confirmTime(t) {
     const go = $('bGo'), label = go ? go.innerHTML : ''; if (go) { go.disabled = true; go.innerHTML = '<span class="spin" style="width:16px;height:16px;border-color:rgba(255,255,255,.3);border-top-color:#fff"></span>'; }
-    const r = mode === 'move' ? await call({a: 'move', m: manage, start: t, tz}).catch(() => ({})) : await call({a: 'book', p: slug, s: sid, start: t, tz, v: visit}).catch(() => ({}));
+    const r = mode === 'move' ? await call({a: 'move', m: manage, start: t, tz}).catch(() => ({})) : await call({a: 'book', p: slug, s: sid, start: t, tz, v: visit, wv: watchId()}).catch(() => ({}));
     if (r.needAnswers) { questions(); window.scrollTo(0, 0); return; }
     if (r.status === 409 && r.slots) { slots = r.slots; chosen = null; pickTime(); $('eTime').textContent = r.error; return; }
     if (!r.ok) { if (go) { go.disabled = false; go.innerHTML = label; } $('eTime').textContent = r.error || 'Something went wrong. Try again.'; return; }
@@ -531,10 +531,30 @@
   }
 
   // ---------- from the confirmation email: reschedule or cancel ----------
+  // the id your video pages use for this visitor: sent with the booking, so the host sees what they watched
+  function watchId() {
+    try { let v = localStorage.getItem('vslVid'); if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('vslVid', v); } return v; } catch (e) { return ''; }
+  }
+  const wantConfirm = q.get('c') === '1';
   function manageView(msg) {
     mode = 'manage'; chosen = null; side();
     const b = booking, gone = b.status !== 'booked';
-    $('main').innerHTML = `<div class="fade"><h2>${gone ? 'This call was canceled' : 'Your booked call'}</h2><p class="lead">${msg ? esc(msg) : gone ? 'You can book a new time whenever you like.' : 'Reschedule or cancel below.'}</p>
+    // from the reminder: "Yes, I'll be there"
+    if (wantConfirm && !gone && b.canMove !== false && !msg) {
+      $('main').innerHTML = `<div class="fade"><h2>${b.confirmed ? 'You’re confirmed' : 'Will you be there?'}</h2>
+        <p class="lead">${b.confirmed ? 'Thanks for letting us know. See you then.' : 'One click lets your host know you’re coming.'}</p>
+        <div class="sum"><div><span>What</span><b>${esc(page.title)} · ${page.duration} min</b></div><div><span>When</span><b>${esc(whenLine(b.start))}<br><small style="color:var(--ink3);font-weight:400">${esc(tz.replace(/_/g, ' '))}</small></b></div>
+          ${b.meet ? `<div><span>Where</span><b><a href="${esc(b.meet)}" target="_blank" rel="noopener">${esc(b.meet)}</a></b></div>` : ''}</div>
+        <div class="acts">${b.confirmed ? '' : '<button class="btn" id="bYes">Yes, I’ll be there</button>'}<button class="btn ghost" id="bOther">${b.confirmed ? 'Reschedule or cancel' : 'I can’t make it'}</button></div>
+        <div class="err" id="eMan" role="alert"></div></div>`;
+      const y = $('bYes');
+      if (y) y.onclick = async () => { y.disabled = true; const r = await call({a: 'confirm', m: manage}).catch(() => ({}));
+        if (!r.ok) { y.disabled = false; $('eMan').textContent = r.error || 'Something went wrong. Try again.'; return; }
+        b.confirmed = true; manageView('Thanks, you’re confirmed. See you then.'); };
+      $('bOther').onclick = () => manageView(' ');
+      return;
+    }
+    $('main').innerHTML = `<div class="fade"><h2>${gone ? 'This call was canceled' : 'Your booked call'}</h2><p class="lead">${msg && msg.trim() ? esc(msg) : gone ? 'You can book a new time whenever you like.' : (b.confirmed ? 'You confirmed you’ll be there. ' : '') + 'Reschedule or cancel below.'}</p>
       <div class="sum"><div><span>What</span><b>${esc(page.title)} · ${page.duration} min</b></div><div><span>When</span><b>${esc(whenLine(b.start))}<br><small style="color:var(--ink3);font-weight:400">${esc(tz.replace(/_/g, ' '))}</small></b></div>
         ${b.meet && !gone ? `<div><span>Where</span><b><a href="${esc(b.meet)}" target="_blank" rel="noopener">${esc(b.meet)}</a></b></div>` : ''}</div>
       ${gone ? '' : b.canMove === false ? '<p class="note">This call has already taken place.</p>' : `<div class="acts"><button class="btn" id="bMove">Reschedule</button><button class="btn ghost" id="bCancel">Cancel the call</button></div>
