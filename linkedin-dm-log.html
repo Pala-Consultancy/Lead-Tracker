@@ -1358,7 +1358,7 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
       const parts = String((c.prospect || {}).name || '').split(/\s+/).filter((w)=> w.length >= 3);
       const hide = parts.length ? new RegExp('\\b(' + [String(c.prospect.name).trim()].concat(parts).map(reEsc).join('|') + ')\\b', 'gi') : null;
       const clean = (t)=> { t = String(t || ''); return hide ? t.replace(hide, '{name}') : t; };
-      const outcome = c.closed ? 'won' : c.lost ? 'lost' : c.noShow ? 'noShow' : c.deal || c.booked ? 'booked' : c.notNow ? 'notNow' : ft ? 'replied' : 'none';
+      const outcome = c.closed ? 'won' : c.lost ? 'lost' : c.noShow ? 'noShow' : c.booked ? 'booked' : c.notNow ? 'notNow' : ft ? 'replied' : 'none';
       if(startedBy === 'me'){ S.startedByYou++; if(ft) S.gotReply++; } if(c.booked || c.closed) S.callsBooked++; if(c.closed) S.won++; if(c.lost) S.lost++;
       return {ref: c.id, who: 'Prospect ' + (i + 1), headline: clean((c.prospect || {}).headline || ''), startedBy, outcome,
         flags: {booked: !!(c.booked || c.closed), won: !!c.closed, lost: !!c.lost, notNow: !!c.notNow, noShow: !!(c.noShow || c.noShowCount)},
@@ -1663,6 +1663,14 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
     const chk = ()=>{ const ok = !!wonInp.value && wonInp.value <= ymd(Date.now()); saveB.disabled = !ok; wonInp.classList.toggle('bad', !ok); };
     wonInp.addEventListener('input', chk); wonInp.addEventListener('change', chk); chk();
   }
+  function askDeal(c){
+    const nm = first(c.prospect.name), pre = c.deal ? !!c.deal.call : !!c.booked;
+    const d = ocDialog(`<h3>Deal in progress with ${esc(nm)}</h3><p>Has a call been booked with ${esc(nm)}? This decides if it counts as a booked call in your numbers.</p>
+      <div class="oc-reasons oc-deal"><button type="button" data-call="1" class="${pre ? 'on' : ''}">Yes, a call was booked</button><button type="button" data-call="0" class="${pre ? '' : 'on'}">No, not yet</button></div>`, ()=>{
+      const on = d.querySelector('[data-call].on'); setStage('deal', on ? on.dataset.call === '1' : pre); });
+    d.querySelector('.oc-deal').addEventListener('click', (e)=>{ const b = e.target.closest('[data-call]'); if(!b) return; d.querySelectorAll('[data-call]').forEach((x)=> x.classList.toggle('on', x === b)); });
+    const sk = d.querySelector('[data-oc="skip"]'); if(sk) sk.textContent = 'Cancel';
+  }
   function askReason(c){
     const nm = first(c.prospect.name), cur0 = (c.lost && c.lost.reason) || '';
     const d = ocDialog(`<h3>Why was this lost?</h3><p>${esc(nm)} moved to Lost. One tap tells your statistics where your deals go.</p>
@@ -1700,12 +1708,14 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
   const stageOf = (c)=> c.closed ? 'closed' : c.lost ? 'lost' : c.noShow ? 'noshow' : c.deal ? 'deal' : c.booked ? 'booked' : c.notNow ? 'notnow' : c.slow ? 'slow' : '';
   // a slow replier: still in conversation, they just take their time (the follow-up nudge waits 14 days instead of 7)
   const ghostDays = (c)=> c.slow ? 14 : 7;
-  function setStage(stage){                                                  // '' | 'slow' | 'booked' | 'noshow' | 'closed' | 'lost' | 'notnow'
+  function setStage(stage, dealCall){                                                  // '' | 'slow' | 'booked' | 'noshow' | 'closed' | 'lost' | 'notnow'
     const c = cur(); if(!c) return; const now = new Date().toISOString(), was = stageOf(c);
-    if(stage === was){ if(stage === 'closed') askValue(c); else if(stage === 'lost') askReason(c); return; }   // picking it again: edit the value or the reason
+    // "Deal in progress" means different things to different people: ask whether a call was booked, so the numbers add up
+    if(stage === 'deal' && dealCall === undefined){ askDeal(c); return; }
+    if(stage === was && stage !== 'deal'){ if(stage === 'closed') askValue(c); else if(stage === 'lost') askReason(c); return; }   // picking it again: edit the value or the reason
     // "deal in progress": the call happened and you're working on the deal (a proposal, a second call, waiting for a yes)
     if(stage !== 'deal') c.deal = null;
-    if(stage === 'deal'){ c.booked = c.booked || {at: now}; c.deal = {at: now}; c.closed = null; c.lost = null; c.noShow = null; c.notNow = null; }
+    if(stage === 'deal'){ c.booked = dealCall ? (c.booked || {at: now}) : null; c.deal = {at: (c.deal && c.deal.at) || now, call: !!dealCall}; c.closed = null; c.lost = null; c.noShow = null; c.notNow = null; }
     else if(stage === 'closed'){ c.closed = {at: now}; if(!c.booked) c.booked = {at: now}; c.lost = null; c.noShow = null; c.notNow = null; }
     else if(stage === 'lost'){ c.lost = {at: now}; c.closed = null; c.noShow = null; c.notNow = null; }          // a lost deal keeps its booked call (if there was one)
     else if(stage === 'noshow'){ c.booked = c.booked || {at: now}; c.noShow = {at: now}; c.noShowCount = (c.noShowCount || 0) + 1; c.closed = null; c.lost = null; c.notNow = null; }
@@ -1719,10 +1729,10 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
     // a slow replier is still in conversation: the board stays as it is too
     const inBoard = stage === 'notnow' || stage === 'slow' ? false : ((was === 'notnow' || was === 'slow') && stage === '') ? false
       : stage === 'noshow' ? boardFlags(c, {noShow: true, showedUp: false, contacted: true})            // the board keeps "Call booked", with the no-show marked
-      : boardStatus(c, stage === 'closed' ? 'Won' : stage === 'lost' ? 'Lost' : stage === 'booked' || stage === 'deal' ? 'Call booked' : 'Contacted');
+      : boardStatus(c, stage === 'closed' ? 'Won' : stage === 'lost' ? 'Lost' : stage === 'booked' || (stage === 'deal' && dealCall) ? 'Call booked' : 'Contacted');
     renderThread(true); renderList();
     const nm = first(c.prospect.name), also = inBoard ? ': also updated in your board' : '';
-    toast(stage === 'slow' ? `🐢 ${nm} is marked as a slow replier: the follow-up reminder now waits 14 days instead of 7.` : stage === 'notnow' ? `💤 ${nm} is marked as not a good fit right now. Tip: add a 🔔 follow-up to check back later.` : stage === 'closed' ? `🏆 Closed with ${nm}${inBoard ? ': marked as Won in your board' : ''}. Congrats!` : stage === 'lost' ? `${nm} is marked as lost${inBoard ? ', and as Lost in your board' : ''}. On to the next one.` : stage === 'noshow' ? `🚫 ${nm} didn’t show up${inBoard ? ': marked as a no-show in your board' : ''}. Tip: send a friendly message to rebook.` : stage === 'booked' ? `🎉 Call booked with ${nm}${also}.` : `Status cleared for ${nm}${also}.`);
+    toast(stage === 'slow' ? `🐢 ${nm} is marked as a slow replier: the follow-up reminder now waits 14 days instead of 7.` : stage === 'notnow' ? `💤 ${nm} is marked as not a good fit right now. Tip: add a 🔔 follow-up to check back later.` : stage === 'closed' ? `🏆 Closed with ${nm}${inBoard ? ': marked as Won in your board' : ''}. Congrats!` : stage === 'lost' ? `${nm} is marked as lost${inBoard ? ', and as Lost in your board' : ''}. On to the next one.` : stage === 'noshow' ? `🚫 ${nm} didn’t show up${inBoard ? ': marked as a no-show in your board' : ''}. Tip: send a friendly message to rebook.` : stage === 'deal' ? `${nm}: deal in progress${dealCall ? ', counted as a booked call' : ', no call booked yet'}${also}.` : stage === 'booked' ? `🎉 Call booked with ${nm}${also}.` : `Status cleared for ${nm}${also}.`);
     if(stage === 'closed') askValue(c); else if(stage === 'lost') askReason(c);
   }
   function openStatus(anchor){
@@ -1731,7 +1741,7 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
     const m = document.createElement('div'); m.id = 'stMenu'; m.className = 'st-menu'; m.setAttribute('role', 'menu');
     m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(12, innerWidth - r.right) + 'px';
     const opt = (k, ic, label, sub)=> `<button type="button" role="menuitemradio" aria-checked="${stage === k}" data-stage="${k}" class="${stage === k ? 'on' : ''}"><span class="ic">${ic}</span><span><b>${label}</b><small>${sub}</small></span>${stage === k ? '<span class="ck">✓</span>' : ''}</button>`;
-    m.innerHTML = opt('', '💬', 'In conversation', 'No call booked yet') + opt('slow', '🐢', 'Slow replier', 'They reply, but take their time') + opt('booked', '📅', 'Call booked', 'They booked a call with you') + opt('noshow', '🚫', 'No-show', 'They didn’t show up to the call') + opt('deal', '💼', 'Deal in progress', 'You’re working on closing the deal') +
+    m.innerHTML = opt('', '💬', 'In conversation', 'No call booked yet') + opt('slow', '🐢', 'Slow replier', 'They reply, but take their time') + opt('booked', '📅', 'Call booked', 'They booked a call with you') + opt('noshow', '🚫', 'No-show', 'They didn’t show up to the call') + opt('deal', '💼', 'Deal in progress', stage === 'deal' ? (c.deal && c.deal.call ? 'With a booked call · click to change' : 'No call booked yet · click to change') : 'You’re working on closing the deal') +
       opt('closed', '🏆', 'Closed', stage === 'closed' ? (c.closed.value ? `${money(c.closed.value)} · click to edit the value` : 'Click to add the deal value') : 'They became a client (Won)') +
       opt('lost', '❌', 'Lost', stage === 'lost' ? (c.lost.reason ? `${c.lost.reason} · click to change the reason` : 'Click to add a reason') : 'The deal didn’t go through') + opt('notnow', '💤', 'Not a good fit now', 'Not the right moment: check back later');
     document.body.appendChild(m);
