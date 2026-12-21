@@ -779,6 +779,16 @@
   .px-hero h1{font-size:40px;}
   .px-q p{padding-right:8px;}
 }
+
+/* premium pass: no NEW badges; the comparison opens with the main groups, the rest one click away */
+html .px-new{display:none !important;}
+.px-table tr.px-more{display:none;}
+.px-table.open tr.px-more{display:table-row;}
+.px-showall{display:flex;justify-content:center;padding:22px 0 4px;}
+.px-showall button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:12px;background:#fff;border:1px solid rgba(12,14,19,.12);font:600 14.5px 'Inter',sans-serif;color:#0C0E13;}
+.px-showall button:hover{border-color:rgba(12,14,19,.3);}
+.px-showall svg{width:16px;height:16px;transition:transform .2s;}
+.px-showall.open svg{transform:rotate(180deg);}
 </style>
 </head>
 
@@ -921,6 +931,7 @@
 <tr><th scope="row"><b>Dedicated account manager</b><span>A single point of contact who knows your account and can help any time.</span></th><td><span class="px-no" aria-label="Not included"></span></td><td><span class="px-no" aria-label="Not included"></span></td><td class="px-hl"><span class="px-no" aria-label="Not included"></span></td><td><svg class="px-ck" viewBox="0 0 24 24" aria-label="Included"><path d="M20 6 9 17l-5-5"/></svg></td></tr>
         </tbody>
       </table>
+      <div class="px-showall" id="pxShowAll"><button type="button" aria-expanded="false"><span>Show all features</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
     </div>
   </section>
 
@@ -951,7 +962,7 @@
         <p>The CRM for LinkedIn outreach. Every conversation, turned into pipeline.</p>
         <a class="lx-btn lx-btn-dark lx-btn-s" href="signup.html">Get started free</a>
       </div>
-      <nav class="lx-foot-col" aria-label="Product"><b>Product</b><a href="features.html">Features</a><a href="benefits.html">Why PalaTrack</a><a href="chrome-extension.html">Chrome extension</a><a href="pricing.html">Pricing</a><a href="#demoVideo">Watch the demo</a></nav>
+      <nav class="lx-foot-col" aria-label="Product"><b>Product</b><a href="features.html">Features</a><a href="benefits.html">Why PalaTrack</a><a href="chrome-extension.html">Chrome extension</a><a href="pricing.html">Pricing</a><a href="index.html#demoVideo">Watch the demo</a></nav>
       <nav class="lx-foot-col" aria-label="Company"><b>Company</b><a href="about.html">About us</a><a href="support.html">Support</a><a href="sitemap.html">Site map</a><a href="boards.html?login=1">Log in</a></nav>
       <nav class="lx-foot-col" aria-label="Legal"><b>Legal</b><a href="terms-of-service.html">Terms of Service</a><a href="privacy-policy.html">Privacy Notice</a><a href="cookie-notice.html">Cookie Notice</a><a href="cookie-notice.html">Cookie Settings</a></nav>
     </div>
@@ -992,6 +1003,18 @@
 <script>
   // phones: compare one plan at a time
   (function(){var w=document.querySelector('.px-tablewrap');document.querySelectorAll('.px-seg button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.px-seg button').forEach(function(x){x.classList.toggle('on',x===b);});w.setAttribute('data-c',b.getAttribute('data-c'));});});})();
+</script>
+<script>
+/* the comparison table: the first three groups are open, the rest folds out with "Show all features" */
+(function(){ var t = document.querySelector('.px-table'), box = document.getElementById('pxShowAll'); if(!t || !box) return;
+  var rows = [].slice.call(t.querySelectorAll('tbody tr')), g = 0;
+  rows.forEach(function(r){ if(r.classList.contains('px-grp')) g++; if(g > 3) r.classList.add('px-more'); });
+  if(g <= 3) { box.remove(); return; }
+  var b = box.querySelector('button'), lbl = b.querySelector('span');
+  b.onclick = function(){ var open = !t.classList.contains('open'); t.classList.toggle('open', open); box.classList.toggle('open', open);
+    b.setAttribute('aria-expanded', open); lbl.textContent = open ? 'Show fewer features' : 'Show all features';
+    if(!open) t.scrollIntoView({behavior: 'smooth', block: 'start'}); };
+})();
 </script>
 </body>
 </html>
