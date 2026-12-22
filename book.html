@@ -386,7 +386,7 @@
   function details() {
     mode = 'details'; side();
     const ph = page.askPhone, who = (page.host && page.host.name) || 'we';
-    const v = me || {};
+    const v = me || {name: preName};
     $('main').innerHTML = `${stepsBar(1)}<div class="fade"><h2>Choose your time slot</h2><p class="lead">Fill in your details to choose your time slot.</p>
       <form id="fDet" novalidate>
         <div class="f half"><label for="iName">Name</label><input type="text" id="iName" autocomplete="name" maxlength="120" value="${esc(v.name || '')}" required></div>
@@ -575,7 +575,9 @@
 
   // ---------- start ----------
   // ---------- visits, for the owner's analytics (never their own visits) ----------
-  let visit = '', tracked = {};
+  let visit = '', tracked = {}, preName = '';
+  // a personal link from the host's DM log (l=li_… or ig_…): the visit is linked to that conversation and their name is filled in
+  const plink = /^(li|ig)_[A-Za-z0-9]{10,40}$/.test(q.get('l') || '') ? q.get('l') : '';
   const rid = (n) => { const a = new Uint8Array(n); (window.crypto || {getRandomValues: (x) => x.map(() => Math.random() * 256)}).getRandomValues(a); return [...a].map((x) => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[x % 62]).join(''); };
   function deviceInfo() {
     const ua = navigator.userAgent || '', touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
@@ -600,11 +602,13 @@
     try { refHost = ref ? new URL(ref).hostname : ''; } catch (e) { /* ignore */ }
     const utm = {}; ['source', 'medium', 'campaign', 'content', 'term'].forEach((k) => { const x = q.get('utm_' + k); if (x) utm[k] = x; });
     if (!utm.source) { const x = q.get('ref') || q.get('source') || q.get('src'); if (x) utm.source = x; }
+    if (!utm.source && plink) { utm.source = plink.startsWith('li_') ? 'linkedin' : 'instagram'; utm.medium = 'dm'; }
     const vtz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
     let country = TZC[vtz] || '';
     if (!country) for (const l of navigator.languages || []) { const m = /-([A-Z]{2})$/i.exec(l || ''); if (m) { country = m[1].toUpperCase(); break; } }
     const dv = deviceInfo();
-    call({a: 'track', p: slug, v: visit, e: 'view', i: Object.assign({ref: ref.slice(0, 300), refHost, utm, country, tz: vtz, lang: navigator.language || '', screen: `${screen.width}x${screen.height}`, returning, vid}, dv)}).catch(() => {});
+    call(Object.assign({a: 'track', p: slug, v: visit, e: 'view', i: Object.assign({ref: ref.slice(0, 300), refHost, utm, country, tz: vtz, lang: navigator.language || '', screen: `${screen.width}x${screen.height}`, returning, vid}, dv)}, plink ? {l: plink} : {}))
+      .then((r) => { if (r && r.who && r.who.name && !me) { preName = r.who.name; const n = $('iName'); if (n && !n.value) n.value = preName; } }).catch(() => {});
   }
   const track = (e) => { if (visit && !tracked[e]) { tracked[e] = 1; call({a: 'track', p: slug, v: visit, e}).catch(() => {}); } };
 

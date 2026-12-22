@@ -726,6 +726,22 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
   .an-leak-t{text-transform:none !important;letter-spacing:0 !important;font-size:12.5px !important;font-weight:600 !important;color:#B42318;}
   html[data-theme="dark"] .an-leak{background:var(--panel-alt) !important;} html[data-theme="dark"] .an-leak-t{color:#F2877F;}
   .an-fn-s{background:var(--panel-alt) !important;}
+
+  /* personal booking links */
+  .bl-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--li-ink2);background:none;color:var(--li-ink2);font:600 13.5px inherit;white-space:nowrap;cursor:pointer;}
+  .bl-btn svg{width:15px;height:15px;} .bl-btn:hover{background:rgba(0,0,0,.04);}
+  .bl-btn.opened{border-color:#B45309;color:#B45309;background:rgba(180,83,9,.06);} .bl-btn.booked{border-color:#0E7A55;color:#0E7A55;}
+  .bl-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 16px;font-size:13.5px;background:rgba(180,83,9,.07);border-bottom:1px solid var(--li-line);color:var(--li-ink);}
+  .bl-bar.ok{background:rgba(14,122,85,.07);} .bl-bar span{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;} .bl-bar svg{width:15px;height:15px;}
+  .bl-menu{width:340px;max-width:calc(100vw - 24px);}
+  .bl-p{margin:6px 0 12px;font-size:12.5px;line-height:1.5;color:var(--li-ink2);} .bl-st{margin:-4px 0 12px;font-size:12.5px;font-weight:600;color:#B45309;}
+  .bl-list{display:flex;flex-direction:column;gap:6px;}
+  .bl-pg{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--li-line);background:none;cursor:pointer;font:inherit;color:inherit;}
+  .bl-pg:hover,.bl-pg.on{border-color:var(--li-ink2);} .bl-pg span{flex:1;min-width:0;} .bl-pg b{display:block;font-size:13.5px;} .bl-pg small{display:block;font-size:12px;color:var(--li-ink2);margin-top:2px;}
+  .bl-pg em{font-style:normal;font-size:12.5px;font-weight:600;color:#0A66C2;}
+  html[data-theme="dark"] .bl-bar{background:rgba(245,158,11,.1);} html[data-theme="dark"] .bl-bar.ok{background:rgba(76,195,138,.1);}
+  html[data-theme="dark"] .bl-btn.opened,html[data-theme="dark"] .bl-st{color:#F5B454;border-color:#F5B454;} html[data-theme="dark"] .bl-btn.booked{color:#4CC38A;border-color:#4CC38A;}
+  @media (max-width:900px){ .bl-btn{padding:0 9px;font-size:12.5px;} .bl-btn span{display:none;} }
 </style>
 </head>
 <body>
@@ -1035,6 +1051,7 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
   // Everything is worked out from your logged conversations; the period counts conversations by when they started.
   let anPeriod = (()=>{ try { return localStorage.getItem('ptDmPeriod') || '30'; } catch(e){ return '30'; } })();
   const IC = {
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     people: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     reply: '<polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
@@ -1199,7 +1216,7 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
         <div class="an-fn-s s${i + 1}"><span>${st.k}</span><b>${st.v}</b><i style="--w:${fC ? Math.max(st.v ? 6 : 0, Math.min(100, Math.round(st.v / fC * 100))) : 0}%"></i></div>`).join('')}</div>`;
     // ---- today's to-do ----
     const todo = [['bell', fuDue, `follow-up${fuDue === 1 ? '' : 's'} due`, 'fu'], ['clock', ghost, `${ghost === 1 ? 'person hasn’t' : 'people haven’t'} replied in a week`, 'wait'],
-      ['cal', noOutcome, `call${noOutcome === 1 ? '' : 's'} without an outcome`, 'booked'], ['pause', recheck, `“not a good fit” to check back on`, 'notnow']].filter((t)=> t[1] > 0);
+      ['cal', noOutcome, `call${noOutcome === 1 ? '' : 's'} without an outcome`, 'booked'], ['link', convs.filter(linkOpen).length, `opened your booking link but didn’t book`, 'opened'], ['pause', recheck, `“not a good fit” to check back on`, 'notnow']].filter((t)=> t[1] > 0);
     const periodTxt = anPeriod === 'all' ? 'All time' : `Last ${anPeriod} days`;
     box.innerHTML = `<div class="an-head"><div><h2>Performance</h2><p>${anPeriod === 'all' ? 'All your logged conversations' : `Conversations started in the last ${anPeriod} days`} · ${n} conversation${n === 1 ? '' : 's'}</p></div>
         <div class="an-seg" role="radiogroup" aria-label="Period">${P.map(([k, l])=> `<button type="button" role="radio" aria-checked="${anPeriod === k}" class="${anPeriod === k ? 'on' : ''}" data-period="${k}">${l}</button>`).join('')}</div></div>
@@ -1269,7 +1286,7 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
   const VIEW_NAMES = {all: 'All', wait: 'Waiting', slow: 'Slow repliers', fu: 'Follow-up', booked: 'Booked', closed: 'Closed', lost: 'Lost', notnow: 'Not a fit'};
   const normName = (n)=> String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const normUrl = (u)=> String(u || '').toLowerCase().replace(/[?#].*$/, '').replace(/\/+$/, '');
-  function inViewNow(c){ return view === 'fu' ? !!(c.followUp && c.followUp.due) : view === 'wait' ? isWaiting(c) : view === 'booked' ? !!c.booked && !c.closed && !c.lost : view === 'closed' ? !!c.closed : view === 'lost' ? !!c.lost : view === 'notnow' ? !!c.notNow : view === 'slow' ? !!c.slow && !c.closed && !c.lost && !c.notNow : true; }
+  function inViewNow(c){ return view === 'opened' ? linkOpen(c) : view === 'fu' ? !!(c.followUp && c.followUp.due) : view === 'wait' ? isWaiting(c) : view === 'booked' ? !!c.booked && !c.closed && !c.lost : view === 'closed' ? !!c.closed : view === 'lost' ? !!c.lost : view === 'notnow' ? !!c.notNow : view === 'slow' ? !!c.slow && !c.closed && !c.lost && !c.notNow : true; }
   function dmStage(c){ const ms = c.messages || [], mine = ms.some((m)=> m.from === 'me'), theirs = ms.some((m)=> m.from === 'them');
     return {status: c.closed ? 'Won' : c.lost ? 'Lost' : (c.booked || c.noShow) ? 'Call booked' : (mine || theirs) ? 'Contacted' : 'New', contacted: mine, replied: theirs}; }
   let tbOpening = false;
@@ -1524,10 +1541,10 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
     const slowCount = convs.filter((c)=> c.slow && !c.closed && !c.lost && !c.notNow).length;
     const tab = (k, label, n)=> `<button type="button" data-view="${k}" class="${view === k ? 'on' : ''}" title="${label}" aria-label="${label}${n ? ' (' + n + ')' : ''}">${ICON[k] ? `<i>${ICON[k]}</i>` : ''}${!ICON[k] || view === k ? `<em>${label}</em>` : ''}${n ? ` <span>${n}</span>` : ''}</button>`;
     const np = $('npChip'); if(np){ const t = newPeopleSince(0), w = newPeopleSince(6); np.innerHTML = `New people: <b>${t}</b> today · <b>${w}</b> this week`; np.hidden = !convs.length; }
-    const tb = $('listTabs'); if(tb) tb.innerHTML = tab('all', 'All', 0) + tab('wait', 'Waiting', waitCount) + tab('slow', 'Slow repliers', slowCount) + tab('fu', 'Follow-up', fuCount) + tab('booked', 'Booked', bookCount) + tab('closed', 'Closed', closedCount) + tab('lost', 'Lost', lostCount) + tab('notnow', 'Not a fit', notNowCount);
+    const tb = $('listTabs'); if(tb) tb.innerHTML = tab('all', 'All', 0) + tab('wait', 'Waiting', waitCount) + tab('slow', 'Slow repliers', slowCount) + tab('fu', 'Follow-up', fuCount) + (convs.some(linkOpen) ? tab('opened', 'Opened link', convs.filter(linkOpen).length) : '') + tab('booked', 'Booked', bookCount) + tab('closed', 'Closed', closedCount) + tab('lost', 'Lost', lostCount) + tab('notnow', 'Not a fit', notNowCount);
     if(tb){ const on = tb.querySelector('.on'); if(on) on.scrollIntoView({block: 'nearest', inline: 'nearest'});
       tb.classList.toggle('more', tb.scrollWidth > tb.clientWidth + 1 && tb.scrollLeft + tb.clientWidth < tb.scrollWidth - 1); }
-    const inView = (c)=> view === 'fu' ? !!(c.followUp && c.followUp.due) : view === 'wait' ? isWaiting(c) : view === 'booked' ? !!c.booked && !c.closed && !c.lost : view === 'closed' ? !!c.closed : view === 'lost' ? !!c.lost : view === 'notnow' ? !!c.notNow : view === 'slow' ? !!c.slow && !c.closed && !c.lost && !c.notNow : true;
+    const inView = (c)=> view === 'opened' ? linkOpen(c) : view === 'fu' ? !!(c.followUp && c.followUp.due) : view === 'wait' ? isWaiting(c) : view === 'booked' ? !!c.booked && !c.closed && !c.lost : view === 'closed' ? !!c.closed : view === 'lost' ? !!c.lost : view === 'notnow' ? !!c.notNow : view === 'slow' ? !!c.slow && !c.closed && !c.lost && !c.notNow : true;
     const list = convs.filter((c)=> inView(c) && (!q || (c.prospect.name + ' ' + (c.prospect.headline || '') + ' ' + (c.lastText || '')).toLowerCase().includes(q)))
       .sort(view === 'fu' ? (a, b)=> String(a.followUp.due).localeCompare(String(b.followUp.due))        // the most urgent first
         : view === 'wait' ? (a, b)=> String(a.lastAt).localeCompare(String(b.lastAt))                      // the longest wait first
@@ -1568,8 +1585,9 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
         ${p.profileUrl ? `<a class="ib" href="${esc(p.profileUrl)}" target="_blank" rel="noopener" title="Open their Instagram profile" aria-label="Open their Instagram profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg></a>` : ''}
         <button type="button" class="bk-btn${c.closed ? ' won' : c.lost ? ' lost' : c.noShow ? ' ns' : c.deal ? ' deal' : c.booked ? ' on' : c.notNow ? ' nn' : ''}" id="stBtn" aria-haspopup="true" title="Status">${c.closed ? 'Closed' + (c.closed.value ? ' · ' + money(c.closed.value) : '') : c.lost ? 'Lost' + (c.lost.reason ? ' · ' + esc(c.lost.reason) : '') : c.noShow ? 'No-show' : c.deal ? 'Deal in progress' : c.booked ? 'Call booked' : c.notNow ? 'Not a good fit now' : c.slow ? 'Slow replier' : 'Status'} ▾</button>
         <button type="button" class="fu-btn${c.followUp && c.followUp.due ? ' on' : ''}" id="fuBtn" aria-haspopup="true">${c.followUp && c.followUp.due ? esc(fuLabel(c.followUp).text) : 'Follow up'}</button>
+        <button type="button" class="bl-btn${linkOpen(c) ? ' opened' : c.bookingLink && c.bookingLink.bookedAt ? ' booked' : ''}" id="blBtn" aria-haspopup="true" title="Copy a booking link made for this person"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Booking link</span></button>
         <button type="button" class="ib" id="editP" title="Edit prospect" aria-label="Edit prospect">✎</button><button type="button" class="ib" id="delC" title="Delete this conversation" aria-label="Delete this conversation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>
-      ${c.followUp && c.followUp.due ? (()=>{ const f = fuLabel(c.followUp); return `<div class="fu-bar ${f.cls}"><span><b>Follow up ${f.cls === 'late' ? '' : (f.text === 'Today' || f.text === 'Tomorrow' ? f.text.toLowerCase() : 'on ' + esc(f.text))}${f.cls === 'late' ? esc(f.text.toLowerCase()) : ''}</b>${c.followUp.note ? ' · ' + esc(c.followUp.note) : ''}</span><button type="button" class="fu-done" id="fuDone">✓ Done</button></div>`; })() : ''}
+      ${linkBar(c)}${c.followUp && c.followUp.due ? (()=>{ const f = fuLabel(c.followUp); return `<div class="fu-bar ${f.cls}"><span><b>Follow up ${f.cls === 'late' ? '' : (f.text === 'Today' || f.text === 'Tomorrow' ? f.text.toLowerCase() : 'on ' + esc(f.text))}${f.cls === 'late' ? esc(f.text.toLowerCase()) : ''}</b>${c.followUp.note ? ' · ' + esc(c.followUp.note) : ''}</span><button type="button" class="fu-done" id="fuDone">✓ Done</button></div>`; })() : ''}
       <div class="th-body" id="thBody"><div class="th-profile">${avatar(p.name, p.photo)}<b>${nameHTML}${p.degree ? `<span class="deg"> · ${esc(p.degree)}</span>` : ''}</b>${p.headline ? `<span class="hl">${esc(p.headline)}</span>` : ''}
           <span class="pl">${p.lead ? `<svg class="pl-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>${esc(p.lead.boardName || 'Lead')}` : ''}${p.lead && p.profileUrl ? ' · ' : ''}${p.profileUrl ? `<a href="${esc(p.profileUrl)}" target="_blank" rel="noopener">View profile</a>` : ''}</span></div>
         ${html || `<div class="dm-empty" style="padding:28px 10px">Log your conversation with ${esc(first(p.name))}: your messages and ${esc(first(p.name))}’s replies, in order.</div>`}</div>
@@ -1614,6 +1632,8 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
     if(e.target.closest('#editP')){ openProspectDialog(cur()); return; }
     const tv = e.target.closest('[data-view]'); if(tv){ view = tv.dataset.view; renderList(); return; }
     if(e.target.closest('#fuBtn')){ openFollowUp(e.target.closest('#fuBtn')); return; }
+    if(e.target.closest('#blBtn')){ openBookLink(e.target.closest('#blBtn')); return; }
+    if(e.target.closest('[data-blfu]')){ const fb = $('fuBtn'); if(fb) openFollowUp(fb); return; }
     if(e.target.closest('#stBtn')){ openStatus(e.target.closest('#stBtn')); return; }
     if(e.target.closest('#pasteBtn')){ openPaste(cur()); return; }
     if(e.target.closest('#fuDone')){ const c = cur(); if(!c) return; c.followUp = null; save(c, {followUp: null}); renderThread(true); renderList(); toast('Follow-up done.'); return; }
@@ -1801,6 +1821,50 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
   }
 
   // ---------- follow-ups: pick when ----------
+  // ---------- personal booking links: one link per person, so you see when they open it ----------
+  const BL_PRE = 'ig_';
+  let bkPages = null;
+  // opened your link in the last 14 days, and no call booked yet
+  function linkOpen(c){ const l = c && c.bookingLink; return !!(l && l.firstAt && !l.bookedAt && !c.booked && !c.closed && !c.lost && Date.now() - (l.lastAt || l.firstAt) < 14 * 864e5); }
+  const agoTxt = (t)=> { const m = (Date.now() - t) / 60000; if(m < 1) return 'just now'; if(m < 60) return Math.round(m) + ' min ago'; if(m < 1440) return Math.round(m / 60) + ' h ago';
+    const d = Math.round(m / 1440); return d === 1 ? 'yesterday' : d + ' days ago'; };
+  function linkBar(c){
+    const l = c.bookingLink; if(!l || !l.firstAt) return '';
+    if(l.bookedAt) return `<div class="bl-bar ok"><span>${svg('cal')}<b>Booked a call through your booking link</b>${l.callStart ? ' · ' + esc(new Date(l.callStart).toLocaleString(undefined, {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})) : ''}</span></div>`;
+    if(c.booked || c.closed || c.lost) return '';
+    return `<div class="bl-bar"><span><b>Opened your booking link ${esc(agoTxt(l.lastAt || l.firstAt))}</b>${(l.opens || 1) > 1 ? ` · ${l.opens} times` : ''}, didn’t book yet</span><button type="button" class="btn sm" data-blfu>Set a follow-up</button></div>`;
+  }
+  async function loadBkPages(){
+    if(bkPages) return bkPages;
+    const q = await db.collection('bookingPages').where('createdBy', '==', me).get();
+    bkPages = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((p)=> !p.draft && p.slug && (!p.workspaceId || p.workspaceId === wsId)).sort((a, b)=> String(a.title || '').localeCompare(b.title || ''));
+    return bkPages;
+  }
+  async function copyBookLink(c, pg){
+    const url = `https://www.palatrack.com/book?p=${encodeURIComponent(pg.slug)}&l=${BL_PRE}${c.id}`;
+    try { localStorage.setItem('ptBlPage', pg.id); } catch(e){ /* fine */ }
+    try { await navigator.clipboard.writeText(url); toast(`Booking link for ${first(c.prospect.name)} copied. Paste it in your message: you’ll see here when they open it.`); }
+    catch(e){ if(window.ptDialog && window.ptDialog.copy) window.ptDialog.copy('Booking link for ' + first(c.prospect.name), url); else toast(url); }
+  }
+  async function openBookLink(anchor){
+    const c = cur(); if(!c) return; const old = document.getElementById('blMenu'); if(old){ old.remove(); return; }
+    const r = anchor.getBoundingClientRect(), m = document.createElement('div'); m.id = 'blMenu'; m.className = 'fu-menu bl-menu'; m.setAttribute('role', 'dialog');
+    m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(12, innerWidth - r.right) + 'px';
+    m.innerHTML = '<b>Booking link for ' + esc(first(c.prospect.name)) + '</b><p class="bl-p">Loading your booking pages…</p>';
+    document.body.appendChild(m);
+    setTimeout(()=> document.addEventListener('mousedown', function off(ev){ if(!m.contains(ev.target) && !anchor.contains(ev.target)){ m.remove(); document.removeEventListener('mousedown', off); } }), 0);
+    let list = []; try { list = await loadBkPages(); } catch(e){ console.error(e); }
+    if(!document.body.contains(m)) return;
+    if(!list.length){ m.innerHTML = `<b>No booking page yet</b><p class="bl-p">Make a booking page first. Then you can send ${esc(first(c.prospect.name))} a link made just for them.</p><div class="fu-b"><a class="btn sm primary" href="booking-pages.html">Make a booking page</a></div>`; return; }
+    let last = ''; try { last = localStorage.getItem('ptBlPage') || ''; } catch(e){ /* fine */ }
+    const l = c.bookingLink;
+    m.innerHTML = `<b>Booking link for ${esc(first(c.prospect.name))}</b>
+      <p class="bl-p">A link made just for ${esc(first(c.prospect.name))}. When they open it, you see it here, even if they don’t book, and their name is already filled in.</p>
+      ${l && l.firstAt ? `<p class="bl-st">${l.bookedAt ? 'Booked a call through it.' : `Opened ${esc(agoTxt(l.lastAt || l.firstAt))}${(l.opens || 1) > 1 ? ' · ' + l.opens + ' times' : ''}.`}</p>` : ''}
+      <div class="bl-list">${list.map((pg)=> `<button type="button" class="bl-pg${pg.id === last ? ' on' : ''}" data-blpg="${esc(pg.id)}"><span><b>${esc(pg.title || pg.slug)}</b>${pg.memo ? `<small>${esc(pg.memo)}</small>` : ''}</span><em>Copy</em></button>`).join('')}</div>`;
+    m.addEventListener('click', (e)=> { const b = e.target.closest('[data-blpg]'); if(!b) return; const pg = list.find((x)=> x.id === b.dataset.blpg); if(pg){ copyBookLink(c, pg); m.remove(); } });
+  }
+
   function openFollowUp(anchor){
     const c = cur(); if(!c) return; const old = document.getElementById('fuMenu'); if(old){ old.remove(); return; }
     const f = c.followUp || {}, r = anchor.getBoundingClientRect();
@@ -1987,6 +2051,8 @@ html[data-theme="dark"] .oc-box{border-color:var(--border);} html[data-theme="da
   function listen(){
     if(unsub) unsub();
     unsub = db.collection('instagramDmLogs').where('workspaceId', '==', wsId).where('createdBy', '==', me).onSnapshot((s)=>{
+      const hc = /^#c=([A-Za-z0-9]{10,40})$/.exec(location.hash || '');
+      if(hc && s.docs.some((d)=> d.id === hc[1])) { openId = hc[1]; from = 'me'; history.replaceState(null, '', location.pathname + location.search); setTimeout(()=> { try { showMain('conv'); } catch(e){ /* fine */ } }, 0); }
       convs = s.docs.map((d)=> Object.assign({id: d.id}, d.data(), {prospect: Object.assign({name: 'Prospect'}, d.data().prospect || {})}));
       if(openId && !convs.some((c)=> c.id === openId)) openId = null;
       const editing = document.querySelector('.msg textarea, #fuMenu, #stMenu'); renderList(); if(!editing) renderThread(true);
