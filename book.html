@@ -12,6 +12,10 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"></noscript>
 <script>try{if(window.self!==window.top)document.documentElement.classList.add('embed');}catch(e){document.documentElement.classList.add('embed');}</script>
+<script>
+/* back to the top of the booking steps; inside another page, only bring the booking box back into view (never jump there on load) */
+function ptTop(){ try{ if(document.documentElement.classList.contains('embed') && window.frameElement){ const r=window.frameElement.getBoundingClientRect(); if(r.top<0) window.frameElement.scrollIntoView({block:'start',behavior:'smooth'}); return; } }catch(e){} window.scrollTo(0,0); }
+</script>
 <style>
   /* shown inside another page (the 1:1 call page): grow with the content instead of filling the screen */
   html.embed body,html.embed .wrap,html.embed .card{min-height:0 !important;}
@@ -405,7 +409,7 @@
         <p class="note sm">When you continue, your details are saved so we can follow up with you, in case you don’t finish booking.</p>
       </form></div>`;
     wirePhone();
-    if (!v.name) setTimeout(() => { const n = $('iName'); if (n && window.innerWidth > 980) n.focus(); }, 50);
+    if (!v.name) setTimeout(() => { const n = $('iName'); if (n && window.innerWidth > 980 && !document.documentElement.classList.contains('embed')) n.focus(); }, 50);
     $('fDet').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = $('iName').value.trim(), email = $('iEmail').value.trim(), phone = fullPhone();
@@ -418,11 +422,11 @@
       const saving = call({a: 'start', p: slug, name, email, phone, tz, partial: true, v: visit, website: $('iWeb').value}).catch(() => ({}));
       me = {name, email, phone};
       const keep = (r) => { if (r && r.ok && r.s) { sid = r.s; try { sessionStorage.setItem('ptBook:' + slug, JSON.stringify({s: sid, me})); } catch (x) { /* ignore */ } } };
-      if (hasQuestions()) { saving.then(keep); questions(); window.scrollTo(0, 0); return; }
+      if (hasQuestions()) { saving.then(keep); questions(); ptTop(); return; }
       busy($('bNext'), true);
       const r = await saving;
       if (!r.ok) { busy($('bNext'), false, 'Continue'); err(r.error || 'Something went wrong. Try again.'); return; }
-      keep(r); pickTime(); window.scrollTo(0, 0);
+      keep(r); pickTime(); ptTop();
     });
   }
 
@@ -438,7 +442,7 @@
         <button class="btn wide" id="bQ" type="submit">Continue and pick your time ${IC.right}</button>
         <div class="err" id="eQ" role="alert"></div>
       </form></div>`;
-    $('bBack').onclick = () => { details(); window.scrollTo(0, 0); };
+    $('bBack').onclick = () => { details(); ptTop(); };
     wireQuestions();
     const nt = $('iNote'); if (nt) nt.addEventListener('input', () => { note = nt.value; });
     $('fQ').addEventListener('submit', async (e) => {
@@ -448,11 +452,11 @@
       if (miss) { err('Answer this question: ' + miss.label); const el = document.querySelector(`.q[data-qid="${CSS.escape(miss.id)}"]`); if (el) { el.classList.add('bad'); el.scrollIntoView({block: 'center', behavior: 'smooth'}); const f = el.querySelector('input,textarea,button'); if (f) f.focus({preventScroll: true}); } return; }
       err(''); busy($('bQ'), true);
       const r = await call({a: 'start', p: slug, name: me.name, email: me.email, phone: me.phone, note: note.trim(), tz, answers: ans, v: visit}).catch(() => ({}));
-      if (r.ok && r.disqualified) { turnedAway(r.outcome); window.scrollTo(0, 0); return; }
+      if (r.ok && r.disqualified) { turnedAway(r.outcome); ptTop(); return; }
       if (!r.ok) { busy($('bQ'), false, 'Continue and pick your time'); err(r.error || 'Something went wrong. Try again.'); return; }
       sid = r.s;
       try { sessionStorage.setItem('ptBook:' + slug, JSON.stringify({s: sid, me, answered: true})); } catch (x) { /* ignore */ }
-      pickTime(); window.scrollTo(0, 0);
+      pickTime(); ptTop();
     });
   }
 
@@ -508,14 +512,14 @@
   async function confirmTime(t) {
     const go = $('bGo'), label = go ? go.innerHTML : ''; if (go) { go.disabled = true; go.innerHTML = '<span class="spin" style="width:16px;height:16px;border-color:rgba(255,255,255,.3);border-top-color:#fff"></span>'; }
     const r = mode === 'move' ? await call({a: 'move', m: manage, start: t, tz}).catch(() => ({})) : await call({a: 'book', p: slug, s: sid, start: t, tz, v: visit, wv: watchId()}).catch(() => ({}));
-    if (r.needAnswers) { questions(); window.scrollTo(0, 0); return; }
+    if (r.needAnswers) { questions(); ptTop(); return; }
     if (r.status === 409 && r.slots) { slots = r.slots; chosen = null; pickTime(); $('eTime').textContent = r.error; return; }
     if (!r.ok) { if (go) { go.disabled = false; go.innerHTML = label; } $('eTime').textContent = r.error || 'Something went wrong. Try again.'; return; }
     try { sessionStorage.removeItem('ptBook:' + slug); } catch (x) { /* ignore */ }
     if (mode === 'move') { booking.start = r.start; booking.end = r.end; mode = 'manage'; manageView('Your call has a new time. We’ve sent you an updated invitation.'); return; }
     if (page.after && page.after.url) { goTo(page.after.url, page.after.pass ? {name: me && me.name, email: me && me.email, phone: me && me.phone, start: new Date(t).toISOString(),
       date: fmt(t, {weekday: 'long', day: 'numeric', month: 'long'}), time: timeOf(t), tz, meet: r.meet || ''} : null); return; }
-    mode = 'done'; doneView(t, r); window.scrollTo(0, 0);
+    mode = 'done'; doneView(t, r); ptTop();
   }
 
   // ---------- step 3: booked ----------
