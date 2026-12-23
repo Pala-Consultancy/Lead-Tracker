@@ -564,7 +564,38 @@
     '@media (max-width:640px){.vsl.m-dh .m-hero h1{font-size:34px;} .vsl.m-page .m-form{padding:28px 20px 22px;} .vsl .m-topcta{height:34px;padding:0 12px;font-size:12px;}}',
     '.vsl.v-phone.m-dh .m-hero{padding-top:104px;padding-bottom:120px;} .vsl.v-phone.m-dh .m-hero h1{font-size:34px;} .vsl.v-phone.m-page .v-bul{grid-template-columns:1fr;} .vsl.v-phone.m-page .m-cover-w .m-bk,.vsl.v-phone.m-page .m-peekw{max-width:240px;} .vsl.v-phone.m-page .m-end{padding:44px 26px;margin-left:16px;margin-right:16px;} .vsl.v-phone.m-page .m-form{padding:28px 20px 22px;} .vsl.v-phone .m-topcta{height:34px;padding:0 12px;font-size:12px;}',
     '@media (max-width:820px){.vsl .m-hero{grid-template-columns:1fr;text-align:center;gap:30px;padding-top:32px;} .vsl .m-hero h1,.vsl .m-hero .v-sub{margin-left:auto;} .vsl .m-cover-w .v-pick,.vsl .m-bk,.vsl .m-peekw{max-width:220px;margin:0 auto;}}',
-    '.vsl.v-phone .m-hero{grid-template-columns:1fr;text-align:center;gap:26px;padding-top:30px;} .vsl.v-phone .m-hero h1{font-size:30px;margin-left:auto;} .vsl.v-phone .m-hero .v-sub{margin-left:auto;} .vsl.v-phone .m-cover-w .v-pick,.vsl.v-phone .m-bk,.vsl.v-phone .m-peekw{max-width:210px;margin:0 auto;}'
+    '.vsl.v-phone .m-hero{grid-template-columns:1fr;text-align:center;gap:26px;padding-top:30px;} .vsl.v-phone .m-hero h1{font-size:30px;margin-left:auto;} .vsl.v-phone .m-hero .v-sub{margin-left:auto;} .vsl.v-phone .m-cover-w .v-pick,.vsl.v-phone .m-bk,.vsl.v-phone .m-peekw{max-width:210px;margin:0 auto;}',
+    /* ===== lead magnet pages, premium pass: warm off-white, neutral black, Inter Tight, black buttons, no grid or glows (the same look as the booking page) ===== */
+    '.vsl.m-page{--bg:#F5F4F0;--sheet:#FFFFFF;--ink:#0E0F12;--mut:#5E6068;--line:rgba(14,15,18,.09);--soft:#EFEEE9;}',
+    '.vsl.m-page h1,.vsl.m-page h2,.vsl.m-page h3{font-family:"Inter Tight",Inter,sans-serif !important;font-weight:600 !important;}',
+    '.vsl.m-dh .v-blk[data-blk="hero"]{background-color:#0E0F12 !important;background-image:linear-gradient(180deg,#141416 0%,#0B0B0C 100%) !important;}',
+    '.vsl.m-dh .m-hero h1{font-weight:600 !important;letter-spacing:-.042em !important;line-height:1.02 !important;font-size:clamp(40px,4.4vw,62px) !important;}',
+    '.vsl.m-dh .m-hero .v-eb{background:none !important;border:0 !important;padding:0 !important;gap:12px;color:rgba(255,255,255,.55) !important;font-size:11px !important;letter-spacing:.24em !important;}',
+    '.vsl.m-dh .m-hero .v-eb::before{content:"";width:28px;height:1px;background:rgba(255,255,255,.35);}',
+    '.vsl.m-dh .m-hcta .v-btn{border-radius:999px !important;height:54px;padding:0 26px;font-weight:600;}',
+    '.vsl.m-dh .m-topcta{border-radius:999px;}',
+    /* the cover we draw when there is no cover image: a black book with white type */
+    '.vsl.m-page .m-gen{background:linear-gradient(135deg,#1C1C20 0%,#0B0B0C 100%) !important;color:#fff !important;border:1px solid rgba(255,255,255,.08);}',
+    '.vsl.m-page .m-gen small{opacity:.55 !important;letter-spacing:.24em !important;}',
+    '.vsl.m-page .m-gen b{font-weight:600 !important;letter-spacing:-.035em !important;}',
+    /* the form: a quiet white card, black button */
+    '.vsl.m-page .m-form{border:1px solid rgba(14,15,18,.08) !important;box-shadow:0 1px 2px rgba(14,15,18,.03),0 40px 80px -48px rgba(14,15,18,.45) !important;border-radius:24px !important;}',
+    '.vsl.m-page .m-form input,.vsl.m-page .m-form textarea,.vsl.m-page .m-form select{background:#FAFAF8 !important;border:1px solid rgba(14,15,18,.10) !important;border-radius:12px !important;}',
+    '.vsl.m-page .m-form input:focus,.vsl.m-page .m-form textarea:focus{border-color:#0E0F12 !important;box-shadow:0 0 0 3px rgba(14,15,18,.06) !important;}',
+    '.vsl.m-page .m-form .v-btn,.vsl.m-page .v-form .v-btn{background:#0E0F12 !important;color:#fff !important;border-radius:999px !important;box-shadow:none !important;}',
+    '.vsl.m-page .m-form .v-btn:hover,.vsl.m-page .v-form .v-btn:hover{background:#26272C !important;}',
+    /* numbers and the list: calm grey numbering, Inter Tight figures */
+    '.vsl.m-page .c-stat b,.vsl.m-page .c-stat strong{font-family:"Inter Tight",Inter,sans-serif !important;font-weight:600 !important;letter-spacing:-.045em !important;}',
+    '.vsl.m-page .v-bul li::before{color:#A1A2A8 !important;}',
+    /* questions: a clean list with fine lines instead of boxes */
+    '.vsl.m-page .v-faq{gap:0 !important;border-top:1px solid var(--line);}',
+    '.vsl.m-page .v-faq details{background:none !important;border:0 !important;border-bottom:1px solid var(--line) !important;border-radius:0 !important;padding:0 4px !important;}',
+    '.vsl.m-page .v-faq summary{font-family:"Inter Tight",Inter,sans-serif !important;font-weight:600 !important;font-size:17px !important;letter-spacing:-.015em;padding:22px 0 !important;}',
+    /* the closing card: plain near-black, no grid lines or glows */
+    '.vsl.m-page .m-end{background-color:#0E0F12 !important;background-image:none !important;border:1px solid rgba(255,255,255,.06);}',
+    '.vsl.m-page .m-end::before{display:none !important;}',
+    '.vsl.m-page .m-end .v-btn{background:#fff !important;color:#0E0F12 !important;border-radius:999px !important;box-shadow:none !important;}',
+    '.vsl.m-page .m-end .v-btn:hover{background:#EDEDEA !important;}'
   ].join('\n');
 
   // ---------- free design: sections where everything sits where you put it (like Wix), and free backgrounds ----------
