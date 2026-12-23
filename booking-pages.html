@@ -167,6 +167,7 @@
   .askb:hover{border-color:currentColor;} .askb:disabled{opacity:.6;cursor:default;}
   .asked{margin-left:8px;font-size:11.5px;font-weight:500;color:var(--slate);}
   .ask-when{max-width:420px;margin:4px 0 18px;}
+  .mr .when{max-width:320px;margin:14px 0 16px;}
   .sub-h{font:600 12px 'Inter',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--slate-light);margin:26px 0 10px;}
   .sub-h:first-child{margin-top:0;}
   .hint{font-size:13px;color:var(--slate);line-height:1.55;}
@@ -677,9 +678,9 @@
       'Put new leads on': 'The lead board new leads go to. Their status changes to “Call booked” when they book.'},
     notifications: {
       'To your guest': 'Emails that go to the person who booked. They come from info@palatrack.com with your name, and their replies go to your email.',
-      'Confirmation right after booking': 'Sent the moment they book, with the time, the place and a link to reschedule or cancel. Always on.',
-      'Reminder a day before': 'An email 24 hours before the call. Reminders are the easiest way to cut no-shows.',
-      'Reminder an hour before': 'An email about an hour before the call, with a button to join.',
+      'Confirmation right after booking': 'Sent the moment they book, with the time, the place and a link to reschedule or cancel. Recommended: without it they only have the booking screen and, when your calendar is connected, the Google invitation.',
+      'Heading in the email': 'The big line at the top of the email. Leave it empty to use the text shown in grey.',
+      'Send it': 'When this email goes out. The emails check every 15 minutes, so it can be a few minutes earlier or later.',
       'Ask them to confirm they’ll be there': 'Adds a “Yes, I’ll be there” button to the day-before reminder. People who say yes out loud show up more often, and you know who did.',
       'A pre-call brief 30 minutes before': 'One email half an hour before every call: their answers, where they came from, how much of your VSL or pre-call video they watched, and your last DMs with them on LinkedIn or Instagram.',
       'Warn me when they haven’t confirmed': 'If they didn’t click “Yes, I’ll be there” by 2 hours before the call, you get an email with their phone and email, so you can send a quick message and avoid a no-show.',
@@ -692,6 +693,9 @@
       'Every new booking': 'An email with all their details and answers each time someone books, so you can prepare.',
       'Someone didn’t finish booking': 'An email half an hour after someone filled in their details without picking a time, so you can reach out yourself.',
       'Someone was turned away': 'An email each time someone’s answers didn’t fit, with the answers that turned them away.'}};
+  [['First reminder, ', 'An email before the call, at the time you choose. Reminders are the easiest way to cut no-shows.'], ['Last reminder, ', 'A last email shortly before the call, at the time you choose, with a button to join.']].forEach(([pre, tip])=> {
+    ['2 days before', 'a day before', '12 hours before', '6 hours before', '3 hours before', '2 hours before', 'an hour before', '30 minutes before', '15 minutes before'].forEach((l)=> { HELP.notifications[pre + l] = tip; });
+  });
   const QM = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/></svg>';
   function addHelp(){
     if(!editing) return;
@@ -843,12 +847,12 @@
         <div class="fl" style="max-width:420px"><label for="eBoard">Put new leads on</label><select class="in" id="eBoard">${opts([['', 'No board (only in this page’s lists)']].concat(boards.map((b)=> [b.id, b.name || 'Board'])), v.boardId)}</select></div></div>`; },
 
     notifications: (v)=> `<div class="sec"><h2>To your guest</h2><p class="hint">Sent from info@palatrack.com with your name; replies go to you. Click “Customize email” to write your own text or add a button, like a video to watch before the call.</p>
-        ${mailRow('confirm', '', true, 'Confirmation right after booking', 'With the time in their time zone, the Meet link and a link to reschedule or cancel. Plus a Google Calendar invitation when your calendar is connected.', true)}
-        ${mailRow('r24', 'remind24', v.remind24 !== false, 'Reminder a day before', 'Sent 24 hours before the call (skipped when they book less than 3 hours ahead).')}
+        ${mailRow('confirm', 'confirmMail', v.confirmMail !== false, 'Confirmation right after booking', v.confirmMail !== false ? 'With the time in their time zone, the Meet link and a link to reschedule or cancel. Plus a Google Calendar invitation when your calendar is connected.' : 'Off: they only see the confirmation on screen, with a link to reschedule or cancel. They still get the Google Calendar invitation when your calendar is connected.')}
+        ${mailRow('r24', 'remind24', v.remind24 !== false, `First reminder, ${R1_LBL[r1H(v)]}`, `Sent ${R1_LBL[r1H(v)]} the call. Skipped when they book too close to the call.`, false, whenSel('eR24', 'Send it', R1_OPTS, r1H(v)))}
         ${sw('askConfirm', v.askConfirm !== false, 'Ask them to confirm they’ll be there', 'The day-before reminder gets a “Yes, I’ll be there” button. You see who confirmed under Bookings.')}
         ${v.askConfirm !== false ? mailRow('ask', 'askMail', v.askMail === true, 'Send a “Please confirm your call” email', 'An email with a “Yes, I’ll be there” button, only to people who haven’t confirmed yet. Always at least 3 hours before the call.') + (v.askMail === true ? `<div class="fl ask-when"><label for="eAskAfter">Send it</label><select class="in" id="eAskAfter">${opts([[1, '1 hour after they book'], [2, '2 hours after they book'], [3, '3 hours after they book'], [6, '6 hours after they book'], [12, '12 hours after they book'], [24, '1 day after they book'], [48, '2 days after they book']], [1, 2, 3, 6, 12, 24, 48].includes(Number(v.askAfter)) ? Number(v.askAfter) : 3)}</select><div class="fh">When the call is sooner, it goes out 3 hours before the call. You can also send it yourself any time with “Ask to confirm” under Bookings.</div></div>` : '') : ''}
-        ${mailRow('r1', 'remind1', v.remind1 !== false, 'Reminder an hour before', 'With a button to join the call.')}
-        ${mailRow('nudge', 'nudge', v.nudge === true, 'One reminder when they don’t finish booking', 'An hour after they filled in their details without picking a time, with a link straight to the times. Only once.')}</div>
+        ${mailRow('r1', 'remind1', v.remind1 !== false, `Last reminder, ${R2_LBL[r2M(v)]}`, `Sent ${R2_LBL[r2M(v)]} the call, with a button to join.`, false, whenSel('eR1', 'Send it', R2_OPTS, r2M(v)))}
+        ${mailRow('nudge', 'nudge', v.nudge === true, 'One reminder when they don’t finish booking', `${NU_LBL[nuM(v)].replace(/^./, (c)=> c.toUpperCase())} they filled in their details without picking a time, with a link straight to the times. Only once.`, false, whenSel('eNudge', 'Send it', NU_OPTS, nuM(v)))}</div>
       <div class="sec"><h2>To you</h2><p class="hint">Emails to ${esc(myEmail || 'you')}. Everything also shows up in your notifications in PalaTrack.</p>
         ${sw('notifyBooked', v.notifyBooked !== false, 'Every new booking', 'With their answers, so you can prepare.')}
         ${sw('brief', v.brief !== false, 'A pre-call brief 30 minutes before', 'Their answers, how they found you, what they watched on your VSL and pre-call pages, and your LinkedIn or Instagram DMs with them, in one email.')}
@@ -863,14 +867,32 @@
     r24: {subject: 'Reminder: {call} with {host} tomorrow', text: 'Hi {first_name}, a quick reminder of your call with {host}.'},
     r1: {subject: 'Reminder: {call} with {host} in about an hour', text: 'Hi {first_name}, a quick reminder of your call with {host}.'},
     nudge: {subject: 'Still want to book your {call}?', text: 'Hi {first_name}, you started booking “{call}” with {host} but didn’t pick a time yet. Your details are saved, so it only takes a few seconds.'}};
+  const mailDef = (key, v)=> {
+    const d = Object.assign({}, MAIL_DEF[key]);
+    const s1 = {48: 'in 2 days', 24: 'tomorrow'}[r1H(v)] || `in ${r1H(v)} hours`, s2 = {60: 'in about an hour', 120: 'in about 2 hours'}[r2M(v)] || `in ${r2M(v)} minutes`;
+    if(key === 'r24') { d.subject = `Reminder: {call} with {host} ${s1}`; d.title = `Your call is ${s1}`; }
+    if(key === 'r1') { d.subject = `Reminder: {call} with {host} ${s2}`; d.title = `Your call is ${s2}`; }
+    if(key === 'confirm') d.title = 'You’re booked in, {first_name}.';
+    if(key === 'ask') d.title = 'Will you be there?';
+    if(key === 'nudge') d.title = 'Still want to book your call?';
+    return d;
+  };
   const VARS = [['{first_name}', 'First name'], ['{name}', 'Full name'], ['{call}', 'Call name'], ['{host}', 'Your name'], ['{date}', 'Date'], ['{time}', 'Time']];
-  function mailRow(key, swName, on, title, text, locked){
-    const v = editing.v, m = (v.emails && v.emails[key]) || {}, open = editing.openMail === key, custom = !!(m.subject || m.text || m.btnLabel), d = MAIL_DEF[key];
+  // when each email goes out (you choose per page)
+  const R1_OPTS = [[48, '2 days before'], [24, 'a day before'], [12, '12 hours before'], [6, '6 hours before'], [3, '3 hours before']], R1_LBL = Object.fromEntries(R1_OPTS);
+  const R2_OPTS = [[120, '2 hours before'], [60, 'an hour before'], [30, '30 minutes before'], [15, '15 minutes before']], R2_LBL = Object.fromEntries(R2_OPTS);
+  const NU_OPTS = [[30, '30 minutes after'], [60, 'an hour after'], [180, '3 hours after'], [360, '6 hours after'], [1440, 'a day after']], NU_LBL = Object.fromEntries(NU_OPTS);
+  const pick = (x, list, d)=> list.some(([k])=> k === Number(x)) ? Number(x) : d;
+  const r1H = (v)=> pick(v.r24Hours, R1_OPTS, 24), r2M = (v)=> pick(v.r1Min, R2_OPTS, 60), nuM = (v)=> pick(v.nudgeAfter, NU_OPTS, 60);
+  const whenSel = (id, label, list, val)=> `<div class="fl when"><label for="${id}">${label}</label><select class="in" id="${id}">${list.map(([k, n])=> `<option value="${k}"${k === val ? ' selected' : ''}>${n.replace(/^./, (c)=> c.toUpperCase())}</option>`).join('')}</select></div>`;
+  function mailRow(key, swName, on, title, text, locked, extra){
+    const v = editing.v, m = (v.emails && v.emails[key]) || {}, open = editing.openMail === key, custom = !!(m.subject || m.text || m.btnLabel || m.title), d = mailDef(key, v);
     const vars = key === 'nudge' ? VARS.filter(([k])=> k !== '{date}' && k !== '{time}') : VARS;
-    return `<div class="mr${open ? ' open' : ''}">${sw(swName, on, title, text, locked)}
+    return `<div class="mr${open ? ' open' : ''}">${sw(swName, on, title, text, locked)}${on && extra ? extra : ''}
       <div class="mr-bar"><button type="button" class="lnk" data-mopen="${key}">${open ? 'Done' : 'Customize email'}</button>${custom && !open ? '<span class="tg">Your own text</span>' : ''}${m.btnLabel && !open ? `<span class="tg">Button: ${esc(m.btnLabel)}</span>` : ''}</div>
       ${open ? `<div class="mbox">
         <div class="fl"><label for="ms_${key}">Subject</label><input class="in" id="ms_${key}" data-mf="${key}:subject" maxlength="160" value="${esc(m.subject || '')}" placeholder="${esc(d.subject)}"></div>
+        <div class="fl"><label for="mh_${key}">Heading in the email</label><input class="in" id="mh_${key}" data-mf="${key}:title" maxlength="120" value="${esc(m.title || '')}" placeholder="${esc(d.title || '')}"></div>
         <div class="fl"><label for="mt_${key}">Message</label><textarea class="in" id="mt_${key}" data-mf="${key}:text" maxlength="2000" placeholder="${esc(d.text)}">${esc(m.text || '')}</textarea>
           <div class="vars"><span>Insert:</span>${vars.map(([k, n])=> `<button type="button" class="chipb" data-var="${key}:${k}">${n}</button>`).join('')}</div>
           <div class="fh">${key === 'nudge' ? 'The button to pick a time is always added.' : key === 'ask' ? 'The “Yes, I’ll be there” button, the date, time and place, and a link to reschedule are always added under your message.' : 'The date, time, place and the links to join, reschedule or cancel are always added under your message.'} Leave a field empty to use the text shown in grey.</div></div>
@@ -883,7 +905,7 @@
     const set = (k, id, f)=> { const x = g(id); if(x !== null) v[k] = f ? f(x) : x; };
     set('title', 'eTitle', (x)=> x.trim()); set('slug', 'eSlug', (x)=> x.trim().toLowerCase()); set('place', 'ePlace', (x)=> x.trim()); set('description', 'eDesc'); set('memo', 'eMemo', (x)=> x.trim());
     set('hostName', 'eHost', (x)=> x.trim()); set('hostRole', 'eRole', (x)=> x.trim()); set('tz', 'eTz'); set('maxPerDay', 'eMax', Number); set('boardId', 'eBoard'); set('thanks', 'eThanks');
-    set('afterUrl', 'eAfterUrl', (x)=> x.trim()); set('askAfter', 'eAskAfter', Number); set('dqRedirectUrl', 'eDqUrl', (x)=> x.trim());
+    set('afterUrl', 'eAfterUrl', (x)=> x.trim()); set('askAfter', 'eAskAfter', Number); set('r24Hours', 'eR24', Number); set('r1Min', 'eR1', Number); set('nudgeAfter', 'eNudge', Number); set('dqRedirectUrl', 'eDqUrl', (x)=> x.trim());
     set('dqTitle', 'eDqT', (x)=> x.trim()); set('dqText', 'eDqX', (x)=> x.trim()); set('dqButtonLabel', 'eDqBL', (x)=> x.trim()); set('dqButtonUrl', 'eDqBU', (x)=> x.trim());
     document.querySelectorAll('[data-cnum]').forEach((i)=> { const k = i.dataset.cnum, [lo, hi] = LIM[k], n = Math.round(Number(i.value)); if(i.value !== '' && Number.isFinite(n)) v[k] = Math.max(lo, Math.min(hi, n)); });
     document.querySelectorAll('[data-h]').forEach((i)=> { const [k, n, f] = i.dataset.h.split(':'); if(v.hours[k] && v.hours[k][+n]) v.hours[k][+n][f] = i.value; });
@@ -1085,7 +1107,7 @@
         const x = {subject: String(m.subject || '').trim().slice(0, 160), text: String(m.text || '').trim().slice(0, 2000), btnLabel: okBtn ? String(m.btnLabel || '').trim().slice(0, 60) : '', btnUrl: okBtn ? url.slice(0, 500) : ''};
         if(x.subject || x.text || x.btnLabel) o[k] = x; }); return o; })(),
       notifyUnbooked: v.notifyUnbooked !== false, notifyBooked: v.notifyBooked !== false, notifyDq: v.notifyDq === true, nudge: v.nudge === true, remind24: v.remind24 !== false, remind1: v.remind1 !== false,
-      askConfirm: v.askConfirm !== false, askMail: v.askMail === true, askAfter: [1, 2, 3, 6, 12, 24, 48].includes(Number(v.askAfter)) ? Number(v.askAfter) : 3, warnUnconfirmed: v.warnUnconfirmed !== false, brief: v.brief !== false,
+      askConfirm: v.askConfirm !== false, confirmMail: v.confirmMail !== false, r24Hours: r1H(v), r1Min: r2M(v), nudgeAfter: nuM(v), askMail: v.askMail === true, askAfter: [1, 2, 3, 6, 12, 24, 48].includes(Number(v.askAfter)) ? Number(v.askAfter) : 3, warnUnconfirmed: v.warnUnconfirmed !== false, brief: v.brief !== false,
       thanks: (v.thanks || '').slice(0, 600), dqTitle: (v.dqTitle || '').slice(0, 140), dqText: (v.dqText || '').slice(0, 1500), dqButtonLabel: (v.dqButtonLabel || '').slice(0, 60), dqButtonUrl: (v.dqButtonUrl || '').slice(0, 500), dqKeepLead: v.dqKeepLead !== false,
       afterMode: v.afterMode === 'redirect' ? 'redirect' : 'palatrack', afterUrl: String(v.afterUrl || '').trim().slice(0, 500), afterPass: v.afterPass !== false,
       dqMode: v.dqMode === 'redirect' ? 'redirect' : 'message', dqRedirectUrl: String(v.dqRedirectUrl || '').trim().slice(0, 500),
