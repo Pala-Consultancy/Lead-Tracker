@@ -1367,16 +1367,26 @@
   }
   // your own button text names the call (so two calls on the same booking page still look different); the booking page's name only when there's no text
   const callName = (b) => !String(b.label || '').trim() ? ((b.call && b.call.title) || 'Your call') : String(b.label).replace(/^\s*(book|schedule|plan)\s+(your|a|the)\s+/i, '').replace(/\s+here\s*$/i, '').replace(/[!.]+$/, '').replace(/^./, (c) => c.toUpperCase());
+  // once you mark the onboarding call as done, that call is shown as done and can't be booked again
+  const isOnboardingCall = (b) => /onboard|kick.?off|welcome call|intake/i.test(callName(b) + ' ' + ((b.call && b.call.title) || ''));
   function callsHTML(list) {
     const one = list.length === 1;
+    let doneIdx = -1;
+    if (proc && proc.callDone) { doneIdx = list.findIndex(isOnboardingCall); if (doneIdx < 0) doneIdx = 0; }
+    const lead = list.findIndex((b, i) => i !== doneIdx), open = list.length - (doneIdx >= 0 ? 1 : 0);
     const rows = list.map((b, i) => {
       const c = b.call || {}, meta = [c.min ? `${c.min} min` : '', c.where || '', c.host ? `with ${c.host}` : ''].filter(Boolean);
-      return `<a class="call-row${i === 0 ? ' lead' : ''}" href="${esc(normUrl(b.url))}" target="_blank" rel="noopener">
+      if (i === doneIdx) return `<div class="call-row done" aria-disabled="true">
+        <span class="cr-n cr-ok">${ic('check', 'sm')}</span>
+        <span class="cr-t"><b>${esc(callName(b))}</b><small><span>Already done</span>${meta.length ? '<i></i>' + meta.map(esc).join('<i></i>') : ''}</small></span>
+        <span class="cr-done">${ic('check', 'sm')}Done</span></div>`;
+      return `<a class="call-row${i === lead ? ' lead' : ''}" href="${esc(normUrl(b.url))}" target="_blank" rel="noopener">
         <span class="cr-n">${String(i + 1).padStart(2, '0')}</span>
         <span class="cr-t"><b>${esc(callName(b))}</b>${meta.length ? `<small>${meta.map(esc).join('<i></i>')}</small>` : ''}</span>
-        <span class="cr-go">${i === 0 ? 'Choose a time' : 'Schedule'}${ic('arrow', 'sm')}</span></a>`;
+        <span class="cr-go">${i === lead ? 'Choose a time' : 'Schedule'}${ic('arrow', 'sm')}</span></a>`;
     }).join('');
-    return `<section class="calls" aria-label="Your calls"><div class="calls-h"><span class="calls-eb">${one ? 'Your call' : 'Your calls'}</span><span class="calls-sub">${one ? 'Pick the time that suits you best.' : `${list.length} calls to schedule`}</span></div>${rows}</section>`;
+    const sub = open === 0 ? (one ? 'Already done.' : 'All done.') : one ? 'Pick the time that suits you best.' : `${open} ${open === 1 ? 'call' : 'calls'} to schedule`;
+    return `<section class="calls" aria-label="Your calls"><div class="calls-h"><span class="calls-eb">${one ? 'Your call' : 'Your calls'}</span><span class="calls-sub">${sub}</span></div>${rows}</section>`;
   }
   function ctaHTML(b) {
     // locked until the other steps are done (the server doesn't even send the link yet)
@@ -3346,6 +3356,20 @@ html[data-theme="dark"] .call-row.lead .cr-go{background:#fff;color:#0E0F12;bord
 .slh-a{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--he-ink2,#4A4D57);}
 .sl-head[aria-expanded="true"] .sl-chev{transform:rotate(180deg);}
 .sent-list.all-open .sl-head{margin-bottom:4px;}
+
+/* a call that's already done: not clickable, quietly ticked off */
+.call-row.done{cursor:default;background:#FAFAF8;}
+.call-row.done:hover{background:#FAFAF8;}
+.call-row.done .cr-t b{color:#8C8E96;}
+.call-row.done .cr-t small span{color:#1F7A55;font-weight:600;}
+.cr-ok{width:28px;height:28px;border-radius:50%;background:#0E0F12;color:#fff;display:flex;align-items:center;justify-content:center;}
+.cr-ok svg{width:14px;height:14px;}
+.cr-done{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;background:#ECF7F1;color:#1F7A55;font:600 13.5px 'Inter',sans-serif;white-space:nowrap;}
+.cr-done svg{width:15px;height:15px;}
+html[data-theme="dark"] .call-row.done,html[data-theme="dark"] .call-row.done:hover{background:rgba(255,255,255,.02);}
+html[data-theme="dark"] .cr-ok{background:#fff;color:#0E0F12;}
+html[data-theme="dark"] .cr-done{background:rgba(31,122,85,.18);color:#7CE0A8;}
+@media (max-width:620px){ .cr-done{grid-column:1 / -1;justify-content:center;margin-top:12px;} }
 </style>
 </body>
 </html>
