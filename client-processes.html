@@ -2486,7 +2486,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
           <span class="ln"><button type="button" class="link" data-fdl="${esc(r.url)}" data-fdlname="${esc(r.name)}">Download</button><button type="button" class="link" data-rm="replace">Replace</button><button type="button" class="link" data-rm="remove" style="color:var(--slate)">Remove</button></span></div>
         <div class="rmc-f"><div><label for="rmTitle">Section title</label><input class="in" id="rmTitle" maxlength="120" placeholder="Your execution roadmap" value="${esc(r.title || '')}"></div>
           <div><label for="rmNote">Short line under it (optional)</label><input class="in" id="rmNote" maxlength="400" placeholder="Your step-by-step plan for the next 30 days." value="${esc(r.note || '')}"></div></div>
-        <div class="rmc-state${on ? ' on' : ''}">${on ? `${esc(who)} sees it on their page now.` : `Hidden. Turn it on when you want ${esc(who)} to see it.`}</div>`
+        <div class="rmc-state${on ? ' on' : ''}">${on ? `${esc(who)} sees it on their page now.` : `Hidden. Turn it on when you want ${esc(who)} to see it${notifyOn(p) ? `, and ${esc(who)} gets an email with a button to their page` : ''}.`}</div>`
       : `<button type="button" class="btn sm rmc-up" data-rm="upload">Upload roadmap</button>`}`;
     if (box.__h !== html) { const a = document.activeElement && document.activeElement.id; box.__h = html; box.innerHTML = html; if (a === 'rmTitle' || a === 'rmNote') { const el = $(a); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } } }
   }
@@ -2499,7 +2499,13 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   $('dtRoadmap').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-rm]'); if (!b || !current) return; const p = current, who = firstOf(p);
     if (b.dataset.rm === 'upload' || b.dataset.rm === 'replace') { $('dtRmFile').value = ''; $('dtRmFile').click(); return; }
-    if (b.dataset.rm === 'toggle') { const on = !(p.roadmap && p.roadmap.on); await saveRoadmap(p, {on}, on ? `${who} now sees the roadmap on their page.` : `Hidden from ${who}’s page.`); return; }
+    if (b.dataset.rm === 'toggle') {
+      const on = !(p.roadmap && p.roadmap.on);
+      await saveRoadmap(p, {on}, on ? (notifyOn(p) ? '' : p.clientEmail ? `${who} now sees the roadmap on their page. Emails to ${who} are off, so no email was sent.` : `${who} now sees the roadmap on their page. Add ${who}’s email above to also email them next time.`) : `Hidden from ${who}’s page.`);
+      // live: an email with a button to their onboarding page
+      if (on && notifyOn(p) && p.roadmap && p.roadmap.on) notifyClient(p, 'roadmap', p.roadmap.name || '', '', '', '');
+      return;
+    }
     if (b.dataset.rm === 'remove') {
       const ok = await ask(`It disappears from ${who}’s page. The file is deleted.`, {title: 'Remove the roadmap?', ok: 'Remove', cancel: 'Cancel', danger: true}); if (!ok) return;
       const old = p.roadmap && p.roadmap.path;
@@ -2560,7 +2566,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
         body: JSON.stringify({data: {processId: p.id, kind, file: file || '', note: note || '', replyTo: replyTo || '', attached: attached || ''}})});
       const j = await r.json().catch(() => ({}));
       if (!r.ok || j.error) throw new Error((j.error && j.error.message) || 'error ' + r.status);
-      showToast(`✉️ ${firstOf(p)} got an email about it.`);
+      showToast(kind === 'roadmap' ? `Live. ${firstOf(p)} got an email with a button to their page.` : `${firstOf(p)} got an email about it.`);
     } catch (err) { console.error(err); showToast(`Saved, but the email to ${firstOf(p)} couldn’t be sent: ${err.message}`, true); }
   }
   const emailLine = (p) => notifyOn(p) ? ` ${firstOf(p)} gets an email about it (${p.clientEmail}).` : '';
