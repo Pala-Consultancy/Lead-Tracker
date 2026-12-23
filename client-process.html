@@ -1528,7 +1528,7 @@
   const emojiOf = (t) => { const m = String(t || '').match(EMO); return m ? m[1] : ''; };
   const plainTitle = (t) => String(t || '').replace(EMO, '');
   const FOLD_KEY = 'ptCpFold:' + (new URLSearchParams(location.search).get('t') || '');
-  let afterFolded = false; try { afterFolded = localStorage.getItem(FOLD_KEY) === '1'; } catch (e) { /* ignore */ }
+  let afterFolded = true;   // folded every time the page opens: your client unfolds it
   // only touch the page when something actually changed (the page checks for updates every 8 seconds)
   const setHTML = (el, html) => { if (el && el.__html !== html) { el.innerHTML = html; el.__html = html; } };
   function render() {
@@ -1679,7 +1679,7 @@
   // the titles under the dots never overlap: each gets the room up to the next dot; when that's too tight,
   // only the current step's title shows (and the one you hover)
   // fold / unfold the "after our call" section (remembered on this device)
-  function toggleAfter() { afterFolded = !afterFolded; try { localStorage.setItem(FOLD_KEY, afterFolded ? '1' : '0'); } catch (e) { /* ignore */ }
+  function toggleAfter() { afterFolded = !afterFolded;
     const host = document.querySelector('.phase.after') && document.querySelector('.phase.after').parentElement; if (host) host.classList.toggle('after-folded', afterFolded);
     document.querySelectorAll('[data-foldafter]').forEach((x) => { x.setAttribute('aria-expanded', String(!afterFolded)); x.title = (afterFolded ? 'Show' : 'Hide') + ' these steps'; }); }
   document.addEventListener('click', (e) => { if (e.target.closest('[data-foldafter]')) toggleAfter(); });
@@ -1955,7 +1955,7 @@
     } catch (err) { window.open(a.dataset.u, '_blank', 'noopener'); }
     a.classList.remove('busy');
   });
-  let fromOpen = null;   // which documents are open (the newest one at first)
+  let fromOpen = null;   // which documents are open (none when the page opens)
   function fromRender() {
     const list = (proc && proc.outbox) || [], wrap = $('fromWrap'); if (!wrap) return;
     wrap.classList.toggle('hidden', !list.length); if (!list.length) return;
@@ -1963,8 +1963,8 @@
     $('fromTitle').textContent = who ? `Documents from ${who}` : 'Documents for you';
     $('fromSub').textContent = list.length === 1 ? 'Download it here.' : 'Tap a document to see the message.';
     const EXT = {PDF: '#DC2626', DOC: '#2563EB', DOCX: '#2563EB', XLS: '#16A34A', XLSX: '#16A34A', CSV: '#16A34A', PPT: '#EA580C', PPTX: '#EA580C', PNG: '#7C3AED', JPG: '#7C3AED', JPEG: '#7C3AED', ZIP: '#475569', MP4: '#DB2777'};
-    const acc = list.length > 1;   // 2 or more: a compact list, each document opens like a drop-down
-    if (!fromOpen) { fromOpen = new Set(); if (list[0]) fromOpen.add(list[0].id || list[0].url); }
+    const acc = true;   // every document is a folded row: your client opens it to see the message
+    if (!fromOpen) fromOpen = new Set();
     const when = (t) => t ? new Date(t).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
     const html = (acc ? `<div class="from-count">${list.length} documents · newest first</div>` : '') + list.map((x) => {
       const ext = ((String(x.name || '').split('.').pop() || '').slice(0, 4).toUpperCase()) || 'FILE', key = x.id || x.url, open = !acc || fromOpen.has(key), body = x.replyTo || x.message;
@@ -1984,14 +1984,15 @@
     $('fromList').dataset.h = ''; fromRender();
   }, true);
   // "What you've sent": each item is a row you open (it got too long); the open/closed state survives re-renders
-  const sentOpen = new Set();
+  const sentOpen = new Set(); let sentAll = false;   // the list is folded every time the page opens
   const SENT_IC = '<svg class="i sm" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
   function sentRender() {
     fromRender();
     const list = (proc && proc.inbox) || [];
     if (!list.length) { $('sentList').innerHTML = ''; return; }
     const label = (st) => st === 'yes' ? 'Approved' : st === 'edit' ? 'Approved with changes' : st === 'no' ? 'Not approved' : 'Received';
-    const html = `<h3>What you’ve sent<span class="sl-n">${list.length}</span></h3>` + list.slice(0, 10).map((x, i) => {
+    const head = `<button type="button" class="sl-head" aria-expanded="${sentAll}"><span class="slh-t">What you’ve sent<span class="sl-n">${list.length}</span></span><span class="slh-a">${sentAll ? 'Hide' : 'Show all'}<span class="sl-chev">${ic('chev', 'sm')}</span></span></button>`;
+    const html = head + (!sentAll ? '' : list.slice(0, 10).map((x, i) => {
       const key = String(x.id || x.at || i), open = sentOpen.has(key);
       const revs = x.files.map((f) => f.review && f.review.status).filter(Boolean);
       const st = revs.includes('no') ? 'no' : revs.length && revs.length === x.files.length ? (revs.includes('edit') ? 'edit' : 'yes') : revs.length ? 'part' : '';
@@ -2005,10 +2006,11 @@
           <span class="sl-chev">${ic('chev', 'sm')}</span></button>
         ${open ? `<div class="sl-b">${x.message ? `<q>${escS(x.message)}</q>` : ''}
           ${x.files.length ? `<div class="sent-files">${x.files.map((f) => { const v = f.review;
-            return `<div class="sent-file"><span class="sf-n">${SENT_IC}${escS(f.name)}</span><span class="rvt ${v ? v.status : 'none'}">${label(v && v.status)}</span>${v && v.status === 'no' && v.note ? `<div class="rv-note"><b>What to change:</b> ${escS(v.note)}</div>` : ''}${v && v.status === 'edit' && v.note ? `<div class="rv-note edit"><b>What was changed:</b> ${escS(v.note)}</div>` : ''}</div>`; }).join('')}</div>` : ''}</div>` : ''}</div>`; }).join('');
-    if ($('sentList').dataset.h !== html) { $('sentList').innerHTML = html; $('sentList').dataset.h = html; }
+            return `<div class="sent-file"><span class="sf-n">${SENT_IC}${escS(f.name)}</span><span class="rvt ${v ? v.status : 'none'}">${label(v && v.status)}</span>${v && v.status === 'no' && v.note ? `<div class="rv-note"><b>What to change:</b> ${escS(v.note)}</div>` : ''}${v && v.status === 'edit' && v.note ? `<div class="rv-note edit"><b>What was changed:</b> ${escS(v.note)}</div>` : ''}</div>`; }).join('')}</div>` : ''}</div>` : ''}</div>`; }).join(''));
+    if ($('sentList').dataset.h !== html) { $('sentList').innerHTML = html; $('sentList').dataset.h = html; $('sentList').classList.toggle('all-open', sentAll); }
   }
   $('sentList').addEventListener('click', (e) => {
+    if (e.target.closest('.sl-head')) { sentAll = !sentAll; if (!sentAll) sentOpen.clear(); sentRender(); return; }
     const r = e.target.closest('.sl-row'); if (!r) return;
     const k = r.closest('.sent-item').dataset.sent; if (sentOpen.has(k)) sentOpen.delete(k); else sentOpen.add(k);
     sentRender();
@@ -3334,6 +3336,16 @@ html[data-theme="dark"] .call-row.lead .cr-go{background:#fff;color:#0E0F12;bord
 .letter .sign{padding:4px 28px 28px !important;border-radius:0 0 24px 24px !important;}
 .letter .intro .vid, .letter .intro video, .letter .intro .media, .letter .intro iframe{border-radius:16px;}
 @media (max-width:640px){ .letter .intro{padding:16px 14px 12px !important;border-radius:20px 20px 0 0 !important;} .letter .sign{padding:4px 16px 22px !important;border-radius:0 0 20px 20px !important;} }
+
+/* folded lists: "What you've sent" opens as a whole, then each row opens */
+.sl-head{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:16px 18px;border-radius:14px;cursor:pointer;
+  background:var(--he-surface,#fff);border:1px solid var(--he-line,rgba(15,17,21,.08));}
+.sl-head:hover{border-color:var(--he-line2,rgba(15,17,21,.16));}
+.sl-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.slh-t{display:flex;align-items:center;gap:10px;font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--he-ink,#0F1115);}
+.slh-a{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--he-ink2,#4A4D57);}
+.sl-head[aria-expanded="true"] .sl-chev{transform:rotate(180deg);}
+.sent-list.all-open .sl-head{margin-bottom:4px;}
 </style>
 </body>
 </html>
