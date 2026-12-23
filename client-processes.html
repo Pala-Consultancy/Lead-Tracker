@@ -2566,7 +2566,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
         body: JSON.stringify({data: {processId: p.id, kind, file: file || '', note: note || '', replyTo: replyTo || '', attached: attached || ''}})});
       const j = await r.json().catch(() => ({}));
       if (!r.ok || j.error) throw new Error((j.error && j.error.message) || 'error ' + r.status);
-      showToast(kind === 'roadmap' ? `Live. ${firstOf(p)} got an email with a button to their page.` : `${firstOf(p)} got an email about it.`);
+      showToast(kind === 'roadmap' ? `Live. ${firstOf(p)} got an email with a button to their page.` : kind === 'unlocked' ? `Unlocked. ${firstOf(p)} got an email with the tasks that are now open.` : `${firstOf(p)} got an email about it.`);
     } catch (err) { console.error(err); showToast(`Saved, but the email to ${firstOf(p)} couldn’t be sent: ${err.message}`, true); }
   }
   const emailLine = (p) => notifyOn(p) ? ` ${firstOf(p)} gets an email about it (${p.clientEmail}).` : '';
@@ -2805,10 +2805,23 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   $('dtCall').addEventListener('click', async (e) => {
     const on = e.target.closest('#dtCallDone'), off = e.target.closest('#dtCallUndo'); if (!on && !off || !current) return;
     const FV = firebase.firestore.FieldValue, who = (auth.currentUser && (auth.currentUser.displayName || auth.currentUser.email)) || 'You';
+    const p = current;
+    // unlocking: your client gets an email about it (your own message, remembered for next time)
+    let mailText = null;
+    if (on && notifyOn(p)) {
+      const meRef = db.doc(`workspaces/${wsId}/members/${auth.currentUser.uid}`);
+      let saved = ''; try { const md = await meRef.get(); saved = (md.exists && md.data().clientUnlockMail) || ''; } catch (e2) { /* ignore */ }
+      const msg = await ask(`${firstOf(p)} gets an email that the after-call tasks are open, with a list of them and a button to their page. The first sentence becomes the heading. Your message:`,
+        {title: 'Unlock the after-call tasks?', input: saved || 'Your next steps are unlocked. Your onboarding call is done, so the next part of your onboarding is now open.', multiline: true, maxLength: 1000, ok: `Unlock and email ${firstOf(p)}`, cancel: 'Cancel'});
+      if (msg === null || msg === false || msg === undefined) return;
+      mailText = String(msg).trim();
+      if (mailText && mailText !== saved) meRef.set({clientUnlockMail: mailText}, {merge: true}).catch(() => {});
+    }
     const upd = on ? {callDone: true, callDoneAt: FV.serverTimestamp(), activity: FV.arrayUnion({text: 'marked the onboarding call as done: the after-call tasks are open', by: who, at: firebase.firestore.Timestamp.now()})}
       : {callDone: false, callDoneAt: FV.delete()};
-    try { await db.collection('clientProcesses').doc(current.id).update(Object.assign(upd, {updatedAt: FV.serverTimestamp()}));
-      showToast(on ? 'Done: your client can now do the after-call tasks.' : 'Locked again.'); }
+    try { await db.collection('clientProcesses').doc(p.id).update(Object.assign(upd, {updatedAt: FV.serverTimestamp()}));
+      if (on && mailText !== null) { p.callDone = true; notifyClient(p, 'unlocked', '', mailText, '', ''); }
+      else showToast(on ? (p.clientEmail && !notifyOn(p) ? 'Done: the after-call tasks are open. Emails to your client are off, so no email was sent.' : 'Done: your client can now do the after-call tasks.') : 'Locked again.'); }
     catch (err) { console.error(err); showToast('Couldn\u2019t save.', true); }
   });
   $('dtArchive').addEventListener('click', async () => {
