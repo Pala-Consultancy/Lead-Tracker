@@ -595,7 +595,17 @@
     '.vsl.m-page .m-end{background-color:#0E0F12 !important;background-image:none !important;border:1px solid rgba(255,255,255,.06);}',
     '.vsl.m-page .m-end::before{display:none !important;}',
     '.vsl.m-page .m-end .v-btn{background:#fff !important;color:#0E0F12 !important;border-radius:999px !important;box-shadow:none !important;}',
-    '.vsl.m-page .m-end .v-btn:hover{background:#EDEDEA !important;}'
+    '.vsl.m-page .m-end .v-btn:hover{background:#EDEDEA !important;}',
+    /* the cover: shown flat and whole, like a product shot, with a soft realistic shadow (no fake spine, page edges or gloss) */
+    '.vsl.m-page .m-bk::before{display:none !important;}',
+    '.vsl.m-page .m-cover::before{display:none !important;}',
+    '.vsl.m-page .m-cover::after{background:none !important;box-shadow:inset 0 0 0 1px rgba(14,15,18,.06) !important;}',
+    '.vsl.m-page .m-cover{border-radius:6px !important;box-shadow:0 1px 1px rgba(0,0,0,.08),0 4px 8px -2px rgba(0,0,0,.10),0 24px 40px -16px rgba(0,0,0,.30),0 60px 90px -40px rgba(0,0,0,.40) !important;}',
+    '.vsl.m-dh .m-cover{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 2px 4px rgba(0,0,0,.4),0 30px 60px -20px rgba(0,0,0,.75),0 80px 120px -50px rgba(0,0,0,.8) !important;}',
+    '.vsl.m-page .m-bk::after{left:10% !important;right:10% !important;bottom:-26px !important;height:22px !important;filter:blur(10px) !important;background:radial-gradient(closest-side,rgba(0,0,0,.35),rgba(0,0,0,0)) !important;}',
+    '.vsl.m-dh .m-bk::after{background:radial-gradient(closest-side,rgba(0,0,0,.85),rgba(0,0,0,0)) !important;}',
+    '.vsl.m-page .m-cover-w{padding:6px 8px 28px !important;}',
+    '.vsl.m-page .m-end-cv{border-radius:6px !important;transform:none !important;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 30px 60px -24px rgba(0,0,0,.8) !important;}'
   ].join('\n');
 
   // ---------- free design: sections where everything sits where you put it (like Wix), and free backgrounds ----------
