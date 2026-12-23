@@ -3375,5 +3375,95 @@ html[data-theme="dark"] .cr-done{background:rgba(31,122,85,.18);color:#7CE0A8;}
 .letter .calls{box-shadow:none !important;margin-bottom:6px;}
 .letter .sign{margin-top:0 !important;}
 </style>
+<script>
+/* Light / dark on the client page: the same calm cross-dissolve and deep bass hit as PalaTrack
+   (replaces the older stars, aurora and sunrise; the sound follows the page's own sound button). */
+(function () {
+  var reduced = function () { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  var soundOn = function () { try { return localStorage.getItem('ptCpSound') !== 'off'; } catch (e) { return true; } };
+  // ----- the sound: one deep, clean sub-bass hit with a short room around it (no beeps, no chords) -----
+  var ac = null, verb = null;
+  function ctx() { try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; } catch (e) { return null; } }
+  function room(a) {   // a soft, dark room tail, made once
+    if (verb) return verb;
+    var len = Math.floor(a.sampleRate * 1.6), ir = a.createBuffer(2, len, a.sampleRate);
+    for (var ch = 0; ch < 2; ch++) { var d = ir.getChannelData(ch), lp = 0; for (var i = 0; i < len; i++) { lp = lp * 0.86 + (Math.random() * 2 - 1) * 0.14; d[i] = lp * Math.pow(1 - i / len, 3.2); } }
+    verb = a.createConvolver(); verb.buffer = ir; return verb;
+  }
+  function play(toDark) {
+    var a = ctx(); if (!a) return; var t = a.currentTime + 0.015;
+    var shelf = a.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 95; shelf.gain.value = 7;
+    var lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.5;
+    var comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 18; comp.ratio.value = 3.5; comp.attack.value = 0.003; comp.release.value = 0.3;
+    var out = a.createGain(); out.gain.value = 0.9;
+    var wet = a.createGain(), rv = room(a); wet.gain.value = 0.22;
+    shelf.connect(lp); lp.connect(comp); comp.connect(out); out.connect(a.destination);
+    lp.connect(rv); rv.connect(wet); wet.connect(out);
+    var hit = function (type, f0, f1, glide, peak, dec, delay) {
+      var o = a.createOscillator(), g = a.createGain(), s = t + (delay || 0); o.type = type;
+      o.frequency.setValueAtTime(f0, s); o.frequency.exponentialRampToValueAtTime(f1, s + glide);
+      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(peak, s + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, s + dec);
+      o.connect(g); g.connect(shelf); o.start(s); o.stop(s + dec + 0.05);
+    };
+    if (toDark) {   // going dark: a deep drop that settles
+      hit('sine', 82, 41, 0.42, 0.62, 1.05);
+      hit('sine', 164, 82, 0.3, 0.1, 0.42);
+    } else {        // going light: the same weight, lifting up
+      hit('sine', 46, 64, 0.32, 0.5, 0.85);
+      hit('sine', 92, 128, 0.25, 0.09, 0.36);
+      hit('sine', 256, 256, 0.01, 0.018, 0.6, 0.05);   // a faint, airy top so light feels open
+    }
+    // definition: a tiny soft transient at the start
+    var n = a.createBuffer(1, Math.floor(a.sampleRate * 0.03), a.sampleRate), nd = n.getChannelData(0);
+    for (var i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nd.length, 4);
+    var ns = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain(); ns.buffer = n; nf.type = 'lowpass'; nf.frequency.value = 900; ng.gain.value = 0.08;
+    ns.connect(nf); nf.connect(ng); ng.connect(shelf); ns.start(t);
+    setTimeout(function () { try { out.disconnect(); } catch (e) {} }, 2200);
+  }
+
+  // ----- the visual: a calm cross-dissolve, the old look softly blurs away as the new one comes into focus -----
+  var css = document.createElement('style');
+  css.textContent =
+    'html.pt-fx::view-transition-old(root),html.pt-fx::view-transition-new(root){animation:none;mix-blend-mode:normal;}' +
+    'html.pt-fx::view-transition-group(root){animation-duration:0s;}' +
+    '.pt-fx-veil{position:fixed;inset:0;z-index:2147483646;pointer-events:none;opacity:0;}';
+  (document.head || document.documentElement).appendChild(css);
+  var busy = false;
+  function transition(toDark, apply) {
+    if (busy) return; busy = true;
+    var done = function () { busy = false; };
+    var DUR = 720, EASE = 'cubic-bezier(.22,1,.36,1)', root = document.documentElement;
+    if (document.startViewTransition) {
+      root.classList.add('pt-fx');
+      var vt = document.startViewTransition(apply);
+      vt.ready.then(function () {
+        root.animate({opacity: [1, 0], filter: ['blur(0px)', 'blur(10px)'], transform: ['scale(1)', 'scale(1.012)']},
+          {duration: DUR, easing: EASE, fill: 'forwards', pseudoElement: '::view-transition-old(root)'});
+        root.animate({opacity: [0, 1], filter: ['blur(12px)', 'blur(0px)'], transform: ['scale(.992)', 'scale(1)']},
+          {duration: DUR, easing: EASE, fill: 'forwards', pseudoElement: '::view-transition-new(root)'});
+      }).catch(function () {});
+      var end = function () { root.classList.remove('pt-fx'); done(); };
+      vt.finished.then(end, end);
+    } else {   // older browsers: a soft veil in the new background colour
+      var v = document.createElement('div'); v.className = 'pt-fx-veil'; v.style.background = toDark ? '#0F1117' : '#F5F4F0'; document.body.appendChild(v);
+      v.animate({opacity: [0, 1]}, {duration: 240, easing: 'ease-out', fill: 'forwards'}).onfinish = function () {
+        apply(); v.animate({opacity: [1, 0]}, {duration: 420, easing: EASE, fill: 'forwards'}).onfinish = function () { v.remove(); done(); };
+      };
+    }
+  }
+
+  window.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest && e.target.closest('#themeBtn');
+    if (!btn || btn.__ptReplay) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (busy) return;
+    var toDark = document.documentElement.getAttribute('data-theme') !== 'dark';
+    var replay = function () { btn.__ptReplay = true; try { btn.click(); } finally { btn.__ptReplay = false; } };
+    if (soundOn()) try { play(toDark); } catch (err) {}
+    if (reduced()) { replay(); return; }
+    transition(toDark, replay);
+  }, true);
+})();
+</script>
 </body>
 </html>
