@@ -483,9 +483,9 @@
       '@keyframes ptVdot{50%{box-shadow:0 0 0 7px rgba(55,48,179,.05)}}' +
       '#ptVerify.is-min .pv-full{display:none} #ptVerify.is-min .pv-mini{display:inline-flex}' +
       '#ptVerify.ok .pv-full::before{background:#16A34A} #ptVerify.ok .ic{background:#E7F7EE;color:#0F7A45}' +
-      'html[data-theme="dark"] #ptVerify{color:#ECEEFF} html[data-theme="dark"] #ptVerify .pv-full,html[data-theme="dark"] #ptVerify .pv-mini{background:#161934;border-color:#2B3060;color:#ECEEFF;box-shadow:0 24px 48px -20px rgba(0,0,0,.7)}' +
-      'html[data-theme="dark"] #ptVerify .ic{background:rgba(124,116,230,.18);color:#C9C5F7} html[data-theme="dark"] #ptVerify .tx span{color:#A3A8CC} html[data-theme="dark"] #ptVerify .tx strong{color:#ECEEFF}' +
-      'html[data-theme="dark"] #ptVerify .again{background:transparent;color:#ECEEFF;border-color:#2B3060} html[data-theme="dark"] #ptVerify .min:hover{background:#1F2446;color:#ECEEFF} html[data-theme="dark"] #ptVerify .pv-mini em{color:#B9B3F5}' +
+      'html[data-theme="dark"] #ptVerify{color:#EDEDEF} html[data-theme="dark"] #ptVerify .pv-full,html[data-theme="dark"] #ptVerify .pv-mini{background:#141416;border-color:#2C2C30;color:#EDEDEF;box-shadow:0 24px 48px -20px rgba(0,0,0,.7)}' +
+      'html[data-theme="dark"] #ptVerify .ic{background:rgba(124,116,230,.18);color:#C9C5F7} html[data-theme="dark"] #ptVerify .tx span{color:#A1A1AA} html[data-theme="dark"] #ptVerify .tx strong{color:#EDEDEF}' +
+      'html[data-theme="dark"] #ptVerify .again{background:transparent;color:#EDEDEF;border-color:#2C2C30} html[data-theme="dark"] #ptVerify .min:hover{background:#1E1E21;color:#EDEDEF} html[data-theme="dark"] #ptVerify .pv-mini em{color:#B9B3F5}' +
       '@media (max-width:640px){#ptVerify{bottom:12px} #ptVerify .pv-full{flex-wrap:wrap} #ptVerify .tx{flex-basis:calc(100% - 100px)} #ptVerify .pv-acts{flex-basis:100%} #ptVerify .pv-acts .again,#ptVerify .pv-acts .done{flex:1}}' +
       '@media (prefers-reduced-motion:reduce){#ptVerify,#ptVerify .pv-mini i{animation:none}}';
     document.head.appendChild(st);
@@ -1054,7 +1054,9 @@
   css.textContent =
     'html.pt-fx::view-transition-old(root),html.pt-fx::view-transition-new(root){animation:none;mix-blend-mode:normal;}' +
     'html.pt-fx::view-transition-group(root){animation-duration:0s;}' +
-    '.pt-fx-veil{position:fixed;inset:0;z-index:2147483646;pointer-events:none;opacity:0;}';
+    '.pt-fx-veil{position:fixed;inset:0;z-index:2147483646;pointer-events:none;opacity:0;}' +
+    /* dark mode: plain near-black, no coloured glows behind the page */
+    'html[data-theme="dark"] body{background-image:none !important;background-color:#0B0B0C !important;}';
   (document.head || document.documentElement).appendChild(css);
   var busy = false;
   function transition(toDark, apply) {

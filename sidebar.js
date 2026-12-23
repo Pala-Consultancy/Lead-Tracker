@@ -117,7 +117,7 @@
   var css = '' +
     '.pts-host{--pts-soft:#F8FBFE;--pts-line:#E9F0F8;width:232px !important;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 12px 14px !important;overflow-y:auto;box-sizing:border-box;scrollbar-width:none;-ms-overflow-style:none;}' +
     '.pts-host::-webkit-scrollbar{display:none;width:0;height:0;}' +
-    'html[data-theme="dark"] .pts-host{--pts-soft:#1C2042;--pts-line:#22264A;}' +
+    'html[data-theme="dark"] .pts-host{--pts-soft:#1A1A1D;--pts-line:#232326;}' +
     'aside.home-sidebar.pts-host{position:fixed;top:0;left:0;bottom:0;z-index:10;}' +
     'body.pts-on-home .app{margin-left:232px !important;}' +
     '@media (max-width:900px){body.pts-on-home aside.home-sidebar.pts-host{display:none !important;} body.pts-on-home .app{margin-left:0 !important;}}' +
@@ -147,9 +147,9 @@
     '.pts-host .pts-grp-h{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;cursor:pointer;text-align:left;border-radius:8px;margin-top:2px;transition:color .15s;}' +
     // calm grey headings everywhere (also during the Christmas theme), the same size on every page
     '.pts-host .seq-sidebar-label.pts-grp-h{font:600 11px/1.2 Inter,sans-serif !important;letter-spacing:.08em !important;text-transform:uppercase !important;color:#9A9FA8 !important;padding:16px 10px 5px !important;}' +
-    'html[data-theme="dark"] .pts-host .seq-sidebar-label.pts-grp-h{color:#767CA6 !important;}' +
+    'html[data-theme="dark"] .pts-host .seq-sidebar-label.pts-grp-h{color:#71717A !important;}' +
     '.pts-host .seq-sidebar-label.pts-grp-h:hover{color:var(--ink,#1B2430) !important;}' +
-    'html[data-theme="dark"] .pts-host .seq-sidebar-label.pts-grp-h:hover{color:#ECEEFF !important;}' +
+    'html[data-theme="dark"] .pts-host .seq-sidebar-label.pts-grp-h:hover{color:#EDEDEF !important;}' +
     '.pts-host .pts-grp-h:focus-visible{outline:2px solid #3730B3;outline-offset:-2px;}' +
     '.pts-host .pts-grp-chev{flex:none;opacity:.7;transform:rotate(-90deg);transition:transform .2s ease;}' +
     '.pts-host .pts-grp-h.open .pts-grp-chev{transform:none;}' +
@@ -182,7 +182,7 @@
   // ----- the high-end look: calm neutral panel, a white pill for the page you're on, no colored glows -----
   css += [
     'html:root .pts-host.pts-host.pts-host:not(.pt-hw){--he-bg:#FAFAF9;--he-line:#EAE9E6;--he-tx:#4B4F58;--he-ic:#8E929B;--he-ink:#0C0E13;--he-hov:rgba(12,14,19,.045);--he-on:#FFFFFF;--he-ring:0 0 0 1px rgba(12,14,19,.07),0 1px 2px rgba(12,14,19,.06);--he-lbl:#A0A3AA;background:var(--he-bg) !important;border-right:1px solid var(--he-line) !important;padding:20px 12px 14px !important;}',
-    'html[data-theme="dark"]:root .pts-host.pts-host.pts-host:not(.pt-hw){--he-bg:var(--panel);--he-line:rgba(255,255,255,.07);--he-tx:#B4B8CC;--he-ic:#7B80A0;--he-ink:#F2F3F8;--he-hov:rgba(255,255,255,.045);--he-on:rgba(255,255,255,.075);--he-ring:inset 0 0 0 1px rgba(255,255,255,.07);--he-lbl:#666C8F;}',
+    'html[data-theme="dark"]:root .pts-host.pts-host.pts-host:not(.pt-hw){--he-bg:var(--panel);--he-line:rgba(255,255,255,.07);--he-tx:#B4B4BB;--he-ic:#8B8B94;--he-ink:#F2F3F8;--he-hov:rgba(255,255,255,.045);--he-on:rgba(255,255,255,.075);--he-ring:inset 0 0 0 1px rgba(255,255,255,.07);--he-lbl:#6E6E77;}',
     'html:root .pts-host.pts-host.pts-host:not(.pt-hw) .pts-brand{gap:10px;margin:0 0 18px 8px;}',
     'html:root .pts-host.pts-host.pts-host:not(.pt-hw) .pts-logo{width:30px !important;height:30px !important;min-height:30px !important;border-radius:8px !important;box-shadow:0 1px 2px rgba(12,14,19,.14),0 0 0 1px rgba(12,14,19,.04) !important;}',
     'html:root .pts-host.pts-host.pts-host:not(.pt-hw) .pts-word{font:700 16.5px/1 "Inter Tight","Inter",sans-serif !important;letter-spacing:-.025em !important;color:var(--he-ink) !important;}',
