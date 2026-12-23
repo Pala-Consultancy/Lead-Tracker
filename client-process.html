@@ -1367,8 +1367,9 @@
     b = Object.assign({}, b, {url});
     const label = b.label || 'Open', isCall = /call|book|meeting|meet|schedule|plan|calendly|gesprek|afspraak|bel/i.test(label + ' ' + b.url);
     let host = ''; try { host = b.url.startsWith('mailto:') ? b.url.slice(7) : new URL(b.url).hostname.replace(/^www\./, ''); } catch (e) { /* ignore */ }
-    return `<a class="cta" href="${esc(b.url)}" target="_blank" rel="noopener"><span class="cta-ic${logo ? ' logo' : ''}">${logo || ic(isCall ? 'cal' : 'link')}</span>
-      <span class="cta-tx"><b>${esc(label)}</b>${host ? `<small>${esc(host)}</small>` : ''}</span><span class="cta-go">${isCall ? 'Book now' : 'Open'}${ic('arrow', 'sm')}</span></a>`;
+    return `<a class="cta lux" href="${esc(b.url)}" target="_blank" rel="noopener"><span class="cta-ic${logo ? ' logo' : ''}">${logo || ic(isCall ? 'cal' : 'link')}</span>
+      <span class="cta-tx"><span class="cta-eb">${isCall ? 'Book a call' : 'Open link'}</span><b>${esc(label)}</b><small>${isCall ? 'Pick a time that suits you' : esc(host)}</small></span>
+      <span class="cta-go"><span class="cta-gt">${isCall ? 'Book now' : 'Open'}</span><span class="cta-ar">${ic('arrow', 'sm')}</span></span></a>`;
   }
   function meta(g) {
     const c = (k) => g.content.filter((b) => b.type === k).length, out = [];
@@ -3242,6 +3243,38 @@ h1,h2,h3,.title,.bar .brand,.phase b,.num,.hring b,.hstat b{font-family:var(--he
 html[data-theme="dark"] .sent-item .rvt.yes{background:rgba(70,192,143,.12);color:#5FD3A3;} html[data-theme="dark"] .sent-item .rvt.no{background:rgba(242,112,94,.12);color:#F2877A;}
 html[data-theme="dark"] .sent-item .rvt.edit{background:rgba(120,150,255,.12);color:#9DB4FF;} html[data-theme="dark"] .sent-item .rvt.part{background:rgba(245,170,70,.12);color:#F2B866;}
 @media (max-width:640px){ .sl-b{padding-left:16px;} .sl-row{flex-wrap:wrap;} .sl-t{flex-basis:calc(100% - 90px);} .sl-row .rvt{margin-left:44px;} }
+
+/* ---------- booking buttons, high end: a calm black card, the brand colour only as a fine detail ---------- */
+a.cta.lux{position:relative;display:flex;align-items:center;gap:20px;padding:22px 22px 22px 24px !important;border-radius:20px !important;
+  background:#0E0F12 !important;background-image:none !important;border:1px solid rgba(255,255,255,.06) !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 24px 48px -32px rgba(14,15,18,.55) !important;color:#fff !important;overflow:hidden;
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s !important;}
+a.cta.lux::before{content:"";position:absolute;left:24px;right:24px;top:0;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 80%,#fff),transparent);opacity:.7;}
+a.cta.lux::after{display:none !important;}
+a.cta.lux:hover{transform:translateY(-2px) !important;background:#0E0F12 !important;border-color:rgba(255,255,255,.12) !important;box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 30px 60px -30px rgba(14,15,18,.65) !important;}
+a.cta.lux .cta-ic{width:54px !important;height:54px !important;border-radius:15px !important;background:rgba(255,255,255,.06) !important;color:#fff !important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1) !important;}
+a.cta.lux .cta-ic svg{width:22px;height:22px;stroke-width:1.6;}
+a.cta.lux .cta-ic.logo{background:#fff !important;box-shadow:none !important;border:0 !important;}
+a.cta.lux .cta-tx{display:flex;flex-direction:column;gap:5px;}
+a.cta.lux .cta-eb{display:inline-flex;align-items:center;gap:8px;font:600 10.5px/1 'Inter',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.45);}
+a.cta.lux .cta-eb::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent);}
+a.cta.lux .cta-tx b{font:600 clamp(17px,2vw,20px)/1.2 'Inter Tight','Inter',sans-serif !important;letter-spacing:-.025em !important;color:#fff !important;margin:0;}
+a.cta.lux .cta-tx small{margin:0 !important;font-size:13px !important;color:rgba(255,255,255,.55) !important;}
+a.cta.lux .cta-go{display:inline-flex;align-items:center;gap:12px;height:48px !important;padding:0 6px 0 20px !important;border-radius:999px !important;background:#fff !important;color:#0E0F12 !important;
+  font:600 14px 'Inter',sans-serif !important;border:0 !important;box-shadow:none !important;transition:background .25s !important;}
+a.cta.lux .cta-ar{width:36px;height:36px;border-radius:50%;background:#0E0F12;color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .35s cubic-bezier(.2,.8,.2,1);}
+a.cta.lux .cta-ar svg{width:16px;height:16px;}
+a.cta.lux:hover .cta-ar{transform:translateX(3px);}
+a.cta.lux:hover .cta-go{background:#F1F0EB !important;}
+a.cta.lux.glow{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent),0 24px 48px -32px rgba(14,15,18,.55) !important;}
+a.cta.lux + a.cta.lux, a.cta.lux + .cta, .cta + a.cta.lux{margin-top:12px;}
+html[data-theme="dark"] a.cta.lux,html[data-theme="dark"] a.cta.lux:hover{background:#1A1B1F !important;border-color:rgba(255,255,255,.09) !important;}
+@media (max-width:560px){
+  a.cta.lux{flex-wrap:wrap;gap:14px;padding:18px !important;}
+  a.cta.lux .cta-ic{width:46px !important;height:46px !important;border-radius:13px !important;}
+  a.cta.lux .cta-tx{flex:1 1 calc(100% - 64px);}
+  a.cta.lux .cta-go{width:100%;justify-content:space-between;}
+}
 </style>
 </body>
 </html>
