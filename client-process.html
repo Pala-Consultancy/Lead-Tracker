@@ -1357,6 +1357,26 @@
     box.classList.toggle('open', open); nm.setAttribute('aria-expanded', String(open)); nm.querySelector('.note-sub').textContent = open ? 'Tap to close' : 'Tap to read';
     if (!open) { const r = box.getBoundingClientRect(); if (r.top < 0) box.scrollIntoView({behavior: 'smooth', block: 'center'}); }
   });
+  // booking buttons next to each other become one "Your calls" panel: numbered, in order, the first one leads
+  const isCallBtn = (b) => b && b.type === 'button' && !b.locked && normUrl(b.url) && (b.call || /call|book|meeting|meet|schedule|calendly|gesprek|afspraak/i.test((b.label || '') + ' ' + b.url));
+  function blocksHTML(list) {
+    let out = '', run = [];
+    const flush = () => { if (run.length) { out += callsHTML(run); run = []; } };
+    (list || []).forEach((b) => { if (isCallBtn(b)) run.push(b); else { flush(); out += contentHTML(b); } });
+    flush(); return out;
+  }
+  const callName = (b) => (b.call && b.call.title) || String(b.label || 'Your call').replace(/^\s*(book|schedule|plan)\s+(your|a|the)\s+/i, '').replace(/\s+here\s*$/i, '').replace(/[!.]+$/, '').replace(/^./, (c) => c.toUpperCase());
+  function callsHTML(list) {
+    const one = list.length === 1;
+    const rows = list.map((b, i) => {
+      const c = b.call || {}, meta = [c.min ? `${c.min} min` : '', c.where || '', c.host ? `with ${c.host}` : ''].filter(Boolean);
+      return `<a class="call-row${i === 0 ? ' lead' : ''}" href="${esc(normUrl(b.url))}" target="_blank" rel="noopener">
+        <span class="cr-n">${String(i + 1).padStart(2, '0')}</span>
+        <span class="cr-t"><b>${esc(callName(b))}</b>${meta.length ? `<small>${meta.map(esc).join('<i></i>')}</small>` : ''}</span>
+        <span class="cr-go">${i === 0 ? 'Choose a time' : 'Schedule'}${ic('arrow', 'sm')}</span></a>`;
+    }).join('');
+    return `<section class="calls" aria-label="Your calls"><div class="calls-h"><span class="calls-eb">${one ? 'Your call' : 'Your calls'}</span><span class="calls-sub">${one ? 'Pick the time that suits you best.' : `${list.length} calls to schedule`}</span></div>${rows}</section>`;
+  }
   function ctaHTML(b) {
     // locked until the other steps are done (the server doesn't even send the link yet)
     const logo = b.logo && /^https:\/\/firebasestorage\.googleapis\.com\//.test(b.logo) ? `<img src="${esc(b.logo)}" alt="" loading="lazy" onload="if(this.naturalWidth/this.naturalHeight<1.35)this.parentNode.classList.add('fill')">` : '';
@@ -1549,7 +1569,7 @@
     const hl = $('hello'); if (hl) { hl.classList.toggle('hidden', !greet); if (greet) hl.textContent = `Welcome, ${greet.split(/\s+/)[0]}`; }
     $('whoLine').innerHTML = name ? `Working as <b>${esc(name)}</b> · <button type="button" class="link" id="changeName" style="padding:0">Not you?</button>` : '';
     const cn = $('changeName'); if (cn) cn.onclick = () => { name = ''; try { localStorage.removeItem(NAME_KEY); } catch (e) { /* ignore */ } needName(() => {}); render(); };
-    const introHTML = intro.map(contentHTML).join('');
+    const introHTML = blocksHTML(intro);
     $('intro').classList.toggle('hidden', !introHTML.trim());
     $('signOff').classList.toggle('hidden', !introHTML.trim());
     if ($('intro').dataset.html !== introHTML) { $('intro').innerHTML = introHTML; $('intro').dataset.html = introHTML; loadMedia($('intro')); }
@@ -1559,7 +1579,7 @@
       if (!afterInfo) return '';
       if (g === groups[0] && !g.after) return `<div class="phase before"><span class="ph-ic">${ic('check', 'sm')}</span><div><b>${esc(afterInfo.beforeLabel)}</b><small>${esc(afterInfo.beforeText)}</small></div></div>`;
       if (!g.firstAfter) return '';
-      const ih = afterInfo.intro.map(contentHTML).join('');
+      const ih = blocksHTML(afterInfo.intro);
       return `<div class="phase after${proc.callDone ? ' open' : ''}" role="button" tabindex="0" data-foldafter aria-expanded="${!afterFolded}" title="${afterFolded ? 'Show' : 'Hide'} these steps"><span class="ph-fold">${ic('chev', 'sm')}</span><span class="ph-ic">${proc.callDone ? ic('check', 'sm') : ic('lock', 'sm')}</span><div><b>${esc(afterInfo.label)}</b>
         <small>${proc.callDone ? 'Unlocked: you can do these now.' : esc(afterInfo.afterText)}</small></div></div>${ih ? `<div class="content phase-intro">${ih}</div>` : ''}`;
     };
@@ -1607,7 +1627,7 @@
       const who = st.done && st.doneBy ? `<span class="who">${ic('check', 'sm')}${esc(st.doneBy)} · ${when(st.doneAt)}</span>` : '';
       const ws = el.querySelector('.who-slot'); if (ws.dataset.html !== who) { ws.innerHTML = who; ws.dataset.html = who; }
       const mb = el.querySelector('.more'); if (mb) { mb.setAttribute('aria-expanded', String(isMore)); mb.querySelector('.ml').textContent = isMore ? 'Hide details' : 'Show details'; }
-      const c = el.querySelector('.content'); if (c) { const ch = g.content.map(contentHTML).join(''); if (c.dataset.html !== ch) { c.innerHTML = ch; c.dataset.html = ch; enhanceVideos(c); } if (isMore) loadMedia(c); }
+      const c = el.querySelector('.content'); if (c) { const ch = blocksHTML(g.content); if (c.dataset.html !== ch) { c.innerHTML = ch; c.dataset.html = ch; enhanceVideos(c); } if (isMore) loadMedia(c); }
       const dbox = el.querySelector('[data-docs]');
       const dKey = g.forms.map((a) => a.id + ':' + JSON.stringify(((st.forms || {})[a.id] || {}).at || '') + ':' + openDocs.has(a.id) + ':' + !!busy['f:' + a.id] + ':' + !!draftOf(a.id)).join('|');
       const typing = dbox.contains(document.activeElement) && document.activeElement.matches('input,textarea');
@@ -1619,7 +1639,7 @@
     // a booking button just unlocked: tell the client (not on first load)
     const lockedNow = (proc.blocks || []).reduce((n, b) => n + (b.locked ? 1 : 0) + (b.attachments || []).filter((a) => a.locked).length, 0);
     if (!firstPaint && render.locked > 0 && lockedNow === 0) { toast('Your call is unlocked. You can book it now.'); chime('step');
-      setTimeout(() => { const c = document.querySelector('.cta:not(.locked)'); if (c) { c.scrollIntoView({behavior: 'smooth', block: 'center'}); c.classList.add('glow'); } }, 900); }
+      setTimeout(() => { const c = document.querySelector('.call-row.lead') || document.querySelector('.cta:not(.locked)'); if (c) { c.scrollIntoView({behavior: 'smooth', block: 'center'}); c.classList.add('glow'); } }, 900); }
     render.locked = lockedNow;
     firstPaint = false;
     setTimeout(updateNextPill, 50);
@@ -3274,6 +3294,38 @@ html[data-theme="dark"] a.cta.lux,html[data-theme="dark"] a.cta.lux:hover{backgr
   a.cta.lux .cta-ic{width:46px !important;height:46px !important;border-radius:13px !important;}
   a.cta.lux .cta-tx{flex:1 1 calc(100% - 64px);}
   a.cta.lux .cta-go{width:100%;justify-content:space-between;}
+}
+
+/* ---------- your calls: one quiet panel, numbered rows, the first one leads ---------- */
+.calls{margin:26px 0 8px;border:1px solid rgba(14,15,18,.09);border-radius:20px;background:#fff;overflow:hidden;box-shadow:0 1px 0 rgba(14,15,18,.02),0 24px 50px -40px rgba(14,15,18,.35);}
+.calls-h{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:20px 26px 16px;border-bottom:1px solid rgba(14,15,18,.07);}
+.calls-eb{font:600 11px/1 'Inter',sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#0E0F12;}
+.calls-sub{font-size:12.5px;color:#8C8E96;}
+.call-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:18px;padding:22px 26px;text-decoration:none;color:#0E0F12;transition:background .25s;}
+.call-row + .call-row{border-top:1px solid rgba(14,15,18,.07);}
+.call-row:hover{background:#FAFAF8;}
+.cr-n{font:500 13px/1 'Inter Tight','Inter',sans-serif;letter-spacing:.02em;color:#B4B5BB;font-variant-numeric:tabular-nums;}
+.call-row.lead .cr-n{color:#0E0F12;}
+.cr-t b{display:block;font:600 clamp(17px,1.8vw,19px)/1.25 'Inter Tight','Inter',sans-serif;letter-spacing:-.022em;color:#0E0F12;}
+.cr-t small{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;margin-top:6px;font-size:13px;color:#6B6E78;}
+.cr-t small i{width:3px;height:3px;border-radius:50%;background:#C4C5CA;}
+.cr-go{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 20px;border-radius:999px;font:600 13.5px 'Inter',sans-serif;white-space:nowrap;
+  border:1px solid rgba(14,15,18,.14);color:#0E0F12;background:#fff;transition:background .25s,border-color .25s,color .25s;}
+.cr-go svg{width:15px;height:15px;transition:transform .35s cubic-bezier(.2,.8,.2,1);}
+.call-row:hover .cr-go{border-color:#0E0F12;} .call-row:hover .cr-go svg{transform:translateX(3px);}
+.call-row.lead .cr-go{background:#0E0F12;border-color:#0E0F12;color:#fff;}
+.call-row.lead:hover .cr-go{background:#26272C;}
+.call-row.glow{background:#FAFAF8;}
+html[data-theme="dark"] .calls{background:#17181B;border-color:rgba(255,255,255,.08);box-shadow:none;}
+html[data-theme="dark"] .calls-h,html[data-theme="dark"] .call-row + .call-row{border-color:rgba(255,255,255,.07);}
+html[data-theme="dark"] .calls-eb,html[data-theme="dark"] .cr-t b,html[data-theme="dark"] .call-row,html[data-theme="dark"] .call-row.lead .cr-n{color:#EDEDF0;}
+html[data-theme="dark"] .call-row:hover{background:rgba(255,255,255,.03);}
+html[data-theme="dark"] .cr-go{background:transparent;color:#EDEDF0;border-color:rgba(255,255,255,.18);}
+html[data-theme="dark"] .call-row.lead .cr-go{background:#fff;color:#0E0F12;border-color:#fff;}
+@media (max-width:620px){
+  .calls-h{flex-direction:column;align-items:flex-start;gap:8px;padding:18px 18px 14px;}
+  .call-row{grid-template-columns:28px minmax(0,1fr);gap:6px 12px;padding:18px;}
+  .cr-go{grid-column:1 / -1;justify-content:center;margin-top:12px;}
 }
 </style>
 </body>
