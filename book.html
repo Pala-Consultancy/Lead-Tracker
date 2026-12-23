@@ -406,9 +406,24 @@ function ptTop(){ try{ if(document.documentElement.classList.contains('embed') &
         <input class="hp" id="iWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
         <button class="btn wide" id="bNext" type="submit">Continue ${IC.right}</button>
         <div class="err" id="eDet" role="alert"></div>
-        <p class="note sm">When you continue, your details are saved so we can follow up with you, in case you don’t finish booking.</p>
+        <p class="note sm">Your details are saved as you fill them in, so we can follow up with you in case you don’t finish booking.</p>
       </form></div>`;
     wirePhone();
+    // save their details while they type, so you still have them if they leave before clicking Continue
+    let dTimer = 0, dLast = '', sent = false;
+    const draftNow = (leaving) => {
+      if (sent || !$('fDet')) return;
+      const name = $('iName').value.trim(), email = $('iEmail').value.trim().toLowerCase(), phone = fullPhone();
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return;
+      const key = name + '|' + email + '|' + phone; if (key === dLast) return; dLast = key;
+      const body = {a: 'start', p: slug, name, email, phone, tz, draft: true, v: visit, s: sid || '', website: $('iWeb').value};
+      if (leaving) { try { fetch(API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), keepalive: true}); } catch (x) { /* ignore */ } return; }
+      call(body).then((r) => { if (r && r.ok && r.s) sid = r.s; }).catch(() => {});
+    };
+    $('fDet').addEventListener('input', () => { clearTimeout(dTimer); dTimer = setTimeout(() => draftNow(false), 1200); });
+    $('fDet').addEventListener('focusout', () => { clearTimeout(dTimer); draftNow(false); });
+    const onLeave = () => { if (document.visibilityState === 'hidden') { clearTimeout(dTimer); draftNow(true); } };
+    document.addEventListener('visibilitychange', onLeave); window.addEventListener('pagehide', () => { clearTimeout(dTimer); draftNow(true); });
     if (!v.name) setTimeout(() => { const n = $('iName'); if (n && window.innerWidth > 980 && !document.documentElement.classList.contains('embed')) n.focus(); }, 50);
     $('fDet').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -417,15 +432,15 @@ function ptTop(){ try{ if(document.documentElement.classList.contains('embed') &
       if (!name) { err('Fill in your name.'); $('iName').focus(); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err('Fill in a valid email address.'); $('iEmail').focus(); return; }
       if ((ph === 'required' || $('iPhone') && $('iPhone').value.trim()) && ($('iPhone') ? $('iPhone').value : '').replace(/\D/g, '').length < 6) { err('Fill in your phone number.'); $('iPhone').focus(); return; }
-      err('');
+      err(''); sent = true; clearTimeout(dTimer);
       // saved in the background: with questions they go on right away (answering saves everything again)
-      const saving = call({a: 'start', p: slug, name, email, phone, tz, partial: true, v: visit, website: $('iWeb').value}).catch(() => ({}));
+      const saving = call({a: 'start', p: slug, name, email, phone, tz, partial: true, v: visit, s: sid || '', website: $('iWeb').value}).catch(() => ({}));
       me = {name, email, phone};
       const keep = (r) => { if (r && r.ok && r.s) { sid = r.s; try { sessionStorage.setItem('ptBook:' + slug, JSON.stringify({s: sid, me})); } catch (x) { /* ignore */ } } };
       if (hasQuestions()) { saving.then(keep); questions(); ptTop(); return; }
       busy($('bNext'), true);
       const r = await saving;
-      if (!r.ok) { busy($('bNext'), false, 'Continue'); err(r.error || 'Something went wrong. Try again.'); return; }
+      if (!r.ok) { sent = false; busy($('bNext'), false, 'Continue'); err(r.error || 'Something went wrong. Try again.'); return; }
       keep(r); pickTime(); ptTop();
     });
   }
