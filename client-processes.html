@@ -149,6 +149,20 @@
   .fitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .fitem small{color:var(--slate);}
   .fwrap{display:flex;flex-direction:column;gap:6px;}
   .frev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 2px 10px;font-size:12.5px;color:var(--slate);}
+  /* execution roadmap card (client detail, Files tab) */
+  .rmc{margin:0 0 16px;padding:18px 18px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--border-soft);}
+  .rmc-h{display:flex;align-items:center;gap:14px;}
+  .rmc-h .tx{flex:1;min-width:0;} .rmc-h .tx b{display:block;font:600 14.5px 'Inter Tight','Inter',sans-serif;letter-spacing:-.01em;color:var(--ink);} .rmc-h .tx span{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--slate);}
+  .rmc .sw{position:relative;flex:none;width:38px;height:22px;border-radius:99px;background:#CBD5E1;border:0;cursor:pointer;transition:background .15s;padding:0;box-shadow:none;}
+  .rmc .sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s;}
+  .rmc .sw.on{background:#0E0F12;} .rmc .sw.on::after{transform:translateX(16px);} html[data-theme="dark"] .rmc .sw.on{background:#fff;} html[data-theme="dark"] .rmc .sw.on::after{background:#0E0F12;}
+  .rmc-file{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--panel-alt);border:1px solid var(--border-soft);}
+  .rmc-file .be-ext{width:38px;height:38px;}
+  .rmc-file .nm{flex:1;min-width:0;} .rmc-file .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;} .rmc-file .nm small{font-size:12px;color:var(--slate);}
+  .rmc-file .ln{display:flex;gap:14px;flex-wrap:wrap;} .rmc-file .ln .link{font-size:12.5px;}
+  .rmc-f{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;} .rmc-f label{display:block;font-size:12px;font-weight:600;color:var(--slate);margin-bottom:6px;}
+  .rmc-up{margin-top:14px;} .rmc-state{margin-top:14px;font-size:12.5px;color:var(--slate);} .rmc-state.on{color:var(--ink);}
+  @media (max-width:640px){ .rmc-f{grid-template-columns:1fr;} .rmc-file{flex-wrap:wrap;} }
   .ntf{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--panel-alt);border:1px solid var(--border-soft);font-size:12.5px;color:var(--slate);}
   .ntf .tx{flex:1;min-width:0;} .ntf .tx b{display:block;font:700 13px 'Inter',sans-serif;color:var(--ink);} .ntf .tx span{display:block;overflow-wrap:anywhere;line-height:1.4;margin-top:1px;}
   .ntf .sw{position:relative;flex:none;width:38px;height:22px;border-radius:99px;background:#CBD5E1;border:0;cursor:pointer;transition:background .15s;}
@@ -289,6 +303,8 @@
   .be-addatt button:hover{border-style:solid;background:#F2F1FF;}
   .be-video.sm{max-width:420px;margin-top:8px;} .be-drop.sm{padding:14px;}
   .be-attimg{display:block;max-width:260px;border-radius:10px;}
+  .be-dl{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;margin-right:10px;border-radius:10px;border:1px solid var(--border, rgba(14,15,18,.12));background:var(--card, #fff);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0;transition:border-color .15s;}
+  .be-dl:hover{border-color:currentColor;} .be-dl:disabled{opacity:.6;cursor:default;}
   html[data-theme="dark"] .be-task{background:rgba(122,115,255,.08);border-color:rgba(122,115,255,.3);}
   html[data-theme="dark"] .be-addatt button{background:transparent;}
   .be-form{border-color:#CFC8FA;}
@@ -1034,6 +1050,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
       <div class="dt-call hidden" id="dtCall"></div>
       <div id="dtSteps" style="margin-top:8px"></div></div>
     <div class="sec" id="dtInboxSec" data-tabp="files"><div class="ntf" id="dtNotify"></div>
+      <div class="rmc" id="dtRoadmap"></div><input type="file" id="dtRmFile" hidden>
       <div class="fl-cols"><div class="fl-col"><div class="fl-h"><h3>Files from your client</h3><span class="fl-sub" id="dtInSub"></span></div><div id="dtInbox"></div></div>
       <div class="fl-col"><div class="fl-h"><h3>Documents you sent</h3><button type="button" class="btn sm" id="dtSendDoc">＋ Send a document</button></div><div id="dtOut"></div></div></div>
       <input type="file" id="dtSendFile" hidden></div>
@@ -1533,6 +1550,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     } else if (b.type === 'file') {
       const f = b.file;
       body = f ? `<div class="be-panel"><div class="be-filecard"><span class="be-ext">${esc((f.name.split('.').pop() || 'file').slice(0, 4))}</span><span><b>${esc(f.name)}</b><small>${fsize(f.size || 0)}</small></span>
+            <button type="button" class="be-dl" data-fdl="${esc(f.url)}" data-fdlname="${esc(f.name)}" title="Download ${esc(f.name)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Download</button>
             <label class="req"><input type="checkbox" data-f="preview" ${b.preview !== false ? 'checked' : ''}> Show a preview</label><label class="link">Replace<input type="file" class="hidden" data-up="file"></label></div>
           ${b.preview !== false && previewOf(f) ? `<div class="be-preview">${previewOf(f)}</div>` : ''}<div class="be-dl">⬇ Download ${esc(f.name)}</div></div>`
         : `<div class="be-panel">${b._up ? upBar(b) : `<label class="be-drop">📄 <b>Upload a document</b><small>Word, PDF, Excel, PowerPoint, images or anything else · up to 50 MB. Your client sees a preview and a download button.</small><input type="file" class="hidden" data-up="file"></label>`}</div>`;
@@ -1564,6 +1582,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
       } else if (a.kind === 'file') {
         const f = a.file;
         inner = f ? `<div class="be-filecard"><span class="be-ext">${esc((f.name.split('.').pop() || 'file').slice(0, 4))}</span><span><b>${esc(f.name)}</b><small>${fsize(f.size || 0)}</small></span>
+            <button type="button" class="be-dl" data-fdl="${esc(f.url)}" data-fdlname="${esc(f.name)}" title="Download ${esc(f.name)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Download</button>
             <label class="req"><input type="checkbox" data-att="${esc(a.id)}" data-af="preview" ${a.preview !== false ? 'checked' : ''}> Preview</label></div>`
           : a._up ? upBar(a) : `<label class="be-drop sm">📄 <b>Choose a document</b><small>Word, PDF, Excel, PowerPoint or anything else · up to 50 MB</small><input type="file" class="hidden" data-attup="${esc(a.id)}" data-kind="file"></label>`;
       } else if (a.kind === 'button') {
@@ -1573,7 +1592,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
       } else if (a.kind === 'form') {
         inner = formBuilderHTML(a);
       } else if (a.kind === 'image') {
-        inner = a.image ? `<img class="be-attimg" src="${esc(a.image.url)}" alt="">` : a._up ? upBar(a) : `<label class="be-drop sm">🖼️ <b>Choose an image</b><input type="file" accept="image/*" class="hidden" data-attup="${esc(a.id)}" data-kind="image"></label>`;
+        inner = a.image ? `<img class="be-attimg" src="${esc(a.image.url)}" alt=""><button type="button" class="be-dl" style="margin-top:12px" data-fdl="${esc(a.image.url)}" data-fdlname="${esc(a.image.name || 'image')}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Download</button>` : a._up ? upBar(a) : `<label class="be-drop sm">🖼️ <b>Choose an image</b><input type="file" accept="image/*" class="hidden" data-attup="${esc(a.id)}" data-kind="image"></label>`;
       }
       return `<div class="be-att${a.kind === 'form' ? ' be-form' : ''}" data-attid="${esc(a.id)}"><div class="be-att-h">${({video: '🎬 Video', file: '📄 Document', image: '🖼️ Image', form: '📝 Fillable document · your client fills it in on the page', button: '📅 Booking link / button'})[a.kind]}<button type="button" class="be-att-x" data-delatt="${esc(a.id)}" aria-label="Remove">×</button></div>${inner}</div>`;
     }).join('');
@@ -2155,6 +2174,21 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
     const save = ov.querySelector('[data-vt="save"]'); if (save) save.addEventListener('click', ()=>{ v.subs.lang = lang(); v.subs.label = label(); done('Saved.'); });
     const none = ov.querySelector('[data-vt="none"]'); if (none) none.addEventListener('click', ()=>{ delete v.subs; done('Subtitles removed.'); });
   }
+  // download a file you attached, with its own name; if the browser can't, it opens in a new tab to save from there
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-fdl]'); if (!t) return;
+    e.preventDefault(); e.stopPropagation(); const url = t.dataset.fdl, name = t.dataset.fdlname || 'file';
+    t.disabled = true;
+    try {
+      const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+      const blob = await r.blob(), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (err) {
+      const w = window.open(url, '_blank', 'noopener'); if (!w) showToast('Allow pop-ups for this page to download the file.', true);
+    }
+    t.disabled = false;
+  }, true);
   document.addEventListener('click', (e)=>{
     const b = e.target.closest('[data-vtool]'); if (!b) return;
     const v = videoOf(b.closest('[data-vowner]').dataset.vowner); if (!v) return;
@@ -2360,7 +2394,7 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
       : '<div class="hint">Nothing yet. On their page, your client can send you documents and videos with a message, under “Send us files”. You’ll see them here.</div>';
     $('dtInSub').textContent = toReview ? `${toReview} to review` : inbox.length ? 'All reviewed' : '';
     $('dtInSub').classList.toggle('todo', !!toReview);
-    paintNotify(p);
+    paintNotify(p); paintRoadmap(p);
     const out = (p.outbox || []).slice().reverse();
     $('dtOut').innerHTML = (sendUp ? `<div class="out-up">Uploading ${esc(sendUp.name)}… ${sendUp.pct}%</div>` : '') + (out.length ? out.map((x, i) => {
       const idx = out.length - 1 - i, key = p.id + ':o:' + (x.at || idx), open = dtOpen.get(key) === true;
@@ -2441,6 +2475,59 @@ html[data-theme="dark"] .pt-meteor{background:linear-gradient(90deg, rgba(22,25,
   const FN_BASE = 'https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/';
   const firstOf = (p) => String(p.clientContact || p.clientName || 'your client').split(/\s+/)[0];
   const notifyOn = (p) => !!(p && p.clientEmail && p.notifyClient !== false);
+  // ---------- execution roadmap: one document for this client, in its own section on their page (when it's on) ----------
+  let rmUp = null;
+  function paintRoadmap(p) {
+    const box = $('dtRoadmap'); if (!box) return; const who = firstOf(p), r = p.roadmap || null, on = !!(r && r.on && r.url);
+    const ext = r && r.name ? (r.name.split('.').pop() || 'file').slice(0, 4) : '';
+    const html = `<div class="rmc-h"><div class="tx"><b>Execution roadmap</b><span>${r && r.url ? `A section on ${esc(who)}’s page, right under your welcome, where they download it.` : `Upload ${esc(who)}’s roadmap. It shows in its own section on their page, right under your welcome, when you turn it on.`}</span></div>
+        ${r && r.url ? `<button type="button" class="sw${on ? ' on' : ''}" data-rm="toggle" role="switch" aria-checked="${on}" aria-label="Show the roadmap on ${esc(who)}’s page"></button>` : ''}</div>
+      ${rmUp ? `<div class="rmc-state">Uploading ${esc(rmUp.name)}… ${rmUp.pct}%</div>` : r && r.url ? `<div class="rmc-file"><span class="be-ext">${esc(ext)}</span><span class="nm"><b title="${esc(r.name)}">${esc(r.name)}</b><small>${fsize(r.size || 0)} · uploaded ${ago(r.at)}</small></span>
+          <span class="ln"><button type="button" class="link" data-fdl="${esc(r.url)}" data-fdlname="${esc(r.name)}">Download</button><button type="button" class="link" data-rm="replace">Replace</button><button type="button" class="link" data-rm="remove" style="color:var(--slate)">Remove</button></span></div>
+        <div class="rmc-f"><div><label for="rmTitle">Section title</label><input class="in" id="rmTitle" maxlength="120" placeholder="Your execution roadmap" value="${esc(r.title || '')}"></div>
+          <div><label for="rmNote">Short line under it (optional)</label><input class="in" id="rmNote" maxlength="400" placeholder="Your step-by-step plan for the next 30 days." value="${esc(r.note || '')}"></div></div>
+        <div class="rmc-state${on ? ' on' : ''}">${on ? `${esc(who)} sees it on their page now.` : `Hidden. Turn it on when you want ${esc(who)} to see it.`}</div>`
+      : `<button type="button" class="btn sm rmc-up" data-rm="upload">Upload roadmap</button>`}`;
+    if (box.__h !== html) { const a = document.activeElement && document.activeElement.id; box.__h = html; box.innerHTML = html; if (a === 'rmTitle' || a === 'rmNote') { const el = $(a); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } } }
+  }
+  const saveRoadmap = async (p, upd, msg) => {
+    const FV = firebase.firestore.FieldValue, data = {updatedAt: FV.serverTimestamp()};
+    Object.keys(upd).forEach((k) => { data['roadmap.' + k] = upd[k]; });
+    try { await db.collection('clientProcesses').doc(p.id).update(data); p.roadmap = Object.assign({}, p.roadmap || {}, upd); if (msg) showToast(msg); renderDetail(); }
+    catch (err) { console.error(err); showToast('Couldn’t save. Try again.', true); }
+  };
+  $('dtRoadmap').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-rm]'); if (!b || !current) return; const p = current, who = firstOf(p);
+    if (b.dataset.rm === 'upload' || b.dataset.rm === 'replace') { $('dtRmFile').value = ''; $('dtRmFile').click(); return; }
+    if (b.dataset.rm === 'toggle') { const on = !(p.roadmap && p.roadmap.on); await saveRoadmap(p, {on}, on ? `${who} now sees the roadmap on their page.` : `Hidden from ${who}’s page.`); return; }
+    if (b.dataset.rm === 'remove') {
+      const ok = await ask(`It disappears from ${who}’s page. The file is deleted.`, {title: 'Remove the roadmap?', ok: 'Remove', cancel: 'Cancel', danger: true}); if (!ok) return;
+      const old = p.roadmap && p.roadmap.path;
+      try { await db.collection('clientProcesses').doc(p.id).update({roadmap: firebase.firestore.FieldValue.delete(), updatedAt: firebase.firestore.FieldValue.serverTimestamp()}); p.roadmap = null; if (old) storage.ref(old).delete().catch(() => {}); showToast('Removed.'); renderDetail(); }
+      catch (err) { console.error(err); showToast('Couldn’t remove it. Try again.', true); }
+    }
+  });
+  $('dtRoadmap').addEventListener('change', (e) => {
+    if (!current || !e.target.matches('#rmTitle, #rmNote')) return;
+    saveRoadmap(current, {[e.target.id === 'rmTitle' ? 'title' : 'note']: e.target.value.trim().slice(0, e.target.id === 'rmTitle' ? 120 : 400)}, 'Saved.');
+  });
+  $('dtRmFile').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0], p = current; if (!f || !p) return;
+    if (f.size > MAX_DOC) { showToast(`${f.name} is larger than 50 MB.`, true); return; }
+    const path = `workspaces/${wsId}/clientProcessFiles/proc-${p.id}/roadmap-${Date.now()}-${safeName(f.name).slice(0, 120)}`, old = p.roadmap && p.roadmap.path;
+    rmUp = {name: f.name, pct: 0}; renderDetail();
+    try {
+      const task = storage.ref(path).put(f, {contentType: f.type || 'application/octet-stream'});
+      task.on('state_changed', (snap) => { if (rmUp) { rmUp.pct = Math.round(snap.bytesTransferred / snap.totalBytes * 100); const st = document.querySelector('#dtRoadmap .rmc-state'); if (st) st.textContent = `Uploading ${f.name}… ${rmUp.pct}%`; } });
+      await task;
+      const url = await storage.ref(path).getDownloadURL(), was = p.roadmap || {};
+      const rec = {on: was.on === true, title: was.title || '', note: was.note || '', name: f.name.slice(0, 160), size: f.size, contentType: f.type || '', path, url, at: firebase.firestore.Timestamp.now()};
+      await db.collection('clientProcesses').doc(p.id).update({roadmap: rec, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
+      p.roadmap = rec; if (old && old !== path) storage.ref(old).delete().catch(() => {});
+      showToast(rec.on ? `Updated. ${firstOf(p)} sees the new version.` : `Uploaded. Turn it on when you want ${firstOf(p)} to see it.`);
+    } catch (err) { console.error(err); showToast(`Couldn’t upload ${f.name}.`, true); }
+    rmUp = null; renderDetail();
+  });
   function paintNotify(p) {
     const box = $('dtNotify'); if (!box) return; const who = firstOf(p);
     const html = p.clientEmail

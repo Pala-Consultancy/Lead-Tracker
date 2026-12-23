@@ -865,6 +865,20 @@
 
 /* ---------- Documents from us ---------- */
 .from-wrap{margin-top:34px;}
+/* your execution roadmap: one document, the first thing they see under your letter */
+.plan-wrap{position:relative;z-index:2;max-width:880px;margin:30px auto 0;}
+.plan-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center;padding:30px 32px;border-radius:22px;background:#0E0F12;color:#fff;border:1px solid rgba(255,255,255,.08);box-shadow:0 28px 60px -40px rgba(14,15,18,.6);}
+.plan-eb{display:inline-flex;align-items:center;gap:10px;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.5);}
+.plan-eb::before{content:"";width:22px;height:1px;background:rgba(255,255,255,.3);}
+.plan-tx h2{margin:12px 0 0;font-family:'Inter Tight','Inter',sans-serif;font-size:clamp(1.45rem,2.6vw,1.9rem);font-weight:600;letter-spacing:-.03em;line-height:1.12;color:#fff;}
+.plan-tx p{margin:10px 0 0;font-size:14.5px;line-height:1.6;color:rgba(255,255,255,.66);} .plan-tx p:empty{display:none;}
+.plan-file{display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);}
+.plan-ic{flex:0 0 auto;width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fff;color:#0E0F12;font:800 11px 'Inter',sans-serif;letter-spacing:.04em;}
+.plan-t{flex:1;min-width:0;} .plan-t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;font-weight:600;color:#fff;} .plan-t small{display:block;margin-top:3px;font-size:12.5px;color:rgba(255,255,255,.5);}
+.plan-dl{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 18px;border-radius:12px;background:#fff;color:#0E0F12;font-weight:700;font-size:13.5px;text-decoration:none;transition:transform .15s,background .15s;}
+.plan-dl:hover{transform:translateY(-1px);background:#F1F0EB;} .plan-dl.busy{opacity:.7;pointer-events:none;}
+@media (max-width:760px){ .plan-card{grid-template-columns:1fr;gap:20px;padding:24px 20px;} }
+@media (max-width:440px){ .plan-file{flex-wrap:wrap;} .plan-dl{width:100%;justify-content:center;} }
 .from-list{display:flex;flex-direction:column;gap:10px;}
 .from-count{margin:-4px 0 12px;font-size:13px;color:var(--ink-3);}
 .fdoc{border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 12px 32px -26px rgba(15,23,42,.45);overflow:hidden;transition:border-color .15s,box-shadow .15s;}
@@ -957,6 +971,13 @@
     <section class="letter">
       <div class="intro content hidden" id="intro"></div>
       <div class="sign hidden" id="signOff"></div>
+    </section>
+    <section class="plan-wrap hidden" id="planWrap" aria-labelledby="planTitle">
+      <div class="plan-card">
+        <div class="plan-tx"><span class="plan-eb">Your roadmap</span><h2 id="planTitle">Your execution roadmap</h2><p id="planNote"></p></div>
+        <div class="plan-file"><span class="plan-ic" id="planExt">PDF</span><span class="plan-t"><b id="planName"></b><small id="planMeta"></small></span>
+          <a class="plan-dl" id="planDl" href="#" target="_blank" rel="noopener" download><svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download</a></div>
+      </div>
     </section>
     <section class="steps-wrap" aria-labelledby="stepsTitle">
       <div class="steps-h"><h2 id="stepsTitle">Your next steps</h2><span id="stepsSub"></span></div>
@@ -1491,6 +1512,7 @@
   function render() {
     renderV++;
     try { fromRender(); } catch (e) { /* ignore */ }
+    try { planRender(); } catch (e) { /* ignore */ }
     applyBrand();
     document.title = proc.title + (proc.workspaceName ? ' · ' + proc.workspaceName : '');
     $('title').textContent = proc.title;
@@ -1891,6 +1913,26 @@
     } catch (e) { toast(e.message || 'Something went wrong. Please try again.', true); }
     sending = false; sendRender(); sentRender();
   }
+  // ---------- your execution roadmap (only when you turned it on for this client) ----------
+  function planRender() {
+    const r = proc && proc.roadmap, wrap = $('planWrap'); if (!wrap) return;
+    wrap.classList.toggle('hidden', !(r && r.url)); if (!(r && r.url)) return;
+    const ext = ((String(r.name || '').split('.').pop() || '').slice(0, 4).toUpperCase()) || 'FILE';
+    $('planTitle').textContent = r.title || 'Your execution roadmap';
+    $('planNote').textContent = r.note || '';
+    $('planExt').textContent = ext; $('planName').textContent = r.name || 'Roadmap';
+    $('planMeta').textContent = [size(r.size), r.at ? 'Updated ' + new Date(r.at).toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) : ''].filter(Boolean).join(' · ');
+    const a = $('planDl'); if (a.dataset.u !== r.url) { a.href = r.url; a.dataset.u = r.url; a.dataset.n = r.name || 'roadmap'; }
+  }
+  // the download keeps its own file name (opens it in a new tab when the browser can't save it directly)
+  document.addEventListener('click', async (e) => {
+    const a = e.target.closest('#planDl'); if (!a || !a.dataset.u) return;
+    e.preventDefault(); a.classList.add('busy');
+    try { const res = await fetch(a.dataset.u); if (!res.ok) throw new Error(res.status);
+      const u = URL.createObjectURL(await res.blob()), l = document.createElement('a'); l.href = u; l.download = a.dataset.n; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    } catch (err) { window.open(a.dataset.u, '_blank', 'noopener'); }
+    a.classList.remove('busy');
+  });
   let fromOpen = null;   // which documents are open (the newest one at first)
   function fromRender() {
     const list = (proc && proc.outbox) || [], wrap = $('fromWrap'); if (!wrap) return;
