@@ -321,6 +321,14 @@
     '.vsl .v-additem{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px auto 0;height:34px;padding:0 14px;border-radius:10px;border:1px dashed var(--line);background:none;color:var(--acc);font:600 13px Inter,sans-serif;cursor:pointer;}',
     '.vsl .v-additem svg{width:14px;height:14px;} .vsl .v-additem:hover{border-color:var(--acc);}',
     '.vsl .v-delit{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:7px;border:0;background:var(--soft);color:var(--mut);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;padding:0;} .vsl .v-delit svg{width:13px;height:13px;}',
+    '.vsl .v-optw{position:relative;} .vsl .v-optw-in{display:block;}',
+    '.vsl .v-optx{position:absolute;top:50%;right:10px;transform:translateY(-50%) scale(.92);width:28px;height:28px;border-radius:999px;border:1px solid rgba(12,14,19,.1);background:#fff;color:#55565C;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;opacity:0;pointer-events:none;box-shadow:0 4px 14px -6px rgba(12,14,19,.28);transition:opacity .18s,transform .18s,color .15s,border-color .15s;z-index:3;}',
+    '.vsl .v-optx svg{width:12px;height:12px;} .vsl .v-optw:hover > .v-optx,.vsl .v-optw:focus-within > .v-optx{opacity:1;pointer-events:auto;transform:translateY(-50%) scale(1);} .vsl .v-optx:hover{color:#C2373C;border-color:rgba(194,55,60,.35);}',
+    '.vsl .v-optw-in > .v-optx{position:static;display:inline-flex;vertical-align:middle;margin-left:10px;transform:scale(.92);} .vsl .v-optw-in:hover > .v-optx,.vsl .v-optw-in:focus-within > .v-optx{transform:scale(1);}',
+    '.vsl .v-optback{display:flex;justify-content:center;margin:4px 0 12px;} .vsl .v-al-left .v-optback,.vsl.m-page .m-hero .v-optback,.vsl.m-page .v-blk[data-blk="stats"] .v-optback,.vsl.m-page .v-blk[data-blk="bullets"] .v-optback{justify-content:flex-start;} .vsl.m-page .v-blk[data-blk="stats"] .v-optback{max-width:1040px;margin-left:auto;margin-right:auto;}',
+    '.vsl .v-optback button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;border:1px dashed rgba(12,14,19,.2);background:transparent;color:#71717A;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;opacity:.0;transition:opacity .18s,color .15s,border-color .15s;}',
+    '.vsl .v-optback button svg{width:11px;height:11px;} .vsl .v-blk:hover .v-optback button,.vsl .v-foot:hover .v-optback button,.vsl .v-optback button:focus-visible{opacity:1;} .vsl .v-optback button:hover{color:#0C0E13;border-color:rgba(12,14,19,.45);}',
+    '.vsl.dark .v-optx,.vsl .v-bg-dark .v-optx,.vsl .v-bg-cdark .v-optx{background:#1A1A1D;border-color:rgba(255,255,255,.14);color:#C9C9CF;} .vsl.dark .v-optback button,.vsl .v-bg-dark .v-optback button,.vsl .v-bg-cdark .v-optback button{color:#A1A1AA;border-color:rgba(255,255,255,.22);}',
     '.vsl .v-bul li,.vsl .v-q,.vsl .v-faq-ed{position:relative;} .vsl .v-bul li:hover .v-delit,.vsl .v-q:hover .v-delit,.vsl .v-faq-ed:hover .v-delit{opacity:1;} .vsl .v-delit:hover{color:#C2373C;}',
     '.vsl .v-faq-ed{border-radius:14px;background:var(--sheet);border:1px solid var(--line);padding:16px 20px;} .vsl .v-faq-ed .q{font:600 16px Inter,sans-serif;} .vsl .v-faq-ed p{margin:8px 0 0;color:var(--mut);font-size:15px;line-height:1.65;}',
     '.vsl .v-pick{border:0;background:none;padding:0;cursor:pointer;position:relative;border-radius:inherit;display:inline-block;} .vsl .v-pick:hover{outline:2px solid var(--acc);outline-offset:2px;}',
@@ -557,7 +565,7 @@
     '.vsl.m-page .c-stat + .c-stat{padding-left:28px;border-left:1px solid var(--line);}',
     '.vsl.m-page .c-stat .n{color:var(--ink);font-size:clamp(34px,4vw,52px);letter-spacing:-.045em;}',
     '.vsl.m-page .c-stat .l{font-size:15px;margin-top:12px;}',
-    '.vsl.m-page .v-blk[data-blk="stats"] .v-sec{padding-top:72px;padding-bottom:8px;} .vsl.m-page .v-blk[data-blk="stats"] .v-sec > h2{text-align:left;max-width:1040px;margin-left:auto;margin-right:auto;}',
+    '.vsl.m-page .v-blk[data-blk="stats"] .v-sec{padding-top:72px;padding-bottom:8px;} .vsl.m-page .v-blk[data-blk="stats"] .v-sec > h2{text-align:left;max-width:1040px;margin-left:auto;margin-right:auto;} .vsl.m-page .v-blk[data-blk="stats"] .v-sec > .v-optw > h2{text-align:left;max-width:1040px;margin-left:auto;margin-right:auto;}',
     '@media (max-width:640px){.vsl.m-page .c-stats{grid-template-columns:1fr;} .vsl.m-page .c-stat,.vsl.m-page .c-stat + .c-stat{padding:22px 0 18px;border-left:0;border-bottom:1px solid var(--line);}}',
     '.vsl.v-phone.m-page .c-stats{grid-template-columns:1fr;} .vsl.v-phone.m-page .c-stat,.vsl.v-phone.m-page .c-stat + .c-stat{padding:22px 0 18px;border-left:0;border-bottom:1px solid var(--line);}',
     '@media (max-width:820px){.vsl.m-dh .m-hero{padding-top:104px;padding-bottom:120px;} .vsl.m-dh .m-hero .v-sub{margin-left:auto;margin-right:auto;} .vsl.m-page .v-bul{grid-template-columns:1fr;} .vsl.m-page .m-end{padding:44px 26px;margin-left:16px;margin-right:16px;border-radius:22px;} .vsl.m-dh > .v-top{padding-top:20px;} .vsl.m-page .m-cover-w .m-bk,.vsl.m-page .m-peekw{max-width:240px;}}',
@@ -762,6 +770,7 @@
     var p = page || {}, d = defaults(p.kind);
     Object.keys(d).forEach(function (k) { if (p[k] && typeof p[k] === 'object' && !Array.isArray(p[k]) && !Array.isArray(d[k])) d[k] = Object.assign(d[k], p[k]); });
     if (Array.isArray(p.order)) d.order = p.order.slice();
+    d.off = p.off && typeof p.off === 'object' && !Array.isArray(p.off) ? Object.assign({}, p.off) : {};
     return d;
   }
 
@@ -900,6 +909,18 @@
       if (!ED) return text ? '<' + tag + a + '>' + rich(text) + '</' + tag + '>' : '';
       return '<' + tag + a + ' data-ed="' + path + '"' + (ml ? ' data-ml="1"' : '') + ' data-ph="' + esc(ph || '') + '" contenteditable="true" spellcheck="true">' + rich(text) + '</' + tag + '>';
     }
+    // an optional piece of text: in the editor it gets an × to remove the box, and a small "+ Title" to bring it back
+    var OFF = P.off && typeof P.off === 'object' ? P.off : {};
+    var optName = function (path) {
+      var k = String(path).split('.').pop();
+      return path === 'hero.eyebrow' ? 'Line above the headline' : path === 'footer.text' ? 'Small print' : k === 'title' ? 'Title' : k === 'caption' ? 'Caption' : k === 'note' ? 'Line under the button' : k === 'sub' ? 'Line under the title' : 'Text';
+    };
+    function O(path, tag, cls, ph, ml, fb) {
+      if (typeof ml === 'string') { fb = ml; ml = false; }
+      if (OFF[path]) return ED ? '<div class="v-optback" contenteditable="false"><button type="button" data-opton="' + esc(path) + '" title="Bring this box back">' + ICON.plus + esc(optName(path)) + '</button></div>' : '';
+      if (!ED) return T(path, tag, cls, ph, ml) || fb || '';
+      return '<div class="v-optw' + (tag === 'span' ? ' v-optw-in' : '') + '">' + T(path, tag, cls, ph, ml) + '<button type="button" class="v-optx" data-optoff="' + esc(path) + '" title="Remove this box" aria-label="Remove this box" contenteditable="false">' + ICON.x + '</button></div>';
+    }
     var btnHTML = function (cls, path) {
       path = path || 'cta.text';
       var label = ED ? '<span data-ed="' + path + '" data-ph="Button text" contenteditable="plaintext-only">' + esc(get(P, path) || '') + '</span>' : esc(get(P, path) || P.cta.text || 'Book a call');
@@ -929,11 +950,11 @@
           var peek = M.peek && Array.isArray(M.peekPages) && M.peekPages.filter(safeUrl).length, np = peek ? Math.min(2, M.peekPages.filter(safeUrl).length) : 0;
           var cover = '<span class="m-bk' + (peek && !ED ? ' m-open" data-peek title="Look inside' : '') + '">' + (cov ? '<span class="m-cover"><img src="' + esc(cov) + '" alt="' + esc(M.guide || '') + '"></span>' : gen) + '</span>';
           if (peek) cover = '<span class="m-peekw">' + cover + '<button type="button" class="m-peek" data-peek>' + ICON.eye + '<span>Look inside</span><em>' + (np === 1 ? 'First page' : 'First ' + np + ' pages') + '</em></button></span>';
-          var mt = (P.hero.eyebrow || ED ? T('hero.eyebrow', 'span', 'v-eb', 'Small line above the headline') : '') + T(hPath, 'h1', '', 'The result your guide helps people get', true) + T('hero.sub', 'p', 'v-sub', 'Who it’s for, and what they’ll be able to do after reading it', true);
+          var mt = O('hero.eyebrow', 'span', 'v-eb', 'Small line above the headline') + T(hPath, 'h1', '', 'The result your guide helps people get', true) + T('hero.sub', 'p', 'v-sub', 'Who it’s for, and what they’ll be able to do after reading it', true);
           var heroBtn = keys.indexOf('form') >= 0 ? '<div class="m-hcta"><button type="button" class="v-btn" data-cta>' + esc(plain(P.cta.text) || 'Get the free guide') + ICON.arrow + '</button><span>' + ICON.check + 'Free, straight to your inbox</span></div>' : '';
           return '<header class="v-wrap m-hero' + (P.hero.layout === 'center' ? ' m-center' : '') + '"><div>' + mt + heroBtn + '</div><div class="m-cover-w">' + (ED ? pick('magnet.cover', '', cover) : cover) + '</div></header>';
         }
-        var txt = (P.hero.eyebrow || ED ? T('hero.eyebrow', 'span', 'v-eb', 'Small line above the headline') : '') + T(hPath, 'h1', '', CASE ? 'How [client] got [result] in [time]' : 'Your headline', true) + T('hero.sub', 'p', 'v-sub', CASE ? 'One line on who they are and what changed' : 'A line under the headline', true);
+        var txt = O('hero.eyebrow', 'span', 'v-eb', 'Small line above the headline') + T(hPath, 'h1', '', CASE ? 'How [client] got [result] in [time]' : 'Your headline', true) + T('hero.sub', 'p', 'v-sub', CASE ? 'One line on who they are and what changed' : 'A line under the headline', true);
         if (split) return '<header class="v-wrap v-hero v-split"><div class="v-split-t">' + txt + '</div><div class="v-split-v">' + playerHTML() + '</div></header>';
         return '<header class="v-wrap v-hero' + (P.hero.layout === 'left' ? ' v-left' : '') + '">' + txt + '</header>';
       },
@@ -942,9 +963,9 @@
         if (MAG) {
           var M2 = P.magnet, cv = img(M2.cover);
           return '<div class="v-wrap v-cta m-end">' + (cv ? '<span class="m-end-cv"><img src="' + esc(cv) + '" alt=""></span>' : '') + '<div class="m-end-t"><h2>' + (M2.guide ? 'Get ' + esc(M2.guide) + ' free' : 'Get the free guide') + '</h2>' +
-            (P.cta.note || ED ? T('cta.note', 'div', 'v-note', 'A small line under the button (optional)') : '<div class="v-note">It lands in your inbox in a minute.</div>') + btnHTML() + '</div></div>';
+            O('cta.note', 'div', 'v-note', 'A small line under the button (optional)', '<div class="v-note">It lands in your inbox in a minute.</div>') + btnHTML() + '</div></div>';
         }
-        return '<div class="v-wrap v-cta" data-ctablock>' + btnHTML() + (P.cta.note || ED ? T('cta.note', 'div', 'v-note', 'A small line under the button') : '') +
+        return '<div class="v-wrap v-cta" data-ctablock>' + btnHTML() + O('cta.note', 'div', 'v-note', 'A small line under the button') +
           (opts.preview && delay > 0 ? '<div><span class="v-later">Visitors see this button at ' + fmtTime(delay) + ' in the video</span></div>' : '') + '</div>';
       },
       bullets: function () {
@@ -989,7 +1010,7 @@
         var items = (P.stats.items || []).map(function (x, i) { return {x: x || {}, i: i}; }).filter(function (o) { return ED || String(o.x.value || '').trim(); });
         if (!items.length && !ED) return '';
         var ph = ['+212%', '11', '€48k', '3 weeks'];
-        return '<section class="v-wrap v-sec">' + (P.stats.title || ED ? T('stats.title', 'h2', '', 'A title (optional), like “The results”') : '') + '<div class="c-stats">' + items.map(function (o) {
+        return '<section class="v-wrap v-sec">' + O('stats.title', 'h2', '', 'A title (optional), like “The results”') + '<div class="c-stats">' + items.map(function (o) {
           var b = 'stats.items.' + o.i + '.';
           return '<div class="c-stat">' + delItem('stats.items', o.i) + T(b + 'value', 'span', 'n', ph[o.i % 4]) + T(b + 'label', 'span', 'l', 'What the number means') + '</div>';
         }).join('') + '</div>' + ((P.stats.items || []).length < 6 ? addItem('stats.items', 'Add a result') : '') + '</section>';
@@ -998,7 +1019,7 @@
         var items = (P.story.items || []).map(function (x, i) { return {x: x || {}, i: i}; }).filter(function (o) { return ED || String(o.x.body || '').trim(); });
         if (!items.length && !ED) return '';
         var ph = ['Where were they before they worked with you? What wasn’t working, and what was it costing them?', 'What did you change, step by step? Keep it concrete.', 'What changed for them, in numbers and in their day-to-day?'];
-        return '<section class="v-wrap v-sec">' + (P.story.title || ED ? T('story.title', 'h2', '', 'A title (optional), like “Their story”') : '') + '<div class="c-story">' + items.map(function (o, n) {
+        return '<section class="v-wrap v-sec">' + O('story.title', 'h2', '', 'A title (optional), like “Their story”') + '<div class="c-story">' + items.map(function (o, n) {
           var b = 'story.items.' + o.i + '.';
           return '<div class="c-part">' + delItem('story.items', o.i) + '<div class="k"><i>' + String(n + 1).padStart(2, '0') + '</i>' + T(b + 'title', 'h3', '', 'Part title') + '</div>' + T(b + 'body', 'p', '', ph[o.i] || 'Tell this part of the story', true) + '</div>';
         }).join('') + '</div>' + addItem('story.items', 'Add a part') + '</section>';
@@ -1014,7 +1035,7 @@
         var F = P.form, qs = (F.questions || []).filter(function (q) { return q && q.label; }).slice(0, 15), RQ = F.req || {};
         var opt = function (on) { return on ? '' : ' <span class="v-opt">(optional)</span>'; };
         var std = function (k, label, type, ac, max) { return F[k] ? '<div class="v-f"><label for="vf-' + k + '">' + label + opt(RQ[k]) + '</label><input id="vf-' + k + '" name="' + k + '" type="' + type + '"' + (ac ? ' autocomplete="' + ac + '"' : '') + ' maxlength="' + max + '"' + (RQ[k] ? ' data-req' : '') + '></div>' : ''; };
-        return '<section class="v-wrap v-sec" id="apply"><form class="v-form' + (MAG ? ' m-form' : '') + '" data-form novalidate>' + T('form.title', 'h2', '', 'Title') + (F.sub || ED ? T('form.sub', 'p', 'fs', 'A line under the title') : '') +
+        return '<section class="v-wrap v-sec" id="apply"><form class="v-form' + (MAG ? ' m-form' : '') + '" data-form novalidate>' + T('form.title', 'h2', '', 'Title') + O('form.sub', 'p', 'fs', 'A line under the title') +
           '<div class="v-f"><label for="vf-name">Your name</label><input id="vf-name" name="name" autocomplete="name" required maxlength="120"></div>' +
           '<div class="v-f"><label for="vf-email">Your email</label><input id="vf-email" name="email" type="email" autocomplete="email" required maxlength="200"></div>' +
           std('phone', 'Your phone number', 'tel', 'tel', 40) + std('company', 'Your company', 'text', 'organization', 120) + std('site', 'Your website', 'url', 'url', 200) +
@@ -1027,7 +1048,7 @@
           }).join('') +
           '<input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
           '<button class="v-btn" type="submit">' + (ED ? '<span data-ed="form.button" data-ph="Button text" contenteditable="plaintext-only">' + esc(F.button || '') + '</span>' : esc(F.button || 'Send')) + ICON.arrow + '</button><div class="v-err" data-err hidden></div>' +
-          '<div class="v-priv">' + (MAG ? 'The guide goes straight to your inbox. No spam.' : 'Your details are only used to prepare your call.') + (safeUrl(P.footer.privacy) ? ' <a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a>' : '') + '</div></form></section>';
+          '<div class="v-priv">' + (MAG ? 'The guide goes straight to your inbox. Your details are saved as you fill them in. No spam.' : 'Your details are only used to prepare your call.') + (safeUrl(P.footer.privacy) ? ' <a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a>' : '') + '</div></form></section>';
       }
     };
     // how a set of pictures shows: layout (grid or sliding), with or without a box, round or square corners, and a size.
@@ -1139,16 +1160,16 @@
     function custom(k) {
       var b = P.blocks[k], p = 'blocks.' + k + '.';
       if (b.type === 'free') return freeHTML(k, b);
-      if (b.type === 'text') { if (!ED && !b.title && !b.body) return ''; return '<section class="v-wrap v-sec v-text">' + (b.title || ED ? T(p + 'title', 'h2', '', 'A title (optional)') : '') + T(p + 'body', 'p', '', 'Your text', true) + '</section>'; }
+      if (b.type === 'text') { if (!ED && !b.title && !b.body) return ''; return '<section class="v-wrap v-sec v-text">' + O(p + 'title', 'h2', '', 'A title (optional)') + T(p + 'body', 'p', '', 'Your text', true) + '</section>'; }
       if (b.type === 'image') {
         var u = img(b.image); if (!u && !ED) return '';
-        return '<section class="v-wrap v-sec v-img v-img-' + (b.size || 'large') + '">' + pick(p + 'image', 'v-pick-img', u ? '<img src="' + esc(u) + '" alt="' + esc(b.caption || '') + '">' : '<span class="v-photo-empty">Click to add an image</span>') + (b.caption || ED ? T(p + 'caption', 'div', 'v-cap', 'A caption (optional)') : '') + '</section>';
+        return '<section class="v-wrap v-sec v-img v-img-' + (b.size || 'large') + '">' + pick(p + 'image', 'v-pick-img', u ? '<img src="' + esc(u) + '" alt="' + esc(b.caption || '') + '">' : '<span class="v-photo-empty">Click to add an image</span>') + O(p + 'caption', 'div', 'v-cap', 'A caption (optional)') + '</section>';
       }
       if (b.type === 'gallery') {
         var ims = (b.images || []).map(img).filter(Boolean); if (!ims.length && !ED) return '';
-        return '<section class="v-wrap v-sec ' + galCls(b, 'size') + '">' + (b.title || ED ? T(p + 'title', 'h2', '', 'A title (optional)') : '') + galGrid(ims, k, b, 'size') + (b.caption || ED ? T(p + 'caption', 'div', 'v-cap', 'A caption (optional)') : '') + '</section>';
+        return '<section class="v-wrap v-sec ' + galCls(b, 'size') + '">' + O(p + 'title', 'h2', '', 'A title (optional)') + galGrid(ims, k, b, 'size') + O(p + 'caption', 'div', 'v-cap', 'A caption (optional)') + '</section>';
       }
-      if (b.type === 'button') return '<div class="v-wrap v-cta">' + btnHTML('', p + 'text') + (b.note || ED ? T(p + 'note', 'div', 'v-note', 'A small line under the button') : '') + '</div>';
+      if (b.type === 'button') return '<div class="v-wrap v-cta">' + btnHTML('', p + 'text') + O(p + 'note', 'div', 'v-note', 'A small line under the button') + '</div>';
       if (b.type === 'spacer') return '<div class="v-space v-space-' + (b.size || 'medium') + '">' + (ED ? '<span>Space</span>' : '') + '</div>';
       return '';
     }
@@ -1181,7 +1202,7 @@
       var cb = customBg(lk), isFree = !!(P.blocks[k] && P.blocks[k].type === 'free');
       h += '<div class="v-blk ' + (cb ? 'v-bg-custom' + (cb.dark ? ' v-bg-cdark' : '') : 'v-bg-' + (autoBg || lk.bg || 'none')) + (isFree ? ' v-has-free' : '') + (lk.align === 'left' ? ' v-al-left' : lk.align === 'center' ? ' v-al-center' : '') + (gate ? ' v-hide' : '') + '" data-blk="' + k + '"' + (gate ? ' data-gate' : '') + (cb ? ' style="' + cb.style + '"' : '') + '>' + (cb ? cb.ov : '') + tools(k, i, keys.length) + (inner || '<div class="v-wrap v-ghost">' + esc(labelOf(P, k)) + ': nothing to show yet.</div>') + '</div>' + addBar(k);
     });
-    h += '<footer class="v-wrap v-foot">' + (P.footer.text || ED ? T('footer.text', 'div', '', 'Small print (optional)', true) : '') + (safeUrl(P.footer.privacy) ? '<div><a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a></div>' : '') + '</footer>';
+    h += '<footer class="v-wrap v-foot">' + O('footer.text', 'div', '', 'Small print (optional)', true) + (safeUrl(P.footer.privacy) ? '<div><a href="' + esc(safeUrl(P.footer.privacy)) + '" target="_blank" rel="noopener">Privacy policy</a></div>' : '') + '</footer>';
     // the sticky bar: its own line of text (or the line under the button), and the same button
     var stickyTxt = P.cta.stickyText || P.cta.note || P.cta.text;
     if (P.cta.sticky && ctaAt >= 0) h += '<div class="v-sticky" data-sticky>' + (ED ? '<div class="v-tools v-tools-st" contenteditable="false"><span class="v-tl">Sticky bar</span><button type="button" data-sact="edit" title="More options">' + TI.edit + '</button><button type="button" data-sact="hide" title="Turn the sticky bar off">' + TI.hide + '</button></div>' +
@@ -1207,6 +1228,8 @@
         var a = e.target.closest('[data-act]'); if (a) { e.preventDefault(); if (a.dataset.act === 'bg') { root.__bgPop(a.closest('[data-blk]').dataset.blk, a); return; } if (a.dataset.act !== 'drag') act(a.dataset.act, a.closest('[data-blk]').dataset.blk); return; }
         var pk = e.target.closest('[data-pick]'); if (pk) { e.preventDefault(); act('pick', pk.dataset.pick); return; }
         var ai = e.target.closest('[data-additem]'); if (ai) { act('addItem', ai.dataset.additem); return; }
+        var ox = e.target.closest('[data-optoff]'); if (ox) { e.preventDefault(); e.stopPropagation(); act('optOff', ox.dataset.optoff); return; }
+        var oo = e.target.closest('[data-opton]'); if (oo) { e.preventDefault(); e.stopPropagation(); act('optOn', oo.dataset.opton); return; }
         var di = e.target.closest('[data-delitem]'); if (di) { e.preventDefault(); e.stopPropagation(); act('delItem', di.dataset.delitem, +di.dataset.i); return; }
         var oa = e.target.closest('[data-openadd]'); if (oa) { var bar = oa.parentElement, was = bar.classList.contains('open'); root.querySelectorAll('.v-addbar.open').forEach(function (x) { x.classList.remove('open'); }); bar.classList.toggle('open', !was); return; }
         var at = e.target.closest('[data-addtype]'); if (at) { act('addBlock', at.closest('[data-addafter]').dataset.addafter, at.dataset.addtype); return; }
@@ -1674,6 +1697,22 @@
     });
     // ----- the application form -----
     var form = Q('[data-form]');
+    // what they type is saved as they go (when the page asks for it), so you still have them if they leave without sending
+    var draftSent = false, draftLast = '', draftT = 0;
+    var draftNow = function (leaving) {
+      if (!form || draftSent || ED || opts.preview || !opts.onDraft) return;
+      var fd = new FormData(form), val = function (k) { return String(fd.get(k) || '').trim(); };
+      var data = {name: val('name'), email: val('email').toLowerCase(), phone: val('phone'), company: val('company'), site: val('site'), linkedin: val('linkedin'), jobTitle: val('jobTitle'), website: String(fd.get('website') || '')};
+      if (!data.name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email)) return;
+      var k = JSON.stringify(data); if (k === draftLast) return; draftLast = k;
+      try { opts.onDraft(data, !!leaving); } catch (x) { /* ignore */ }
+    };
+    if (form && opts.onDraft && !ED && !opts.preview) {
+      form.addEventListener('input', function () { clearTimeout(draftT); draftT = setTimeout(function () { draftNow(false); }, 1200); });
+      form.addEventListener('focusout', function () { clearTimeout(draftT); draftNow(false); });
+      on(document, 'visibilitychange', function () { if (document.visibilityState === 'hidden') { clearTimeout(draftT); draftNow(true); } });
+      on(window, 'pagehide', function () { clearTimeout(draftT); draftNow(true); });
+    }
     if (form) form.addEventListener('submit', function (e) {
       e.preventDefault(); var err = Q('[data-err]'); err.hidden = true;
       var fd = new FormData(form), val = function (k) { return String(fd.get(k) || '').trim(); };
@@ -1684,7 +1723,7 @@
       var miss = [].slice.call(form.querySelectorAll('[data-req]')).filter(function (el) { return el.matches('[data-grp]') ? !el.querySelector('input:checked') : !String(el.value || '').trim(); })[0];
       if (miss) { var lb = (miss.matches('[data-grp]') ? miss : miss.closest('.v-f')).querySelector('label'); var nm = lb ? lb.childNodes[0].textContent.trim() : 'the required fields'; err.textContent = 'Please fill in: ' + nm + (/[?.!]$/.test(nm) ? '' : '.'); err.hidden = false; try { (miss.matches('[data-grp]') ? miss.querySelector('input') : miss).focus(); } catch (x) {} return; }
       if (opts.preview) { err.textContent = MAG ? 'This is the preview: on your live page, this sends them the guide.' : 'This is the preview: on your live page, this sends the application.'; err.hidden = false; return; }
-      var btn = form.querySelector('button[type=submit]'), lab = btn.innerHTML; btn.disabled = true; btn.textContent = 'Sending…';
+      var btn = form.querySelector('button[type=submit]'), lab = btn.innerHTML; btn.disabled = true; btn.textContent = 'Sending…'; draftSent = true; clearTimeout(draftT);
       Promise.resolve(opts.onSubmit ? opts.onSubmit(data) : null).then(function () {
         var book = safeUrl(P.form.bookingUrl);
         if (P.form.after === 'booking' && book) {
@@ -1699,7 +1738,7 @@
             (fileU ? '<div class="m-dl"><a class="v-btn" href="' + esc(fileU) + '" target="_blank" rel="noopener" data-dl>Download the guide' + ICON.arrow + '</a></div>' : '') + '</div>';
           var dl = form.querySelector('[data-dl]'); if (dl) dl.addEventListener('click', function () { ev('cta'); });
         } else form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>Application received</h2><p>' + esc(P.form.thanks || 'Thanks! We’ll be in touch soon.') + '</p></div>';
-      }).catch(function () { btn.disabled = false; btn.innerHTML = lab; err.textContent = 'Couldn’t send it. Please check your connection and try again.'; err.hidden = false; });
+      }).catch(function () { draftSent = false; btn.disabled = false; btn.innerHTML = lab; err.textContent = 'Couldn’t send it. Please check your connection and try again.'; err.hidden = false; });
     });
 
     // ----- reveal the button (delayed call to action) -----

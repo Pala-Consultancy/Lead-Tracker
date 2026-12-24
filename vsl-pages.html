@@ -241,6 +241,8 @@
   html[data-theme="dark"] .fu-badge.hot{background:rgba(124,116,230,.18);color:#C9C5F7;} html[data-theme="dark"] .fu-badge.warm{background:rgba(217,119,6,.16);color:#FCC67A;}
   @media (max-width:980px){.fu{grid-template-columns:1fr;gap:8px;} .fu-act{justify-content:flex-start;}}
   #liveTxt{color:var(--slate);transition:color .15s;} #liveTxt.is-on{color:var(--ok);}
+  .subs .dnf{display:inline-flex;align-items:center;margin-left:6px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:#FFF4E5;color:#9A5B0B;vertical-align:1px;}
+  html[data-theme="dark"] .subs .dnf{background:rgba(245,170,70,.14);color:#F6C383;}
 </style>
 </head>
 <body>
@@ -1067,6 +1069,9 @@
     if (act === 'pick') { upload(key); return; }
     if (act === 'addItem') { const list = get(P, key); list.push(key === 'bullets.items' ? '' : key === 'faq.items' ? {q: '', a: ''} : key === 'stats.items' ? {value: '', label: ''} : key === 'story.items' ? {title: '', body: ''} : {name: '', role: '', quote: '', result: '', photo: ''}); return structural(); }
     if (act === 'delItem') { get(P, key).splice(extra, 1); return structural(); }
+    // the × on an optional box (title, caption, small lines): hidden on the page until brought back with its "+" chip
+    if (act === 'optOff') { snap(); P.off = P.off && typeof P.off === 'object' ? P.off : {}; P.off[key] = true; toast('Removed. Hover the section to bring it back.'); return structural(); }
+    if (act === 'optOn') { snap(); if (P.off) delete P.off[key]; return structural(); }
     if (act === 'addBlock') { addBlock(extra, key); return; }
     if (act === 'galAdd') { uploadMany(key); return; }
     if (act === 'galSet') {   // the chooser above the pictures: layout, box, corners, size
@@ -1328,8 +1333,9 @@
     try { const s = await db.collection('vslViewers').doc(p.id).collection('v').orderBy('lastAt', 'desc').limit(80).get(); viewers = s.docs.map((d) => d.data()); } catch (e) { console.error(e); }
     try { const s = await db.collection('vslInvites').where('workspaceId', '==', wsId).where('pageId', '==', p.id).get(); invites = s.docs.map((d) => ({id: d.id, ...d.data()})).filter((x) => x.from !== 'applied').sort((a, b) => ms(b.createdAt) - ms(a.createdAt)); } catch (e) { console.error(e); }
     try { if (!boards) await loadBoards(); const rs = await Promise.all((boards || []).map((b) => db.collection('workspaces').doc(wsId).collection('boards').doc(b.id).collection('leads').where('vslPageId', '==', p.id).get().catch(() => null))); rs.forEach((r) => r && r.docs.forEach((d) => { const x = d.data(); if (!x.deleted) pLeads.push(x); })); } catch (e) { console.error(e); }
-    try { const s = await db.collection('vslSubmissions').where('workspaceId', '==', wsId).where('pageId', '==', p.id).get(); subs = s.docs.map((d) => ({id: d.id, ...d.data()})).sort((a, b) => ms(b.createdAt) - ms(a.createdAt)); } catch (e) { console.error(e); }
+    try { const s = await db.collection('vslSubmissions').where('workspaceId', '==', wsId).where('pageId', '==', p.id).get(); subs = s.docs.map((d) => ({id: d.id, ...d.data()})).sort((a, b) => ms(b.updatedAt || b.createdAt) - ms(a.updatedAt || a.createdAt)); } catch (e) { console.error(e); }
     if (cur !== p || tab !== 'stats') return;
+    const nDraft = subs.filter((x) => x.draft).length;
     const from = dayAgo(range), inR = days.filter((d) => d.day >= from), T = sum(inR);
     // the days, for the chart
     const series = []; for (let i = range - 1; i >= 0; i--) { const k = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); const d = inR.find((x) => x.day === k) || {}; series.push({k, v: n0(d.visitors), c: n0(d.cta)}); }
@@ -1412,9 +1418,9 @@
     h += `<div class="cardx"><div class="row" style="align-items:flex-start"><div><h3>${MAG ? 'Who visited' : 'Who ' + (CASE ? 'read it' : 'watched')}</h3><div class="sub">The latest ${viewers.length} visitors.${MAG ? '' : ` Darker parts were ${CASE ? 'read' : 'watched'} more than once.`}</div></div><div class="seg" id="vwSeg" style="flex:none"><button type="button" data-vw="all" class="${vwFilter === 'all' ? 'on' : ''}">Everyone</button><button type="button" data-vw="known" class="${vwFilter === 'known' ? 'on' : ''}">People I know (${known.length})</button></div></div>
       <div class="vws">${(vwFilter === 'known' ? known : viewers).slice(0, 60).map(viewerRow).join('') || '<div class="hint">Nobody yet.</div>'}</div></div>`;
     if (p.page.cta.action === 'form' || subs.length) {
-      h += `<div class="cardx subs"><h3>${MAG ? 'Sign-ups' : 'Applications'}</h3><div class="sub">${subs.length ? 'The newest first.' + (p.page.form.boardId ? ' Each one is also a lead on your board.' : '') : MAG ? 'No sign-ups yet.' : 'No applications yet.'}</div>${subs.slice(0, 30).map((s) => {
-        const ini = String(s.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(), at = s.createdAt && s.createdAt.toDate ? s.createdAt.toDate() : null;
-        return `<div class="s"><span class="av">${esc(ini)}</span><div style="flex:1;min-width:0"><b>${esc(s.name)}</b> <small>· ${esc(s.email)}${s.phone ? ' · ' + esc(s.phone) : ''}${s.company ? ' · ' + esc(s.company) : ''}</small>
+      h += `<div class="cardx subs"><h3>${MAG ? 'Sign-ups' : 'Applications'}</h3><div class="sub">${subs.length ? 'The newest first.' + (p.page.form.boardId ? ' Each one is also a lead on your board.' : '') + (nDraft ? ` “Didn’t finish” (${nDraft}) means they filled in their details but didn’t click send: follow up or retarget them.` : '') : MAG ? 'No sign-ups yet.' : 'No applications yet.'}</div>${subs.slice(0, 30).map((s) => {
+        const ini = String(s.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(), at = (s.updatedAt || s.createdAt) && (s.updatedAt || s.createdAt).toDate ? (s.updatedAt || s.createdAt).toDate() : null;
+        return `<div class="s"><span class="av">${esc(ini)}</span><div style="flex:1;min-width:0"><b>${esc(s.name)}</b>${s.draft ? ' <span class="dnf">Didn’t finish</span>' : ''} <small>· ${esc(s.email)}${s.phone ? ' · ' + esc(s.phone) : ''}${s.company ? ' · ' + esc(s.company) : ''}</small>
           <div><small>${at ? at.toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}) : ''} · from ${esc(SRC[s.source] || s.source || 'direct')}${AB.on ? ' · headline ' + esc(String(s.variant || 'a').toUpperCase()) : ''}</small></div>
           ${(s.answers || []).length ? `<details><summary>Their answers</summary>${s.answers.map((a) => `<p><b>${esc(a.q)}</b>\n${esc(a.a || '–')}</p>`).join('')}</details>` : ''}</div></div>`;
       }).join('')}</div>`;
