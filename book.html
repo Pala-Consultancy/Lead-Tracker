@@ -414,7 +414,8 @@ function ptTop(){ try{ if(document.documentElement.classList.contains('embed') &
     const draftNow = (leaving) => {
       if (sent || !$('fDet')) return;
       const name = $('iName').value.trim(), email = $('iEmail').value.trim().toLowerCase(), phone = fullPhone();
-      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return;
+      if (name.length < 2) return;   // a name alone is already saved (findable on LinkedIn); the email is added once it's valid
+      const okMail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email); if (!okMail && email && dLast && dLast.split('|')[0] === name) return;   // half-typed email: wait until it's complete
       const key = name + '|' + email + '|' + phone; if (key === dLast) return; dLast = key;
       const body = {a: 'start', p: slug, name, email, phone, tz, draft: true, v: visit, s: sid || '', website: $('iWeb').value};
       if (leaving) { try { fetch(API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), keepalive: true}); } catch (x) { /* ignore */ } return; }
