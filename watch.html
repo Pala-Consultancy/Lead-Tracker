@@ -17,11 +17,52 @@
   .w-made{display:block;text-align:center;padding:0 0 26px;font:500 12px Inter,sans-serif;color:#8A8E99;text-decoration:none;}
   .w-made:hover{color:#3730B3;}
 </style>
+<script>
+  // Fast start: the page's content is fetched right away with one small request (no 400 KB database library to load first),
+  // and the cover picture starts downloading the moment we know it, while the rest of the page is still loading.
+  window.__vslPage = (function(){
+    var KEY = 'AIzaSyD4f-ko4mhSIcc0RHC0pq370tccpTSzIGM', PROJ = 'lead-tracker-c5c3a';
+    var slug = (new URLSearchParams(location.search).get('p') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+    function val(v){
+      if(!v) return null;
+      if('stringValue' in v) return v.stringValue;
+      if('integerValue' in v) return Number(v.integerValue);
+      if('doubleValue' in v) return v.doubleValue;
+      if('booleanValue' in v) return v.booleanValue;
+      if('nullValue' in v) return null;
+      if('timestampValue' in v) return v.timestampValue;
+      if('referenceValue' in v) return v.referenceValue;
+      if('arrayValue' in v) return (v.arrayValue.values || []).map(val);
+      if('mapValue' in v){ var o = {}, f = v.mapValue.fields || {}; for(var k in f) o[k] = val(f[k]); return o; }
+      return null;
+    }
+    // the slow way, only if the quick request didn't work
+    function sdk(){
+      return new Promise(function(ok, no){
+        var add = function(src, cb){ var s = document.createElement('script'); s.src = src; s.onload = cb; s.onerror = function(){ no({code: 'unavailable'}); }; document.head.appendChild(s); };
+        add('https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js', function(){ add('https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js', function(){
+          try { firebase.initializeApp({apiKey: KEY, authDomain: PROJ + '.firebaseapp.com', projectId: PROJ, storageBucket: PROJ + '.firebasestorage.app', messagingSenderId: '720572896285', appId: '1:720572896285:web:db5d8f4fc9cccb3ab3a2f4'}); } catch(e){}
+          firebase.firestore().doc('publicVslPages/' + slug).get().then(function(d){ ok(d.exists ? d.data() : null); }, no);
+        }); });
+      });
+    }
+    if(!slug) return Promise.resolve(null);
+    return fetch('https://firestore.googleapis.com/v1/projects/' + PROJ + '/databases/(default)/documents/publicVslPages/' + slug + '?key=' + KEY)
+      .then(function(r){ if(r.status === 404) return null; if(r.status === 403) throw {code: 'permission-denied'}; if(!r.ok) throw {code: 'rest'}; return r.json().then(function(j){ return val({mapValue: {fields: j.fields || {}}}); }); })
+      .catch(function(e){ if(e && e.code === 'permission-denied') throw e; return sdk(); })
+      .then(function(d){
+        // warm up the pictures people see first
+        try {
+          var pg = d && d.page || {}, m = pg.magnet || {}, first = [m.cover, pg.video && pg.video.poster].filter(function(u){ return /^https:\/\//.test(u || ''); });
+          first.forEach(function(u){ var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = u; l.setAttribute('fetchpriority', 'high'); document.head.appendChild(l); });
+        } catch(e){}
+        return d;
+      });
+  })();
+</script>
 </head>
 <body>
 <div id="vRoot"><div class="w-state"><div class="w-spin"></div></div></div>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="vslpage.js"></script>
 <script>
   // a published VSL page: palatrack.com/watch?p=<link name>
@@ -93,11 +134,8 @@
     }
     function meta(name, content, prop){ if(!content) return; var m = document.createElement('meta'); m.setAttribute(prop ? 'property' : 'name', name); m.content = content; document.head.appendChild(m); }
 
-    try {
-      firebase.initializeApp({apiKey: "AIzaSyD4f-ko4mhSIcc0RHC0pq370tccpTSzIGM", authDomain: "lead-tracker-c5c3a.firebaseapp.com", projectId: "lead-tracker-c5c3a",
-        storageBucket: "lead-tracker-c5c3a.firebasestorage.app", messagingSenderId: "720572896285", appId: "1:720572896285:web:db5d8f4fc9cccb3ab3a2f4"});
-    } catch(e){ /* already started */ }
-    firebase.firestore().doc('publicVslPages/' + slug).get().then(function(d){
+    window.__vslPage.then(function(dd){
+      var d = {exists: !!dd, data: function(){ return dd || {}; }};
       if(!d.exists || !d.data().page){ state('Page not found', 'This page doesn’t exist or isn’t published anymore.'); return; }
       var page = d.data().page, P = VslPage.merge(page);
       // your own page: the PalaTrack link sends visitors there (with the personal link and the utm tags); it tracks itself with vsltrack.js

@@ -803,15 +803,35 @@
     const ld = e.target.closest('[data-ldel]'); if (ld) { pvAction('del', ld.dataset.ldel); return; }
     const la = e.target.closest('[data-ladd]'); if (la) { const o = VslPage.orderOf(cur.page); addBlock(la.dataset.ladd, o[o.length - 1]); return; }
   });
+  // pictures are made web-sized before they're uploaded (at most 2400 px wide, WebP or JPEG), so pages open fast;
+  // a photo straight from a phone or a design tool is often 5–10 MB, which visitors would otherwise wait for
+  async function shrink(f, max = 2400) {
+    try {
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size < 180 * 1024) return f;
+      const bmp = await createImageBitmap(f);
+      const sc = Math.min(1, max / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * sc), h = Math.round(bmp.height * sc);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, w, h); if (bmp.close) bmp.close();
+      let b = await new Promise((ok) => c.toBlob(ok, 'image/webp', 0.88));
+      if (!b || b.type !== 'image/webp') {     // a browser that can't make WebP: JPEG for photos, PNG stays PNG (it may be see-through)
+        if (f.type === 'image/png') return f;
+        b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.88));
+      }
+      if (!b || b.size >= f.size) return f;
+      const ext = b.type === 'image/webp' ? 'webp' : 'jpg';
+      return new File([b], f.name.replace(/\.[a-z0-9]+$/i, '') + '.' + ext, {type: b.type});
+    } catch (e) { return f; }
+  }
   function upload(k) {
     const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/png,image/jpeg,image/webp,image/gif';
     const m = /^blocks\.([\w-]+)\.image$/.exec(k); if (m) i.multiple = true;      // an Image block: several pictures make it a Photos block
     i.onchange = async () => {
       if (m && i.files.length > 1) { const b = cur.page.blocks[m[1]]; if (b) { const keep = b.image ? [b.image] : []; Object.assign(b, {type: 'gallery', images: keep, title: b.title || '', size: '3'}); delete b.image; changed(); rebuild(); uploadMany(m[1], i.files); } return; }
-      const f = i.files[0]; if (!f) return;
+      let f = i.files[0]; if (!f) return;
       if (f.size > 10 * 1024 * 1024) { toast('That image is bigger than 10 MB. Use a smaller one.', true); return; }
       toast('Uploading…');
       try {
+        f = await shrink(f);
         const ref = storage.ref(`workspaces/${wsId}/callPageImages/vsl-${cur.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_').slice(-50)}`);
         await ref.put(f, {contentType: f.type}); const url = await ref.getDownloadURL();
         snap(); set(cur.page, k, url); if (/^look\./.test(k)) set(cur.page, k.replace(/bgi$/, 'bg'), 'custom'); changed(); rebuild(); if (tab === 'settings') buildSettings(); toast('Uploaded.');
@@ -1131,9 +1151,10 @@
       const room = GAL_MAX - b.images.length; if (files.length > room) { toast(`One Photos block holds up to ${GAL_MAX} photos: the first ${room} are added.`, true); files = files.slice(0, Math.max(0, room)); }
       if (big) toast(`${big} photo${big === 1 ? ' is' : 's are'} bigger than 10 MB and ${big === 1 ? 'was' : 'were'} skipped.`, true);
       let done = 0, failed = 0;
-      for (const f of files) {
+      for (let f of files) {
         toast(`Uploading ${done + 1} of ${files.length}…`);
         try {
+          f = await shrink(f);
           const ref = storage.ref(`workspaces/${wsId}/callPageImages/vsl-${cur.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_').slice(-50)}`);
           await ref.put(f, {contentType: f.type}); b.images.push(await ref.getDownloadURL()); done++;
           if (done % 4 === 0 || done === files.length) { changed(); rebuild(); }
