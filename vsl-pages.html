@@ -502,7 +502,7 @@
     h += grp('layout', IC.lay, 'Layout and blocks', layoutEd());
     h += grp('head', IC.head, 'Headline', inp('hero.eyebrow', 'Small line above the headline', 'Free guide') + area('hero.headline', 'Headline', 'The result your guide helps people get', 3) + area('hero.sub', 'Line under the headline', 'Who it’s for, and what they’ll be able to do after reading it', 2) +
       '<div class="hint">Promise one clear result, like “Sign your first 3 high-ticket clients from LinkedIn in 30 days”.</div>');
-    h += grp('guide', IC.list, 'Your guide', inp('magnet.guide', 'The guide’s title', 'The LinkedIn Client Playbook') +
+    h += grp('guide', IC.list, 'Your guide', inp('magnet.guide', 'The guide’s title', 'The LinkedIn Client Playbook') + `<div class="hint" style="margin:-6px 0 14px">The name people see in the email and on the reading page, like “The Killer Offer Playbook”.</div>` +
       `<div class="f"><label>The guide itself</label><div class="row"><input class="in" data-k="magnet.file" value="${esc(M.file || '')}" placeholder="https://… (a PDF, Google Drive, Dropbox or Notion link)"><button type="button" class="btn sm" data-upfile="magnet.file" style="flex:none">Upload PDF</button></div>${/^https:\/\//i.test(M.file || '') ? '' : '<div class="hint">This is what people get after they sign up. Upload a PDF, or paste a link that anyone can open.</div>'}</div>` +
       (/^https:\/\//i.test(M.file || '') ? `<div class="gfile"><span class="ok">✓</span><span><b>${esc(M.fileName || (/firebasestorage/.test(M.file) ? 'Your guide (PDF)' : 'Your guide link'))}</b>${M.delivery === 'read' ? 'Uploaded and private. Each person reads it through their own link.' : /firebasestorage/.test(M.file) ? 'Uploaded. People can download this file.' : 'People get the file at this link.'}</span></div>` : '') +
       segF('magnet.delivery', 'How do people get the guide?', [['download', 'They download it'], ['read', 'They read it online']]) +
@@ -1192,6 +1192,7 @@
       const ex = cur.page.external || {};
       if (ex.on && !/^https:\/\//i.test(ex.url || '')) { toast('Add the address of your own page first (Settings → Your own page).', true); showTab('settings'); return; }
       if ((CASE || MAG) && !String(cur.page.hero.headline || '').trim()) { toast('Write your headline first (click it in the preview).', true); return; }
+      if (MAG && !String((cur.page.magnet || {}).guide || '').trim()) { toast('Give your guide a title first (Your guide → The guide’s title). It’s the name people see in the email.', true); return; }
       if (MAG) {   // a link pasted without https:// still counts
         let gf = String(cur.page.magnet.file || '').trim();
         if (gf && !/^https?:\/\//i.test(gf) && /^[\w-]+(\.[\w-]+)+(\/|$)/.test(gf)) gf = 'https://' + gf;
