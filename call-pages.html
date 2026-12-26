@@ -3,6 +3,7 @@
 <head>
 <script>/* clean addresses: palatrack.com/dashboard instead of /dashboard.html */(function(){try{var p=location.pathname;if(/\.html$/i.test(p)&&location.protocol!=='file:'){var c=p.replace(/(^|\/)index\.html$/i,'$1').replace(/\.html$/i,'');history.replaceState(history.state,'',c+location.search+location.hash);}}catch(e){}})();</script>
 <script src="smooth.js"></script>
+<script src="upbar.js?v=2026-12-26"></script>
 <script src="ptdialog.js?v=2026-12-08"></script>
 <meta name="robots" content="noindex, nofollow" data-pt-seo>
 <script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
@@ -794,20 +795,22 @@
     if (!list.length) return;
     const big = list.filter((f) => f.size > 10 * 1024 * 1024); if (big.length) showToast('Images must be smaller than 10 MB.', true);
     const ok = list.filter((f) => f.size <= 10 * 1024 * 1024); if (!ok.length) return;
-    showToast('Uploading ' + ok.length + (ok.length === 1 ? ' image…' : ' images…'));
-    const sent = [];
+    const u = ptUpload.start('Uploading ' + ok.length + (ok.length === 1 ? ' image' : ' images'), '');
+    const sent = []; let idx = -1, bad = 0;
     for (const f0 of ok) {
-      let f = f0;
+      let f = f0; idx++; const k = idx, step = ok.length > 1 ? `Image ${k + 1} of ${ok.length}` : f0.name;
+      u.set(k / ok.length, step);
       try {
         f = await webSafe(f0);
-        if (!f) { showToast(`${f0.name} isn’t an image browsers can show (a damaged file, or an iPhone photo in HEIC format). Open it and save it again as JPG or PNG, then upload it.`, true); continue; }
+        if (!f) { bad++; showToast(`${f0.name} isn’t an image browsers can show (a damaged file, or an iPhone photo in HEIC format). Open it and save it again as JPG or PNG, then upload it.`, true); continue; }
         const name = Date.now() + '-' + f.name.replace(/[^\w.\-]+/g, '_').slice(-60);
         const ref = storage.ref(`workspaces/${wsId}/callPageImages/${cur.id}/${name}`);
-        await ref.put(f, {contentType: f.type});
+        await ptUpload.put(ref, f, {contentType: f.type}, (x) => u.set((k + x) / ok.length, step));
         const url = await ref.getDownloadURL();
         if (cur && cur.blocks[i]) { cur.blocks[i].images.push(url); sent.push(f); renderBlocks(); changed(); }
-      } catch (e) { showToast('Could not upload ' + f.name + '.', true); }
+      } catch (e) { bad++; showToast('Could not upload ' + f.name + '.', true); }
     }
+    if (sent.length && !bad) u.done(sent.length === 1 ? 'Image uploaded' : sent.length + ' images uploaded'); else u.hide();
     if (sent.length) autoSizeBlock(i, sent);
   }
 
@@ -815,12 +818,13 @@
   async function uploadBg(f) {
     if (!f || !/^image\//.test(f.type)) return;
     if (f.size > 10 * 1024 * 1024) { showToast('Images must be smaller than 10 MB.', true); return; }
-    showToast('Uploading the background…');
+    const u = ptUpload.start('Uploading the background', f.name);
     try {
       const ref = storage.ref(`workspaces/${wsId}/callPageImages/${cur.id}/bg-${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_').slice(-50)}`);
-      await ref.put(f, {contentType: f.type}); const url = await ref.getDownloadURL();
+      await ptUpload.put(ref, f, {contentType: f.type}, (x) => u.set(x * 0.95, f.name)); const url = await ref.getDownloadURL();
       if (cur) { cur.theme.bg = 'image'; cur.theme.bgImage = url; if (cur.theme.overlay == null) cur.theme.overlay = 0.55; renderForm(); changed(); }
-    } catch (e) { showToast('Could not upload the image.', true); }
+      u.done('Background uploaded');
+    } catch (e) { u.hide(); showToast('Could not upload the image.', true); }
   }
 
   // ---------- the link, going live, and saving ----------

@@ -4,6 +4,7 @@
 <script>/* clean addresses: palatrack.com/dashboard instead of /dashboard.html */(function(){try{var p=location.pathname;if(/\.html$/i.test(p)&&location.protocol!=='file:'){var c=p.replace(/(^|\/)index\.html$/i,'$1').replace(/\.html$/i,'');history.replaceState(history.state,'',c+location.search+location.hash);}}catch(e){}})();</script>
 <script src="smooth.js"></script>
 <script src="ptdialog.js?v=2026-12-08"></script>
+<script src="upbar.js?v=2026-12-26"></script>
 <meta name="robots" content="noindex, nofollow" data-pt-seo>
 <script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <link rel="icon" href="favicon.ico?v=2026-12-06" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png?v=2026-12-06"><link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=2026-12-06"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2026-12-06"><link rel="manifest" href="site.webmanifest?v=2026-12-06">
@@ -555,14 +556,15 @@
     return pdfjsP || (pdfjsP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
       sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib); }; sc.onerror = () => { pdfjsP = null; no(new Error('pdfjs')); }; document.head.appendChild(sc); }));
   }
-  async function serverUpload(blob, params, type) {
+  async function serverUpload(blob, params, type, onFrac) {
     const tok = await auth.currentUser.getIdToken();
-    const r = await fetch('https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/vslTrack?' + new URLSearchParams(Object.assign({upload: '1', ws: wsId, page: cur.id}, params)), {method: 'POST', headers: {'Authorization': 'Bearer ' + tok, 'Content-Type': type}, body: blob});
-    const d = await r.json().catch(() => ({})); if (!r.ok || !d.ok || !d.url) { const er = new Error(d.why || 'upload'); er.why = d.why; throw er; } return d.url;
+    const r = await ptUpload.post('https://us-central1-lead-tracker-c5c3a.cloudfunctions.net/vslTrack?' + new URLSearchParams(Object.assign({upload: '1', ws: wsId, page: cur.id}, params)), blob, {'Authorization': 'Bearer ' + tok, 'Content-Type': type}, onFrac);
+    const d = r.json || {}; if (!r.ok || !d.ok || !d.url) { const er = new Error(d.why || 'upload'); er.why = d.why; throw er; } return d.url;
   }
   async function makePeek(localFile) {
     if (peekBusy || !cur) return; peekErr = ''; const M = cur.page.magnet, from = Math.max(1, parseInt(M.peekFrom, 10) || 1), pageId = cur.id;
     peekBusy = true; rebuild();
+    const u = ptUpload.start('Making the “Look inside” preview', 'Opening your guide…'); u.busy('Opening your guide…');
     try {
       const lib = await loadPdfJs().catch(() => { throw Object.assign(new Error('pdfjs'), {why: 'pdfjs'}); });
       let data;
@@ -578,17 +580,20 @@
       const pdf = await lib.getDocument({data, isEvalSupported: false}).promise;
       if (from > pdf.numPages) throw Object.assign(new Error('range'), {why: 'range', n: pdf.numPages});
       const urls = [];
-      for (let n = from; n <= Math.min(pdf.numPages, from + 1); n++) {
+      const last = Math.min(pdf.numPages, from + 1), total = last - from + 1;
+      for (let n = from; n <= last; n++) {
+        const k0 = (n - from) / total; u.set(k0, `Page ${n - from + 1} of ${total}`);
         const pg = await pdf.getPage(n), v1 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: 1400 / v1.width});
         const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
         const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
         await pg.render({canvasContext: ctx, viewport: vp}).promise;
         const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.86));
-        urls.push(await serverUpload(blob, {kind: 'img', name: String(n)}, 'image/jpeg').catch((er) => { throw Object.assign(er, {step: 'save'}); }));
+        urls.push(await serverUpload(blob, {kind: 'img', name: String(n)}, 'image/jpeg', (x) => u.set(k0 + (0.35 + 0.65 * x) / total, `Page ${n - from + 1} of ${total}`)).catch((er) => { throw Object.assign(er, {step: 'save'}); }));
       }
-      if (cur && cur.id === pageId) { cur.page.magnet.peekPages = urls; changed(); toast('Your preview is ready.'); }
+      if (cur && cur.id === pageId) { cur.page.magnet.peekPages = urls; changed(); }
+      u.done('Your preview is ready');
     } catch (e) {
-      console.error(e);
+      console.error(e); u.hide();
       const msg = e.why === 'range' ? `Your guide has ${e.n} pages. Pick a lower start page.`
         : e.why === 'type' || e.why === 'nofile' ? 'Your guide isn’t an uploaded PDF. Upload it as a PDF (Your guide → Upload PDF), or choose the PDF from your computer below.'
         : e.why === 'pdfjs' ? 'Couldn’t load the PDF reader. Check your connection and try again.'
@@ -604,17 +609,17 @@
     i.onchange = async () => {
       const f = i.files[0]; if (!f) return;
       if (f.size > 25 * 1024 * 1024) { toast('That file is bigger than 25 MB. Use a smaller one, or paste a link.', true); return; }
-      toast('Uploading…');
+      const u = ptUpload.start('Uploading your guide', f.name);
       try {
         // sent to PalaTrack's server, which stores it (so it never depends on the Storage rules)
         const head = new Uint8Array(await f.slice(0, 5).arrayBuffer());
-        if (String.fromCharCode(...head) !== '%PDF-') { toast('That isn’t a PDF. Save your guide as a PDF and upload it again.', true); return; }
+        if (String.fromCharCode(...head) !== '%PDF-') { u.hide(); toast('That isn’t a PDF. Save your guide as a PDF and upload it again.', true); return; }
         let url;
-        try { url = await serverUpload(f, {name: f.name}, 'application/pdf'); }
-        catch (er) { toast(er.why === 'size' ? 'That file is bigger than 25 MB. Use a smaller one.' : er.why === 'type' ? 'That isn’t a PDF. Save your guide as a PDF and upload it again.' : er.why === 'access' ? 'You don’t have access to this page’s workspace.' : 'Couldn’t upload the file. Check your connection and try again.', true); return; }
-        set(cur.page, k, url); if (k === 'magnet.file') cur.page.magnet.fileName = f.name.slice(0, 120); changed(); rebuild(); flushSave(); toast('Your guide is uploaded.');
+        try { url = await serverUpload(f, {name: f.name}, 'application/pdf', (x) => u.set(x * 0.97, f.name)); }
+        catch (er) { u.hide(); toast(er.why === 'size' ? 'That file is bigger than 25 MB. Use a smaller one.' : er.why === 'type' ? 'That isn’t a PDF. Save your guide as a PDF and upload it again.' : er.why === 'access' ? 'You don’t have access to this page’s workspace.' : 'Couldn’t upload the file. Check your connection and try again.', true); return; }
+        set(cur.page, k, url); if (k === 'magnet.file') cur.page.magnet.fileName = f.name.slice(0, 120); changed(); rebuild(); flushSave(); u.done('Your guide is uploaded');
         if (cur.page.magnet.peek) makePeek(f);   // a new guide: a new "Look inside" preview
-      } catch (e) { console.error(e); toast('Couldn’t upload the file. Check your connection and try again.', true); }
+      } catch (e) { console.error(e); u.hide(); toast('Couldn’t upload the file. Check your connection and try again.', true); }
     };
     i.click();
   }
@@ -829,13 +834,13 @@
       if (m && i.files.length > 1) { const b = cur.page.blocks[m[1]]; if (b) { const keep = b.image ? [b.image] : []; Object.assign(b, {type: 'gallery', images: keep, title: b.title || '', size: '3'}); delete b.image; changed(); rebuild(); uploadMany(m[1], i.files); } return; }
       let f = i.files[0]; if (!f) return;
       if (f.size > 10 * 1024 * 1024) { toast('That image is bigger than 10 MB. Use a smaller one.', true); return; }
-      toast('Uploading…');
+      const u = ptUpload.start('Uploading your image', f.name); u.busy('Getting it ready…');
       try {
         f = await shrink(f);
         const ref = storage.ref(`workspaces/${wsId}/callPageImages/vsl-${cur.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_').slice(-50)}`);
-        await ref.put(f, {contentType: f.type}); const url = await ref.getDownloadURL();
-        snap(); set(cur.page, k, url); if (/^look\./.test(k)) set(cur.page, k.replace(/bgi$/, 'bg'), 'custom'); changed(); rebuild(); if (tab === 'settings') buildSettings(); toast('Uploaded.');
-      } catch (e) { toast('Could not upload the image.', true); }
+        await ptUpload.put(ref, f, {contentType: f.type}, (x) => u.set(x * 0.95, f.name)); const url = await ref.getDownloadURL();
+        snap(); set(cur.page, k, url); if (/^look\./.test(k)) set(cur.page, k.replace(/bgi$/, 'bg'), 'custom'); changed(); rebuild(); if (tab === 'settings') buildSettings(); u.done('Image uploaded');
+      } catch (e) { u.hide(); toast('Could not upload the image.', true); }
     };
     i.click();
   }
@@ -1151,17 +1156,20 @@
       const room = GAL_MAX - b.images.length; if (files.length > room) { toast(`One Photos block holds up to ${GAL_MAX} photos: the first ${room} are added.`, true); files = files.slice(0, Math.max(0, room)); }
       if (big) toast(`${big} photo${big === 1 ? ' is' : 's are'} bigger than 10 MB and ${big === 1 ? 'was' : 'were'} skipped.`, true);
       let done = 0, failed = 0;
+      const u = files.length ? ptUpload.start(`Uploading ${files.length} photo${files.length === 1 ? '' : 's'}`, '') : null;
       for (let f of files) {
-        toast(`Uploading ${done + 1} of ${files.length}…`);
+        const idx = done + failed, step = `Photo ${idx + 1} of ${files.length}`;
+        u.set(idx / files.length, step);
         try {
           f = await shrink(f);
           const ref = storage.ref(`workspaces/${wsId}/callPageImages/vsl-${cur.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_').slice(-50)}`);
-          await ref.put(f, {contentType: f.type}); b.images.push(await ref.getDownloadURL()); done++;
+          await ptUpload.put(ref, f, {contentType: f.type}, (x) => u.set((idx + x) / files.length, step)); b.images.push(await ref.getDownloadURL()); done++;
           if (done % 4 === 0 || done === files.length) { changed(); rebuild(); }
         } catch (e) { failed++; }
       }
       changed(); rebuild();
-      if (done) toast(`${done} photo${done === 1 ? '' : 's'} added${failed ? `, ${failed} couldn’t be uploaded` : ''}.`, !!failed);
+      if (u) { if (done && !failed) u.done(`${done} photo${done === 1 ? '' : 's'} added`); else u.hide(); }
+      if (done && failed) toast(`${done} photo${done === 1 ? '' : 's'} added, ${failed} couldn’t be uploaded.`, true);
       else if (failed) toast('The photos couldn’t be uploaded.', true);
     };
     i.onchange = () => run(i.files);
