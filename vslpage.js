@@ -1726,7 +1726,7 @@
     // ----- the application form -----
     var form = Q('[data-form]');
     // what they type is saved as they go (when the page asks for it), so you still have them if they leave without sending
-    var draftSent = false, draftLast = '', draftT = 0;
+    var draftSent = false, draftLast = '', draftT = 0, fixing = false;
     var draftNow = function (leaving) {
       if (!form || draftSent || ED || opts.preview || !opts.onDraft) return;
       var fd = new FormData(form), val = function (k) { return String(fd.get(k) || '').trim(); };
@@ -1759,6 +1759,7 @@
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) { err.textContent = 'Please fill in a valid email address.'; err.hidden = false; return; }
       var miss = [].slice.call(form.querySelectorAll('[data-req]')).filter(function (el) { return el.matches('[data-grp]') ? !el.querySelector('input:checked') : !String(el.value || '').trim(); })[0];
       if (miss) { var lb = (miss.matches('[data-grp]') ? miss : miss.closest('.v-f')).querySelector('label'); var nm = lb ? lb.childNodes[0].textContent.trim() : 'the required fields'; err.textContent = 'Please fill in: ' + nm + (/[?.!]$/.test(nm) ? '' : '.'); err.hidden = false; try { (miss.matches('[data-grp]') ? miss.querySelector('input') : miss).focus(); } catch (x) {} return; }
+      if (fixing) data.fix = true;   // a corrected email: the same lead is updated, not a new one
       if (opts.preview) { err.textContent = MAG ? 'This is the preview: on your live page, this sends them the guide.' : 'This is the preview: on your live page, this sends the application.'; err.hidden = false; return; }
       var btn = form.querySelector('button[type=submit]'), lab = btn.innerHTML; btn.disabled = true; btn.textContent = 'Sending…'; draftSent = true; clearTimeout(draftT);
       Promise.resolve(opts.onSubmit ? opts.onSubmit(data) : null).then(function () {
@@ -1787,13 +1788,13 @@
           var bx = form.querySelector('[data-box]'); if (bx) bx.addEventListener('click', function () { var li = form.querySelectorAll('.m-steps li'); if (li[1]) { li[0].classList.remove('on'); li[1].classList.add('on'); } });
           // wrong email: the form comes back with what they typed, so they can fix it and send again
           form.querySelector('[data-fix]').addEventListener('click', function () {
-            form.innerHTML = formHTML; draftSent = false;
+            form.innerHTML = formHTML; fixing = true;   // (no half-finished draft is saved while they fix it)
             ['name', 'email', 'phone', 'company', 'site', 'linkedin', 'jobTitle'].forEach(function (k) { var f = form.querySelector('[name="' + k + '"]'); if (f && data[k]) f.value = data[k]; });
             var b2 = form.querySelector('button[type=submit]'); if (b2) { b2.disabled = false; b2.innerHTML = lab; }
             var em = form.querySelector('[name="email"]'); if (em) { em.focus(); try { em.select(); } catch (x) {} }
           });
         } else form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>Application received</h2><p>' + esc(P.form.thanks || 'Thanks! We’ll be in touch soon.') + '</p></div>';
-      }).catch(function () { draftSent = false; btn.disabled = false; btn.innerHTML = lab; err.textContent = 'Couldn’t send it. Please check your connection and try again.'; err.hidden = false; });
+      }).catch(function () { draftSent = fixing; btn.disabled = false; btn.innerHTML = lab; err.textContent = 'Couldn’t send it. Please check your connection and try again.'; err.hidden = false; });
     });
 
     // ----- reveal the button (delayed call to action) -----
