@@ -410,6 +410,7 @@
   .tabs button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.75;}
   @media (max-width:900px){ .rules-wrap,.oc-grid{grid-template-columns:1fr;} .prev{position:static;} .qb{padding-left:16px;} .qh{flex-wrap:wrap;} }
   .row .who .from{margin-top:6px;font-size:12.5px;color:var(--muted,#71717A);} .row .who .from b{display:inline;font-size:12.5px;color:var(--text,#0E0F12);font-weight:600;margin-left:3px;}
+  .pre-set{display:grid;gap:16px;margin:14px 0 6px;max-width:560px;} .pre-set .fl.when{margin:0;} .pre-set .fh{margin-top:6px;}
 </style>
 </head>
 <body>
@@ -445,7 +446,7 @@
   const BASE = 'https://www.palatrack.com/book?p=';
   const DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
   const myTz = (()=> { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels'; } catch(e){ return 'Europe/Brussels'; } })();
-  let me = null, myEmail = '', wsId = null, profile = {}, pages = null, bookings = null, starts = null, boards = [], calConn = undefined, olConn = undefined;
+  let me = null, myEmail = '', wsId = null, profile = {}, pages = null, bookings = null, starts = null, boards = [], calConn = undefined, olConn = undefined, vidPages = [];
   const vcLabel = ()=> calConn ? 'Google Meet' : olConn ? (olConn.accountType === 'personal' ? 'Video call' : 'Microsoft Teams') : 'Google Meet';
   let tab = (location.hash || '').replace('#', '') || 'pages'; if(!['pages', 'bookings', 'unbooked', 'disqualified', 'availability'].includes(tab)) tab = 'pages';
   let editing = null, showPast = false;
@@ -524,7 +525,7 @@
     const now = Date.now(), up = bookings.filter((b)=> b.status === 'booked' && b.endMs > now).sort((a, b)=> a.startMs - b.startMs);
     const past = bookings.filter((b)=> !(b.status === 'booked' && b.endMs > now)).sort((a, b)=> b.startMs - a.startMs);
     const row = (b)=> `<div class="row${b.status === 'canceled' ? ' canceled' : ''}"><div class="when"><b>${esc(dayFmt(b.startMs))}</b><small>${esc(timeFmt(b.startMs))} – ${esc(timeFmt(b.endMs))}</small></div>
-      <div class="who"><b>${esc(b.name)}${b.status === 'canceled' ? `<span class="tag bad">Canceled${b.canceledBy === 'them' ? ' by them' : ''}</span>` : (b.movedFrom ? '<span class="tag">Moved</span>' : '') + (b.confirmedAt ? '<span class="tag ok">Confirmed</span>' : b.status === 'booked' && b.startMs > now && (b.r24Sent || b.askSentAt) ? '<span class="tag warn">Not confirmed yet</span>' : '') + (b.status === 'booked' && b.startMs > now && !b.confirmedAt ? `<button type="button" class="askb" data-ask="${esc(b.id)}" title="Email them a “Please confirm your call” message with a one-click button">${b.askSentAt ? 'Ask again' : 'Ask to confirm'}</button>${b.askSentAt ? `<span class="asked">Asked ${esc(ago(msOf(b.askSentAt)))}</span>` : ''}` : '') + ((b.watchSummary || []).length ? `<span class="tag">Watched ${Math.max(...b.watchSummary.map((w)=> w.pct || 0))}%</span>` : '')}</b><small>${esc(b.email)}${b.phone ? ' · ' + esc(b.phone) : ''} · ${esc(b.pageTitle || '')}</small>${b.visitId && visitOf.get(b.visitId) ? `<div class="from">Came from <b>${esc(linkOf(visitOf.get(b.visitId)))}</b></div>` : !b.visitId ? '' : ''}${answersHtml(b.answers)}${b.note ? `<div class="nt">“${esc(b.note)}”</div>` : ''}${b.cancelReason ? `<div class="nt">Reason: ${esc(b.cancelReason)}</div>` : ''}</div>
+      <div class="who"><b>${esc(b.name)}${b.status === 'canceled' ? `<span class="tag bad">Canceled${b.canceledBy === 'them' ? ' by them' : ''}</span>` : (b.movedFrom ? '<span class="tag">Moved</span>' : '') + (b.confirmedAt ? '<span class="tag ok">Confirmed</span>' : b.status === 'booked' && b.startMs > now && (b.r24Sent || b.askSentAt) ? '<span class="tag warn">Not confirmed yet</span>' : '') + (b.status === 'booked' && b.startMs > now && !b.confirmedAt ? `<button type="button" class="askb" data-ask="${esc(b.id)}" title="Email them a “Please confirm your call” message with a one-click button">${b.askSentAt ? 'Ask again' : 'Ask to confirm'}</button>${b.askSentAt ? `<span class="asked">Asked ${esc(ago(msOf(b.askSentAt)))}</span>` : ''}` : '') + (b.preSentAt && !(b.watchSummary || []).length ? '<span class="tag">Video sent</span>' : '') + ((b.watchSummary || []).length ? `<span class="tag">Watched ${Math.max(...b.watchSummary.map((w)=> w.pct || 0))}%</span>` : '')}</b><small>${esc(b.email)}${b.phone ? ' · ' + esc(b.phone) : ''} · ${esc(b.pageTitle || '')}</small>${b.visitId && visitOf.get(b.visitId) ? `<div class="from">Came from <b>${esc(linkOf(visitOf.get(b.visitId)))}</b></div>` : !b.visitId ? '' : ''}${answersHtml(b.answers)}${b.note ? `<div class="nt">“${esc(b.note)}”</div>` : ''}${b.cancelReason ? `<div class="nt">Reason: ${esc(b.cancelReason)}</div>` : ''}</div>
       <div class="ra">${b.meet && b.status === 'booked' ? `<a class="btn sm" href="${esc(b.meet)}" target="_blank" rel="noopener">Join Meet</a>` : ''}${leadUrl(b.leadPath) ? `<a class="btn sm" href="${leadUrl(b.leadPath)}">Lead</a>` : ''}<a class="btn sm" href="mailto:${esc(b.email)}">Email</a>
         ${b.status === 'booked' && b.startMs > now ? `<button class="btn sm danger" data-cancel="${esc(b.id)}">Cancel</button>` : ''}</div></div>`;
     return `<div class="sub-h">Coming up</div>${up.length ? `<div class="list">${up.map(row).join('')}</div>` : '<div class="empty"><b>No calls coming up</b>Share your booking link and booked calls show up here.</div>'}
@@ -866,6 +867,7 @@
 
     notifications: (v)=> `<div class="sec"><h2>To your guest</h2><p class="hint">Sent from info@palatrack.com with your name; replies go to you. Click “Customize email” to write your own text or add a button, like a video to watch before the call.</p>
         ${mailRow('confirm', 'confirmMail', v.confirmMail !== false, 'Confirmation right after booking', v.confirmMail !== false ? 'With the time in their time zone, the Meet link and a link to reschedule or cancel. Plus a Google Calendar invitation when your calendar is connected.' : 'Off: they only see the confirmation on screen, with a link to reschedule or cancel. They still get the Google Calendar invitation when your calendar is connected.')}
+        ${mailRow('pre', 'preMail', v.preMail === true, 'A video to watch before the call', 'An email with your video, sent after they book, to warm them up so they come to the call already sold. With one of your own pages, you see who watched and how far.', false, preExtra(v))}
         ${mailRow('r24', 'remind24', v.remind24 !== false, `First reminder, ${R1_LBL[r1H(v)]}`, `Sent ${R1_LBL[r1H(v)]} the call. Skipped when they book too close to the call.`, false, whenSel('eR24', 'Send it', R1_OPTS, r1H(v)))}
         ${sw('askConfirm', v.askConfirm !== false, 'Ask them to confirm they’ll be there', 'The day-before reminder gets a “Yes, I’ll be there” button. You see who confirmed under Bookings.')}
         ${v.askConfirm !== false ? mailRow('ask', 'askMail', v.askMail === true, 'Send a “Please confirm your call” email', 'An email with a “Yes, I’ll be there” button, only to people who haven’t confirmed yet. Always at least 3 hours before the call.') + (v.askMail === true ? `<div class="fl ask-when"><label for="eAskAfter">Send it</label><select class="in" id="eAskAfter">${opts([[1, '1 hour after they book'], [2, '2 hours after they book'], [3, '3 hours after they book'], [6, '6 hours after they book'], [12, '12 hours after they book'], [24, '1 day after they book'], [48, '2 days after they book']], [1, 2, 3, 6, 12, 24, 48].includes(Number(v.askAfter)) ? Number(v.askAfter) : 3)}</select><div class="fh">When the call is sooner, it goes out 3 hours before the call. You can also send it yourself any time with “Ask to confirm” under Bookings.</div></div>` : '') : ''}
@@ -878,12 +880,28 @@
         ${sw('notifyUnbooked', v.notifyUnbooked !== false, 'Someone didn’t finish booking', 'Half an hour after they filled in their details without picking a time, with their email and phone number.')}
         ${sw('notifyDq', v.notifyDq === true, 'Someone was turned away', 'Right away, with the answers that didn’t fit.')}</div>`};
 
+  // "a video to watch before the call": when, which video, and the button under it
+  const PRE_OPTS = [[15, '15 minutes after they book'], [60, 'an hour after they book'], [180, '3 hours after they book'], [720, '12 hours after they book'], [1440, 'a day after they book']];
+  const preM = (v)=> pick(v.preAfter, PRE_OPTS, 60);
+  function preExtra(v){
+    const pv = v.preVideo || {}, cur = pv.slug ? `${pv.kind === 'call' ? 'call' : 'vsl'}:${pv.slug}` : pv.url !== undefined ? 'link' : (vidPages[0] ? `${vidPages[0].kind}:${vidPages[0].slug}` : 'link');
+    const list = vidPages.map((x)=> [`${x.kind}:${x.slug}`, x.name]).concat([['link', 'Another video link (YouTube, Loom, Vimeo, Wistia…)']]);
+    if(pv.slug && !list.some(([k])=> k === cur)) list.unshift([cur, pv.name || pv.slug]);
+    return `<div class="pre-set">
+      ${whenSel('ePreAfter', 'Send it', PRE_OPTS, preM(v))}
+      <div class="fl"><label for="ePreSrc">Video</label><select class="in" id="ePreSrc">${list.map(([k, n])=> `<option value="${esc(k)}"${k === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        <div class="fh">${cur === 'link' ? 'Paste the link to your video. Its picture is shown in the email.' : 'They get a personal link to this page. You see if they watched it and how far, on the booking, in your pre-call brief and in the page’s stats.'}</div></div>
+      ${cur === 'link' ? `<div class="fl"><label for="ePreUrl">Video link</label><input class="in" id="ePreUrl" maxlength="500" value="${esc(pv.url || '')}" placeholder="https://www.youtube.com/watch?v=…"></div>` : ''}
+      <div class="fl"><label for="ePreLabel">Button under the video</label><input class="in" id="ePreLabel" maxlength="60" value="${esc(pv.label || '')}" placeholder="Watch the video"></div>
+      <div class="fh">Always at least 2 hours before the call. Skipped when they book a call that starts sooner.</div></div>`;
+  }
   // the emails to the guest: our default wording, or yours
   const MAIL_DEF = {
     confirm: {subject: 'Booked: {call} with {host}', text: 'Hi {first_name}, you’re all set. You’ll also get a calendar invitation.'},
     ask: {subject: 'Please confirm your call with {host}', text: 'Hi {first_name}, can you confirm you’ll be there for your call with {host}? One click is enough.'},
     r24: {subject: 'Reminder: {call} with {host} tomorrow', text: 'Hi {first_name}, a quick reminder of your call with {host}.'},
     r1: {subject: 'Reminder: {call} with {host} in about an hour', text: 'Hi {first_name}, a quick reminder of your call with {host}.'},
+    pre: {subject: 'Watch this before our call, {first_name}', text: 'Hi {first_name}, thanks for booking. Before our call on {date}, take a few minutes to watch this short video. It shows how we work and the results our clients get, so we can spend our call on you and your goals.'},
     nudge: {subject: 'Still want to book your {call}?', text: 'Hi {first_name}, you started booking “{call}” with {host} but didn’t pick a time yet. Your details are saved, so it only takes a few seconds.'}};
   const mailDef = (key, v)=> {
     const d = Object.assign({}, MAIL_DEF[key]);
@@ -893,6 +911,7 @@
     if(key === 'confirm') d.title = 'You’re booked in, {first_name}.';
     if(key === 'ask') d.title = 'Will you be there?';
     if(key === 'nudge') d.title = 'Still want to book your call?';
+    if(key === 'pre') d.title = 'A short video before we talk';
     return d;
   };
   const VARS = [['{first_name}', 'First name'], ['{name}', 'Full name'], ['{call}', 'Call name'], ['{host}', 'Your name'], ['{date}', 'Date'], ['{time}', 'Time']];
@@ -913,7 +932,7 @@
         <div class="fl"><label for="mh_${key}">Heading in the email</label><input class="in" id="mh_${key}" data-mf="${key}:title" maxlength="120" value="${esc(m.title || '')}" placeholder="${esc(d.title || '')}"></div>
         <div class="fl"><label for="mt_${key}">Message</label><textarea class="in" id="mt_${key}" data-mf="${key}:text" maxlength="2000" placeholder="${esc(d.text)}">${esc(m.text || '')}</textarea>
           <div class="vars"><span>Insert:</span>${vars.map(([k, n])=> `<button type="button" class="chipb" data-var="${key}:${k}">${n}</button>`).join('')}</div>
-          <div class="fh">${key === 'nudge' ? 'The button to pick a time is always added.' : key === 'ask' ? 'The “Yes, I’ll be there” button, the date, time and place, and a link to reschedule are always added under your message.' : 'The date, time, place and the links to join, reschedule or cancel are always added under your message.'} Leave a field empty to use the text shown in grey.</div></div>
+          <div class="fh">${key === 'nudge' ? 'The button to pick a time is always added.' : key === 'ask' ? 'The “Yes, I’ll be there” button, the date, time and place, and a link to reschedule are always added under your message.' : key === 'pre' ? 'Your video with its picture and a play button, and the date, time and place of the call, are always added under your message.' : 'The date, time, place and the links to join, reschedule or cancel are always added under your message.'} Leave a field empty to use the text shown in grey.</div></div>
         <div class="fr">${field('mbl_' + key, 'Extra button <span class="opt-l">optional</span>', `<input class="in" id="mbl_${key}" data-mf="${key}:btnLabel" maxlength="60" value="${esc(m.btnLabel || '')}" placeholder="Watch this before our call">`)}
           ${field('mbu_' + key, 'Button link', `<input class="in" id="mbu_${key}" data-mf="${key}:btnUrl" maxlength="500" value="${esc(m.btnUrl || '')}" placeholder="https://…">`)}</div>
         ${custom ? `<button type="button" class="lnk dz" data-mreset="${key}" style="margin-top:14px">Back to the default email</button>` : ''}</div>` : ''}</div>`;
@@ -923,7 +942,10 @@
     const set = (k, id, f)=> { const x = g(id); if(x !== null) v[k] = f ? f(x) : x; };
     set('title', 'eTitle', (x)=> x.trim()); set('slug', 'eSlug', (x)=> x.trim().toLowerCase()); set('place', 'ePlace', (x)=> x.trim()); set('description', 'eDesc'); set('memo', 'eMemo', (x)=> x.trim());
     set('hostName', 'eHost', (x)=> x.trim()); set('hostRole', 'eRole', (x)=> x.trim()); set('tz', 'eTz'); set('maxPerDay', 'eMax', Number); set('boardId', 'eBoard'); set('thanks', 'eThanks');
-    set('afterUrl', 'eAfterUrl', (x)=> x.trim()); set('askAfter', 'eAskAfter', Number); set('r24Hours', 'eR24', Number); set('r1Min', 'eR1', Number); set('nudgeAfter', 'eNudge', Number); set('dqRedirectUrl', 'eDqUrl', (x)=> x.trim());
+    set('afterUrl', 'eAfterUrl', (x)=> x.trim()); set('askAfter', 'eAskAfter', Number); set('r24Hours', 'eR24', Number); set('r1Min', 'eR1', Number); set('nudgeAfter', 'eNudge', Number); set('preAfter', 'ePreAfter', Number);
+    if($('ePreSrc')){ const src = $('ePreSrc').value, lbl = ($('ePreLabel') ? $('ePreLabel').value : '').trim();
+      if(src === 'link') v.preVideo = {url: ($('ePreUrl') ? $('ePreUrl').value.trim() : (v.preVideo && v.preVideo.url) || ''), label: lbl};
+      else { const [kind, slug] = src.split(':'), x = vidPages.find((y)=> y.kind === kind && y.slug === slug); v.preVideo = {kind, slug, name: x ? x.name : slug, label: lbl}; } } set('dqRedirectUrl', 'eDqUrl', (x)=> x.trim());
     set('dqTitle', 'eDqT', (x)=> x.trim()); set('dqText', 'eDqX', (x)=> x.trim()); set('dqButtonLabel', 'eDqBL', (x)=> x.trim()); set('dqButtonUrl', 'eDqBU', (x)=> x.trim());
     document.querySelectorAll('[data-cnum]').forEach((i)=> { const k = i.dataset.cnum, [lo, hi] = LIM[k], n = Math.round(Number(i.value)); if(i.value !== '' && Number.isFinite(n)) v[k] = Math.max(lo, Math.min(hi, n)); });
     document.querySelectorAll('[data-h]').forEach((i)=> { const [k, n, f] = i.dataset.h.split(':'); if(v.hours[k] && v.hours[k][+n]) v.hours[k][+n][f] = i.value; });
@@ -971,7 +993,8 @@
     const later = (f)=> setTimeout(()=> { if(!editing) return; const a = document.activeElement, sel = a && a.dataset ? (a.dataset.cnum ? `[data-cnum="${a.dataset.cnum}"]` : a.dataset.h ? `[data-h="${a.dataset.h}"]` : '') : '';
       f(); if(sel) { const n = document.querySelector(sel); if(n && n !== document.activeElement) n.focus(); } }, 0);   // keep the cursor in the field they moved to
     document.querySelectorAll('[data-cnum]').forEach((i)=> i.addEventListener('change', ()=> later(()=> { if(!document.body.contains(i)) return; collect(); renderEditor(); })));
-    document.querySelectorAll('[data-sw]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.sw; if(!k) return; const offByDefault = ['nudge', 'notifyDq', 'askMail'].includes(k); v[k] = offByDefault ? !(v[k] === true) : !(v[k] !== false); renderEditor(); });
+    if($('ePreSrc')) $('ePreSrc').onchange = ()=> { collect(); renderEditor(); };
+    document.querySelectorAll('[data-sw]').forEach((b)=> b.onclick = ()=> { collect(); const k = b.dataset.sw; if(!k) return; const offByDefault = ['nudge', 'notifyDq', 'askMail', 'preMail'].includes(k); v[k] = offByDefault ? !(v[k] === true) : !(v[k] !== false); renderEditor(); });
     wireHours(v, editing, collect, renderEditor, ()=> !!editing && editing.v === v);
     if($('eOwnOn')) $('eOwnOn').onclick = ()=> { collect(); v.ownHours = true; editing.lastDay = null; renderEditor(); toast('This page now has its own hours. Your other pages keep your availability.'); };
     if($('eOwnOff')) $('eOwnOff').onclick = ()=> { collect(); Object.assign(v, clone(sharedNow())); v.ownHours = false; renderEditor(); toast('This page uses your availability again.'); };
@@ -1121,9 +1144,12 @@
       tz: v.tz, hours: v.hours, ownHours: v.ownHours === true, step: v.step, bufferBefore: v.bufferBefore, bufferAfter: v.bufferAfter, noticeHours: v.noticeHours, horizonDays: v.horizonDays, maxPerDay: v.maxPerDay, daysOff: (v.daysOff || []).slice(0, 200),
       boardId: v.boardId || '', askPhone: v.askPhone, askNote: v.askNote !== false, questions: qs.slice(0, 15).map((q)=> ({id: q.id, type: q.type, label: q.label.slice(0, 200), help: String(q.help || '').slice(0, 300), required: q.required === 'optional' ? 'optional' : 'required',
         unit: String(q.unit || '').slice(0, 30), map: q.map || '', options: q.options.slice(0, 12).map((o)=> ({id: o.id || uid(), label: String(o.label).slice(0, 160), dq: o.dq === true})), min: q.min === '' || q.min == null ? '' : Number(q.min), max: q.max === '' || q.max == null ? '' : Number(q.max), dqIf: q.dqIf || ''})),
-      emails: (()=> { const o = {}; ['confirm', 'ask', 'r24', 'r1', 'nudge'].forEach((k)=> { const m = (v.emails || {})[k] || {}, url = String(m.btnUrl || '').trim(), okBtn = /^https?:\/\/\S+$/i.test(url);
-        const x = {subject: String(m.subject || '').trim().slice(0, 160), text: String(m.text || '').trim().slice(0, 2000), btnLabel: okBtn ? String(m.btnLabel || '').trim().slice(0, 60) : '', btnUrl: okBtn ? url.slice(0, 500) : ''};
-        if(x.subject || x.text || x.btnLabel) o[k] = x; }); return o; })(),
+      emails: (()=> { const o = {}; ['confirm', 'pre', 'ask', 'r24', 'r1', 'nudge'].forEach((k)=> { const m = (v.emails || {})[k] || {}, url = String(m.btnUrl || '').trim(), okBtn = /^https?:\/\/\S+$/i.test(url);
+        const x = {subject: String(m.subject || '').trim().slice(0, 160), title: String(m.title || '').trim().slice(0, 120), text: String(m.text || '').trim().slice(0, 2000), btnLabel: okBtn ? String(m.btnLabel || '').trim().slice(0, 60) : '', btnUrl: okBtn ? url.slice(0, 500) : ''};
+        if(x.subject || x.title || x.text || x.btnLabel) o[k] = x; }); return o; })(),
+      preMail: v.preMail === true, preAfter: preM(v), preVideo: (()=> { const pv = v.preVideo || {}, lbl = String(pv.label || '').trim().slice(0, 60);
+        if(pv.slug) return {kind: pv.kind === 'call' ? 'call' : 'vsl', slug: String(pv.slug).slice(0, 80), name: String(pv.name || '').slice(0, 120), label: lbl};
+        const u = String(pv.url || '').trim(); return /^https:\/\/\S+$/i.test(u) ? {url: u.slice(0, 500), label: lbl} : (u ? {url: u.slice(0, 500), label: lbl} : null); })(),
       notifyUnbooked: v.notifyUnbooked !== false, notifyBooked: v.notifyBooked !== false, notifyDq: v.notifyDq === true, nudge: v.nudge === true, remind24: v.remind24 !== false, remind1: v.remind1 !== false,
       askConfirm: v.askConfirm !== false, confirmMail: v.confirmMail !== false, r24Hours: r1H(v), r1Min: r2M(v), nudgeAfter: nuM(v), askMail: v.askMail === true, askAfter: [1, 2, 3, 6, 12, 24, 48].includes(Number(v.askAfter)) ? Number(v.askAfter) : 3, warnUnconfirmed: v.warnUnconfirmed !== false, brief: v.brief !== false,
       thanks: (v.thanks || '').slice(0, 600), dqTitle: (v.dqTitle || '').slice(0, 140), dqText: (v.dqText || '').slice(0, 1500), dqButtonLabel: (v.dqButtonLabel || '').slice(0, 60), dqButtonUrl: (v.dqButtonUrl || '').slice(0, 500), dqKeepLead: v.dqKeepLead !== false,
@@ -1234,6 +1260,13 @@
       if(!wsId){ location.href = 'home.html'; return; }
       db.doc(`workspaces/${wsId}/members/${me}`).get().then(async (m)=> { profile = m.exists ? m.data() : {}; if(profile.bookingAvailability && profile.bookingAvailability.hours) { shared = avOf(profile.bookingAvailability); sharedSaved = true; av = null; if(!editing && tab === 'availability') render(); } if(!profile.photoURL) profile.photoURL = profile.linkedinPhotoURL || u.photoURL || ''; if(!profile.name) profile.name = u.displayName || '';
         profile.photoSmall = await smallPhoto(profile.photoURL); }).catch(()=>{}).finally(()=> { profileLoaded(); fixMissingPhotos(); });
+      // your live VSL pages, case studies and pre-call pages: the videos you can send before a call
+      Promise.all([db.collection('vslPages').where('workspaceId', '==', wsId).get().catch(()=> null), db.collection('callPages').where('workspaceId', '==', wsId).get().catch(()=> null)]).then(([a, c])=> {
+        const L = [];
+        if(a) a.docs.forEach((d)=> { const x = d.data(); if(x.createdBy === me && x.live && x.slug && !(x.page && x.page.kind === 'magnet')) L.push({kind: 'vsl', slug: x.slug, name: (x.name || 'Untitled') + (x.page && x.page.kind === 'case' ? ' (case study)' : ' (VSL page)')}); });
+        if(c) c.docs.forEach((d)=> { const x = d.data(); if(x.createdBy === me && x.live && x.slug) L.push({kind: 'call', slug: x.slug, name: (x.name || 'Untitled') + ' (pre-call page)'}); });
+        vidPages = L.sort((x, y)=> x.name.localeCompare(y.name)); if(editing) render();
+      });
       db.collection(`workspaces/${wsId}/boards`).get().then((q)=> { boards = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((b)=> !b.deleted).sort((a, b)=> String(a.name || '').localeCompare(b.name || '')); }).catch(()=>{});
       db.doc(`calendarConnections/${me}`).get().then((d)=> { calConn = d.exists ? d.data() : null; if(!editing) render(); }).catch(()=> { calConn = null; });
       db.doc(`outlookConnections/${me}`).get().then((d)=> { olConn = d.exists ? d.data() : null; if(!editing) render(); }).catch(()=> { olConn = null; if(!editing) render(); });
