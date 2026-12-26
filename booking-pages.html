@@ -409,6 +409,7 @@
   .nt.why{color:var(--fail);}
   .tabs button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.75;}
   @media (max-width:900px){ .rules-wrap,.oc-grid{grid-template-columns:1fr;} .prev{position:static;} .qb{padding-left:16px;} .qh{flex-wrap:wrap;} }
+  .row .who .from{margin-top:6px;font-size:12.5px;color:var(--muted,#71717A);} .row .who .from b{display:inline;font-size:12.5px;color:var(--text,#0E0F12);font-weight:600;margin-left:3px;}
 </style>
 </head>
 <body>
@@ -504,12 +505,26 @@
           <button class="btn icn" data-toggle="${esc(p.id)}" title="${p.active === false ? 'Turn on' : 'Turn off'}" aria-label="${p.active === false ? 'Turn on' : 'Turn off'}"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg></button>`}
           <button class="btn icn danger" data-del="${esc(p.id)}" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></span></div></div>`; }).join('')}</div>`;
   }
+  // which link each booking came through (from its visit: the tracking link's source, medium and campaign, or the website before it)
+  const visitOf = new Map(), visitWant = new Set();
+  const linkOf = (v)=> { if(!v) return ''; const u = v.utm || {};
+    if(v.personal) return 'Personal link' + (v.personal.kind ? ' · ' + v.personal.kind : '');
+    const parts = [u.source, u.medium, u.campaign].filter(Boolean); if(parts.length) return parts.join(' · ');
+    if(v.refHost) return v.refHost; return v.inApp || 'Direct (typed in or a link without tracking)'; };
+  function loadVisits(){
+    const need = (bookings || []).filter((b)=> b.visitId && !visitOf.has(b.visitId) && !visitWant.has(b.visitId)).slice(0, 40);
+    if(!need.length) return;
+    need.forEach((b)=> visitWant.add(b.visitId));
+    Promise.all(need.map((b)=> db.doc(`bookingVisits/${b.visitId}`).get().then((d)=> visitOf.set(b.visitId, d.exists ? d.data() : null)).catch(()=> visitOf.set(b.visitId, null))))
+      .then(()=> { if(!editing) render(); });
+  }
   function bookingsHtml(){
     if(bookings === null) return '<div class="hint">Loading…</div>';
+    setTimeout(loadVisits, 0);
     const now = Date.now(), up = bookings.filter((b)=> b.status === 'booked' && b.endMs > now).sort((a, b)=> a.startMs - b.startMs);
     const past = bookings.filter((b)=> !(b.status === 'booked' && b.endMs > now)).sort((a, b)=> b.startMs - a.startMs);
     const row = (b)=> `<div class="row${b.status === 'canceled' ? ' canceled' : ''}"><div class="when"><b>${esc(dayFmt(b.startMs))}</b><small>${esc(timeFmt(b.startMs))} – ${esc(timeFmt(b.endMs))}</small></div>
-      <div class="who"><b>${esc(b.name)}${b.status === 'canceled' ? `<span class="tag bad">Canceled${b.canceledBy === 'them' ? ' by them' : ''}</span>` : (b.movedFrom ? '<span class="tag">Moved</span>' : '') + (b.confirmedAt ? '<span class="tag ok">Confirmed</span>' : b.status === 'booked' && b.startMs > now && (b.r24Sent || b.askSentAt) ? '<span class="tag warn">Not confirmed yet</span>' : '') + (b.status === 'booked' && b.startMs > now && !b.confirmedAt ? `<button type="button" class="askb" data-ask="${esc(b.id)}" title="Email them a “Please confirm your call” message with a one-click button">${b.askSentAt ? 'Ask again' : 'Ask to confirm'}</button>${b.askSentAt ? `<span class="asked">Asked ${esc(ago(msOf(b.askSentAt)))}</span>` : ''}` : '') + ((b.watchSummary || []).length ? `<span class="tag">Watched ${Math.max(...b.watchSummary.map((w)=> w.pct || 0))}%</span>` : '')}</b><small>${esc(b.email)}${b.phone ? ' · ' + esc(b.phone) : ''} · ${esc(b.pageTitle || '')}</small>${answersHtml(b.answers)}${b.note ? `<div class="nt">“${esc(b.note)}”</div>` : ''}${b.cancelReason ? `<div class="nt">Reason: ${esc(b.cancelReason)}</div>` : ''}</div>
+      <div class="who"><b>${esc(b.name)}${b.status === 'canceled' ? `<span class="tag bad">Canceled${b.canceledBy === 'them' ? ' by them' : ''}</span>` : (b.movedFrom ? '<span class="tag">Moved</span>' : '') + (b.confirmedAt ? '<span class="tag ok">Confirmed</span>' : b.status === 'booked' && b.startMs > now && (b.r24Sent || b.askSentAt) ? '<span class="tag warn">Not confirmed yet</span>' : '') + (b.status === 'booked' && b.startMs > now && !b.confirmedAt ? `<button type="button" class="askb" data-ask="${esc(b.id)}" title="Email them a “Please confirm your call” message with a one-click button">${b.askSentAt ? 'Ask again' : 'Ask to confirm'}</button>${b.askSentAt ? `<span class="asked">Asked ${esc(ago(msOf(b.askSentAt)))}</span>` : ''}` : '') + ((b.watchSummary || []).length ? `<span class="tag">Watched ${Math.max(...b.watchSummary.map((w)=> w.pct || 0))}%</span>` : '')}</b><small>${esc(b.email)}${b.phone ? ' · ' + esc(b.phone) : ''} · ${esc(b.pageTitle || '')}</small>${b.visitId && visitOf.get(b.visitId) ? `<div class="from">Came from <b>${esc(linkOf(visitOf.get(b.visitId)))}</b></div>` : !b.visitId ? '' : ''}${answersHtml(b.answers)}${b.note ? `<div class="nt">“${esc(b.note)}”</div>` : ''}${b.cancelReason ? `<div class="nt">Reason: ${esc(b.cancelReason)}</div>` : ''}</div>
       <div class="ra">${b.meet && b.status === 'booked' ? `<a class="btn sm" href="${esc(b.meet)}" target="_blank" rel="noopener">Join Meet</a>` : ''}${leadUrl(b.leadPath) ? `<a class="btn sm" href="${leadUrl(b.leadPath)}">Lead</a>` : ''}<a class="btn sm" href="mailto:${esc(b.email)}">Email</a>
         ${b.status === 'booked' && b.startMs > now ? `<button class="btn sm danger" data-cancel="${esc(b.id)}">Cancel</button>` : ''}</div></div>`;
     return `<div class="sub-h">Coming up</div>${up.length ? `<div class="list">${up.map(row).join('')}</div>` : '<div class="empty"><b>No calls coming up</b>Share your booking link and booked calls show up here.</div>'}

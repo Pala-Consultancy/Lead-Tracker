@@ -268,6 +268,9 @@
   @keyframes lbIn{from{opacity:0}to{opacity:1}} @keyframes lbSlide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
   @media (max-width:1000px){ .kpis2{grid-template-columns:1fr 1fr;} .ins{flex-direction:column;gap:10px;} .ins-h{width:auto;} }
   @media (max-width:560px){ .kpis2{grid-template-columns:1fr;} .kpi2 b{font-size:32px;} }
+  .rvf{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface-2,#F1F0EB);margin:0 0 16px;}
+  .rvf button{border:0;background:transparent;padding:7px 14px;border-radius:999px;font:600 13px Inter,system-ui,sans-serif;color:var(--muted,#71717A);cursor:pointer;}
+  .rvf button.on{background:var(--surface,#fff);color:var(--text,#0E0F12);box-shadow:0 1px 2px rgba(14,15,18,.08);}
 </style>
 </head>
 <body>
@@ -609,15 +612,19 @@
     const list = cur.slice().sort((a, b)=> b.at - a.at), pageName = (id)=> { const p = pages.find((x)=> x.id === id); return p ? p.title || p.slug : ''; };
     const ago = (t)=> { const m = (Date.now() - t) / 60000; if(m < 1) return 'Just now'; if(m < 60) return Math.round(m) + ' min ago'; if(m < 1440) return Math.round(m / 60) + ' h ago'; return new Date(t).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) + ', ' + new Date(t).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}); };
     const BV = byVisit();
-    const rows = list.slice(0, recentN).map((v)=> { let [f, c] = furthest(v); const src = sourceOf(v), camp = v.utm && v.utm.campaign, o = outcome(BV.get(v.id));
+    const linkOf = (v)=> { const u = v.utm || {}; const parts = [u.source, u.medium, u.campaign].filter(Boolean); return parts.length ? parts.join(' · ') : v.refHost || ''; };
+    const shown = recFilter === 'booked' ? list.filter((v)=> st(v, 'booked')) : list;
+    const rows = shown.slice(0, recentN).map((v)=> { let [f, c] = furthest(v); const src = sourceOf(v), camp = v.utm && v.utm.campaign, o = outcome(BV.get(v.id));
       if(o.won) { f = o.rev ? 'Client · ' + money(o.rev) : 'Became a client'; c = 'won'; }
       return `<tr><td><b>${esc(ago(v.at))}</b>${pageSel === 'all' && pages.length > 1 ? `<small>${esc(pageName(v.pageId))}</small>` : ''}</td><td><b>${esc(v.name || 'Anonymous visitor')}</b><small>${v.personal ? `Personal link · ${esc(v.personal.kind)}` : v.returning ? 'Returning' : 'New'}${v.views > 1 ? ` · ${v.views} views` : ''}</small></td>
-        <td><b>${esc(src)}</b>${camp ? `<small>${esc(camp)}</small>` : v.refHost && src !== v.refHost ? `<small>${esc(v.refHost)}</small>` : ''}</td><td><b>${esc({Mobile: 'Phone', Desktop: 'Computer', Tablet: 'Tablet'}[v.device] || 'Computer')}</b><small>${esc([v.os, v.browser].filter(Boolean).join(' · '))}</small></td>
+        <td><b>${esc(src)}</b>${v.personal ? `<small>Personal link</small>` : linkOf(v) && linkOf(v) !== src ? `<small title="The exact link they came through">${esc(linkOf(v))}</small>` : ''}</td><td><b>${esc({Mobile: 'Phone', Desktop: 'Computer', Tablet: 'Tablet'}[v.device] || 'Computer')}</b><small>${esc([v.os, v.browser].filter(Boolean).join(' · '))}</small></td>
         <td>${cityOk(v) ? `<b>${esc(v.city)}</b><small>${esc(v.country ? regionName(v.country) : '')}</small>` : v.country ? esc(regionName(v.country)) : '<span class="z">Unknown</span>'}</td><td><span class="st2 ${c}">${esc(f)}</span></td></tr>`; }).join('');
-    return `<div class="wide">${card('Recent visitors', 'The latest visits, newest first. Names show for visitors who filled in their details.', `The last ${Math.min(recentN, list.length)} of ${nf.format(list.length)} visits in this period.`,
-      `<div class="rvwrap"><table class="rv"><thead><tr><th>When</th><th>Who</th><th>From</th><th>Device</th><th>Location</th><th>Got to</th></tr></thead><tbody>${rows}</tbody></table></div>${list.length > recentN ? '<button class="more" id="rvMore">Show more</button>' : ''}`)}</div>`;
+    return `<div class="wide">${card('Recent visitors', 'The latest visits, newest first. “From” shows the exact link each person came through. Names show for visitors who filled in their details.', recFilter === 'booked' ? `The last ${Math.min(recentN, shown.length)} of ${nf.format(shown.length)} people who booked a call in this period.` : `The last ${Math.min(recentN, list.length)} of ${nf.format(list.length)} visits in this period.`,
+      `<div class="rvf">${[['all', 'Everyone'], ['booked', 'Booked a call']].map(([k, l])=> `<button type="button" class="${recFilter === k ? 'on' : ''}" data-rf="${k}">${l}</button>`).join('')}</div><div class="rvwrap"><table class="rv"><thead><tr><th>When</th><th>Who</th><th>From</th><th>Device</th><th>Location</th><th>Got to</th></tr></thead><tbody>${rows}</tbody></table>${shown.length ? '' : '<div class="emptyc">Nobody booked a call in this period yet.</div>'}</div>${shown.length > recentN ? '<button class="more" id="rvMore">Show more</button>' : ''}`)}</div>`;
   }
   // ---------- tracking links ----------
+  let recFilter = 'all';
+  document.addEventListener('click', (e)=> { const b = e.target.closest('[data-rf]'); if(!b) return; recFilter = b.dataset.rf; recentN = 20; render(); });
   let lbPage = '', lbSrc = 'linkedin|post', lbCamp = '';
   const LB = [['linkedin|post', 'LinkedIn post'], ['linkedin|dm', 'LinkedIn message'], ['linkedin|profile', 'LinkedIn profile'], ['instagram|bio', 'Instagram bio'], ['instagram|story', 'Instagram story'], ['instagram|dm', 'Instagram message'],
     ['youtube|video', 'YouTube'], ['email|email', 'Email'], ['newsletter|email', 'Newsletter'], ['whatsapp|message', 'WhatsApp'], ['website|button', 'Your website'], ['clients|client', 'Clients']];
