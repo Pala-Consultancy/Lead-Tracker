@@ -1761,7 +1761,7 @@
   @keyframes loader-spin{
     to{transform:rotate(360deg);}
   }
-  .fade-in{animation:fade-in-up .35s ease both;}
+  .fade-in{animation:fade-in-up .35s ease backwards;}   /* backwards, not both: a leftover transform would pin fixed bars (like the selection bar) to the page instead of the screen */
   @keyframes fade-in-up{
     from{opacity:0;transform:translateY(8px);}
     to{opacity:1;transform:translateY(0);}
@@ -7433,10 +7433,24 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
     function css(){
       if(document.getElementById('ptTipCss')) return;
       const st = document.createElement('style'); st.id = 'ptTipCss';
-      st.textContent = `.pt-tip{position:fixed;left:50%;bottom:24px;z-index:70;width:400px;max-width:calc(100vw - 32px);transform:translate(-50%,14px);opacity:0;pointer-events:none;
+      st.textContent = `.pt-tip{position:fixed;right:20px;bottom:20px;z-index:85;width:380px;max-width:calc(100vw - 32px);transform:translateY(14px);opacity:0;pointer-events:none;
           background:#fff;border:1px solid #E8E6E1;border-radius:16px;padding:16px 16px 14px 18px;box-shadow:0 1px 2px rgba(12,14,19,.05),0 22px 50px -18px rgba(12,14,19,.35);
           font-family:Inter,system-ui,sans-serif;color:#0C0E13;transition:opacity .25s ease,transform .35s cubic-bezier(.22,1,.36,1)}
-        .pt-tip.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+        .pt-tip.on{opacity:1;transform:none;pointer-events:auto}
+        .pt-tip-open .toast-stack{bottom:calc(var(--pt-tip-h,0px) + 32px) !important;transition:bottom .3s ease}
+        .pt-cur{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;width:26px;height:26px;opacity:0;
+          transition:transform .75s cubic-bezier(.65,0,.25,1),opacity .25s ease;filter:drop-shadow(0 4px 8px rgba(12,14,19,.28))}
+        .pt-cur.on{opacity:1}
+        .pt-cur svg{width:26px;height:26px;display:block;transition:transform .12s ease}
+        .pt-cur.down svg{transform:scale(.86)}
+        .pt-cur i{position:absolute;left:-14px;top:-14px;width:30px;height:30px;border-radius:50%;background:rgba(79,70,229,.28);transform:scale(0);opacity:0}
+        .pt-cur.tap i{animation:ptTap .5s ease-out}
+        @keyframes ptTap{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.4);opacity:0}}
+        .pt-cap{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;max-width:260px;padding:8px 12px;border-radius:10px;background:#0C0E13;color:#fff;
+          font:500 12.5px/1.4 Inter,sans-serif;box-shadow:0 10px 26px -8px rgba(12,14,19,.45);opacity:0;transition:transform .75s cubic-bezier(.65,0,.25,1),opacity .25s ease}
+        .pt-cap.on{opacity:1}
+        .pt-ring{box-shadow:0 0 0 3px rgba(79,70,229,.55),0 0 0 8px rgba(79,70,229,.14) !important;transition:box-shadow .2s ease}
+        .pt-demo-on .lx-cb input{opacity:1 !important}
         .pt-tip-k{display:inline-flex;align-items:center;gap:6px;font:600 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#4F46E5}
         .pt-tip-k svg{width:13px;height:13px}
         .pt-tip h4{margin:8px 0 6px;font:600 15.5px/1.3 'Inter Tight',Inter,sans-serif;letter-spacing:-.01em}
@@ -7459,16 +7473,87 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
         html[data-theme="dark"] .pt-tip-b button{background:#232327;border-color:rgba(255,255,255,.12);color:#EDEDEF}
         html[data-theme="dark"] .pt-tip-b .go{background:#EDEDEF;border-color:#EDEDEF;color:#0C0E13}
         html[data-theme="dark"] .pt-tip-x:hover{background:#2C2C30;color:#EDEDEF}
-        @media (prefers-reduced-motion:reduce){.pt-tip{transition:opacity .2s ease}.lx-teach .lx-cb::after{animation:none;opacity:1}}`;
+        html[data-theme="dark"] .pt-cap{background:#EDEDEF;color:#0C0E13}
+        @media (prefers-reduced-motion:reduce){.pt-tip{transition:opacity .2s ease}.pt-cur,.pt-cap{transition:opacity .2s ease}.lx-teach .lx-cb::after{animation:none;opacity:1}}`;
       document.head.appendChild(st);
     }
-    function hide(){ if(!card) return; const c = card; card = null; c.classList.remove('on'); setTimeout(()=>c.remove(), 350); }
+    function hide(){ if(!card) return; const c = card; card = null; c.classList.remove('on'); document.documentElement.classList.remove('pt-tip-open'); setTimeout(()=>c.remove(), 350); }
     function teach(){
       const list = document.getElementById('lxList'); if(!list) return;
       const top = list.getBoundingClientRect().top + scrollY - 140;
       if(Math.abs(scrollY - top) > 40) window.scrollTo({top: Math.max(0, top), behavior:'smooth'});
       list.classList.remove('lx-teach'); void list.offsetWidth; list.classList.add('lx-teach');
       setTimeout(()=>list.classList.remove('lx-teach'), 3600);
+    }
+    // "Show me": a mouse pointer comes in, ticks a few leads, and points at the button that does the rest.
+    // Only a demo: the leads it ticks are unticked again at the end, and any click, key or scroll from the user stops it.
+    const DEMO = {
+      en:{pick:'Tick the leads you want', all:'Or tick this box to pick every lead in this view', del:'Then press Delete selected', st:'Then choose the new stage here'},
+      nl:{pick:'Vink de leads aan die je wilt', all:'Of vink dit vakje aan voor alle leads in deze weergave', del:'Klik dan op Selectie verwijderen', st:'Kies dan hier de nieuwe fase'},
+      fr:{pick:'Cochez les prospects voulus', all:'Ou cochez cette case pour tous les prospects de cette vue', del:'Puis cliquez sur Supprimer la sélection', st:'Puis choisissez la nouvelle étape ici'},
+      de:{pick:'Hake die gewünschten Leads an', all:'Oder hake dieses Kästchen an für alle Leads in dieser Ansicht', del:'Dann auf Auswahl löschen klicken', st:'Dann hier die neue Phase wählen'},
+      es:{pick:'Marca los leads que quieras', all:'O marca esta casilla para todos los de esta vista', del:'Luego pulsa Eliminar selección', st:'Luego elige aquí la nueva etapa'}
+    };
+    let demoOn = false;
+    function demo(kind){
+      const list = document.getElementById('lxList');
+      const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if(!list || demoOn || reduce){ teach(); return; }
+      demoOn = true;
+      const D = DEMO[currentLang] || DEMO.en, picked = [], timers = [];
+      const cur = document.createElement('div'); cur.className = 'pt-cur';
+      cur.innerHTML = '<i></i><svg viewBox="0 0 24 24"><path d="M5 3l14 8.2-6.4 1.5 3.7 6.9-2.6 1.4-3.7-6.9L5 19z" fill="#0C0E13" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+      const cap = document.createElement('div'); cap.className = 'pt-cap';
+      document.body.appendChild(cur); document.body.appendChild(cap);
+      document.documentElement.classList.add('pt-demo-on');
+      let x = innerWidth - 120, y = innerHeight - 160;
+      const place = (nx, ny)=>{ x = nx; y = ny; cur.style.transform = `translate(${x}px,${y}px)`;
+        const cw = cap.offsetWidth || 200; let cx = x + 22, cy = y + 26; if(cx + cw > innerWidth - 12) cx = x - cw - 12; if(cy > innerHeight - 60) cy = y - 50;
+        cap.style.transform = `translate(${cx}px,${cy}px)`; };
+      const say = (t)=>{ cap.textContent = t; cap.classList.add('on'); };
+      const wait = (ms)=> new Promise(r=>{ timers.push(setTimeout(r, ms)); });
+      const center = (el)=>{ const r = el.getBoundingClientRect(); return [r.left + r.width/2 - 4, r.top + r.height/2 - 3]; };
+      const tap = ()=>{ cur.classList.add('down'); cur.classList.remove('tap'); void cur.offsetWidth; cur.classList.add('tap'); timers.push(setTimeout(()=>cur.classList.remove('down'), 140)); };
+      let stopped = false;
+      const end = ()=>{
+        if(stopped) return; stopped = true; demoOn = false;
+        timers.forEach(clearTimeout); ['pointerdown','keydown','wheel','touchstart'].forEach(e=>removeEventListener(e, stop, true));
+        cur.classList.remove('on'); cap.classList.remove('on');
+        document.querySelectorAll('.pt-ring').forEach(e=>e.classList.remove('pt-ring'));
+        document.documentElement.classList.remove('pt-demo-on');
+        setTimeout(()=>{ cur.remove(); cap.remove(); }, 300);
+        const back = picked.filter(id=>selectedIds.has(id)); back.forEach(id=>selectedIds.delete(id)); if(back.length) render();
+      };
+      const stop = ()=> end();
+      place(x, y);
+      (async ()=>{
+        // the list comes into view first
+        const top = list.getBoundingClientRect().top + scrollY - 120;
+        if(Math.abs(scrollY - top) > 40){ window.scrollTo({top: Math.max(0, top), behavior:'smooth'}); await wait(700); }
+        if(stopped) return;
+        ['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e, stop, true));
+        cur.classList.add('on'); await wait(250);
+        const rows = [...list.querySelectorAll('.lx-row')].filter(r=>{ const b = r.getBoundingClientRect(); return b.top > 70 && b.bottom < innerHeight - 90 && !selectedIds.has(r.dataset.id); }).slice(0, 3);
+        if(!rows.length){ end(); teach(); return; }
+        say(D.pick);
+        for(const r of rows){
+          if(stopped) return;
+          const id = r.dataset.id, box = list.querySelector(`.lx-row[data-id="${id}"] .lx-cb input`); if(!box) continue;
+          place(...center(box)); await wait(820); if(stopped) return;
+          tap(); selectedIds.add(id); picked.push(id); render(); await wait(380);
+        }
+        if(stopped) return;
+        // the box at the top picks everything in view
+        const all = document.getElementById('lxSelectAll');
+        if(all){ say(D.all); place(...center(all)); await wait(900); if(stopped) return; all.classList.add('pt-ring'); await wait(1500); all.classList.remove('pt-ring'); }
+        if(stopped) return;
+        // and then the button that does the rest
+        const target = kind === 'status' ? document.getElementById('bulkStatusSelect') : document.getElementById('bulkDeleteBtn');
+        if(target && target.offsetParent){ say(kind === 'status' ? D.st : D.del); place(...center(target));
+          const bar = document.getElementById('bulkBar'), br = bar && bar.getBoundingClientRect(); if(br && br.height){ const cw = cap.offsetWidth, ch = cap.offsetHeight; cap.style.transform = `translate(${Math.min(innerWidth - cw - 12, Math.max(12, x - cw / 2))}px,${br.top - ch - 12}px)`; }   // the words sit above the bar, not on it
+          await wait(900); if(stopped) return; target.classList.add('pt-ring'); await wait(2000); }
+        end();
+      })();
     }
     function show(kind){
       if(card || !RULES[kind]) return;
@@ -7481,10 +7566,11 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
         <h4>${esc(T[kind][0])}</h4><p>${esc(T[kind][1])}</p>
         <div class="pt-tip-b"><button type="button" class="ok">${esc(T.ok)}</button><button type="button" class="go">${esc(T.show)}</button></div>`;
       document.body.appendChild(el); card = el;
+      document.documentElement.style.setProperty('--pt-tip-h', el.offsetHeight + 'px'); document.documentElement.classList.add('pt-tip-open');
       requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
       el.querySelector('.pt-tip-x').onclick = ()=>{ hide(); };
       el.querySelector('.ok').onclick = ()=>{ m.done = true; save(); hide(); };
-      el.querySelector('.go').onclick = ()=>{ m.done = true; save(); hide(); teach(); };
+      el.querySelector('.go').onclick = ()=>{ m.done = true; save(); hide(); demo(kind); };
       setTimeout(()=>{ if(card === el) hide(); }, 20000);
     }
     return {
