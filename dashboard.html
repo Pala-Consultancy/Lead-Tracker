@@ -7405,7 +7405,7 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
   // the user has used the faster way, and never more than one tip per 10 minutes.
   const smartTips = (function(){
     const RULES = {
-      delete: {n:3, within:180000},   // 3 single deletes within 3 minutes
+      delete: {n:3, within:600000},   // every 3 leads deleted one by one (within 10 minutes of each other)
       status: {n:4, within:180000}    // 4 single stage changes within 3 minutes
     };
     const TXT = {
@@ -7498,7 +7498,8 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
     function demo(kind){
       const list = document.getElementById('lxList');
       const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if(!list || demoOn || reduce){ teach(); return; }
+      if(!list || !list.offsetParent || demoOn){ return; }
+      if(reduce){ teach(); return; }
       demoOn = true;
       const D = DEMO[currentLang] || DEMO.en, picked = [], timers = [];
       const cur = document.createElement('div'); cur.className = 'pt-cur';
@@ -7569,16 +7570,15 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
       document.documentElement.style.setProperty('--pt-tip-h', el.offsetHeight + 'px'); document.documentElement.classList.add('pt-tip-open');
       requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
       el.querySelector('.pt-tip-x').onclick = ()=>{ hide(); };
-      el.querySelector('.ok').onclick = ()=>{ m.done = true; save(); hide(); };
+      el.querySelector('.ok').onclick = ()=>{ m.done = true; save(); try{ sessionStorage.setItem('ptTipOk:' + kind, '1'); }catch(e){} hide(); };
       el.querySelector('.go').onclick = ()=>{ m.done = true; save(); hide(); demo(kind); };
       setTimeout(()=>{ if(card === el) hide(); }, 20000);
     }
     return {
       note(kind){
-        const r = RULES[kind], m = mem[kind] || {}; if(!r || m.done || m.learned || (m.shown||0) >= 2) return;
-        if(currentView && currentView !== 'all') return;
-        if(Date.now() - lastShown < GAP || (m.at && Date.now() - m.at < 86400000)) return;   // calm: one tip at a time, the same tip at most once a day
-        if(leads.length < 5) return;
+        const r = RULES[kind]; if(!r) return;
+        // always shown when it happens; only "Got it" keeps it away, for the rest of this visit
+        try{ if(sessionStorage.getItem('ptTipOk:' + kind)) return; }catch(e){}
         const now = Date.now(), h = (hits[kind] = (hits[kind] || []).filter(x=>now - x < r.within)); h.push(now);
         if(h.length >= r.n){ hits[kind] = []; setTimeout(()=>show(kind), 900); }   // after the undo message has had a moment
       },
