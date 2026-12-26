@@ -1033,7 +1033,7 @@
       {sel: '#navHome', name: 'Home', text: 'Your start screen every day: today’s tasks, the leads that need a follow-up, and what your team has been doing.'},
       {sel: '#navDashboard', name: 'Lead boards', text: 'Your sales pipeline. Every lead is a card you move from first contact to closed deal, with notes, files and tasks. Your team sees every change live.'},
       {sel: '#navTasks', name: 'Time management', text: 'Your to-do list and time tracking: calls, follow-ups and reminders, linked to a lead if you like. Only you see your own tasks; teammates can give you one.'},
-      {sel: '#navCalendar', name: 'Calendar', text: 'Your tasks and meetings by day, week or month, so you can plan ahead. Connect Google Calendar to see everything in one place.'}]},
+      {sel: '#navCalendar', name: 'Calendar', text: 'Your tasks and meetings by day, week or month, so you can plan ahead. Connect Google Calendar or Outlook to see everything in one place.'}]},
     {label: 'Email', title: 'Email', items: [
       {sel: '#navSequences', name: 'Sequences', text: 'Automatic follow-up emails. Write the steps once, and PalaTrack sends them on schedule until the lead replies.'},
       {sel: '#navCampaigns', name: 'Email campaigns', text: 'One email to many leads at once, personalised with their name and company. See who opens and who replies.'},
