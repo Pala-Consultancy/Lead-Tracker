@@ -264,6 +264,34 @@
     '.vsl .v-err{color:#C2373C;font-size:13.5px;margin-top:10px;text-align:center;}',
     '.vsl .v-thanks{text-align:center;padding:10px 0;} .vsl .v-thanks i{width:56px;height:56px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:inline-flex;align-items:center;justify-content:center;}',
     '.vsl .v-thanks h2{margin:16px 0 6px;} .vsl .v-thanks p{color:var(--mut);margin:0;}',
+    '.vsl .m-ok{text-align:center;padding:6px 0 2px;container-type:inline-size;}',
+    '.vsl .m-ok>*{animation:vslIn .55s cubic-bezier(.2,.8,.2,1) both;}',
+    '.vsl .m-ok>*:nth-child(2){animation-delay:.12s} .vsl .m-ok>*:nth-child(3){animation-delay:.18s} .vsl .m-ok>*:nth-child(4){animation-delay:.26s} .vsl .m-ok>*:nth-child(5){animation-delay:.34s} .vsl .m-ok>*:nth-child(6){animation-delay:.42s} .vsl .m-ok>*:nth-child(7){animation-delay:.5s}',
+    '.vsl .m-seal{position:relative;width:64px;height:64px;margin:0 auto;}',
+    '.vsl .m-seal svg{position:absolute;inset:0;width:64px;height:64px;}',
+    '.vsl .m-seal .m-ring{fill:var(--acc);transform-origin:50% 50%;animation:mPop .5s cubic-bezier(.2,1.3,.4,1) .05s both;}',
+    '.vsl .m-seal .m-halo{fill:none;stroke:var(--acc);stroke-width:1.5;opacity:0;transform-origin:50% 50%;animation:mHalo 1.1s ease-out .35s both;}',
+    '.vsl .m-seal .m-tick{fill:none;stroke:var(--acc-ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:mDraw .45s cubic-bezier(.65,0,.35,1) .4s forwards;}',
+    '@keyframes mPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}',
+    '@keyframes mHalo{0%{opacity:.45;transform:scale(1)}100%{opacity:0;transform:scale(1.55)}}',
+    '@keyframes mDraw{to{stroke-dashoffset:0}}',
+    '.vsl .m-ok h2{margin:18px 0 8px;}',
+    '.vsl .m-ok>p{color:var(--mut);margin:0 auto;max-width:440px;}',
+    '.vsl .m-to{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin:18px auto 0;padding:7px 8px 7px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--ink);background:color-mix(in srgb,var(--ink) 3%,transparent);}',
+    '.vsl .m-to span{min-width:0;overflow-wrap:anywhere;text-align:left} .vsl .m-to b{font-weight:600}',
+    '.vsl .m-fix{flex:none;border:0;background:transparent;color:var(--mut);font:500 13px Inter,sans-serif;padding:4px 10px;border-radius:999px;cursor:pointer;transition:background-color .15s ease,color .15s ease;}',
+    '.vsl .m-fix:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);}',
+    '.vsl .m-go{margin-top:22px;} .vsl .m-go .v-btn svg{transition:transform .2s ease} .vsl .m-go .v-btn:hover svg{transform:translateX(3px)}',
+    '.vsl .m-steps{list-style:none;margin:26px 0 0;padding:20px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr;gap:2px;text-align:left;}',
+    '@container (min-width:620px){.vsl .m-steps{grid-template-columns:repeat(3,1fr);gap:12px;}}',
+    '.vsl .m-steps li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45;color:var(--mut);padding:10px;border-radius:12px;transition:background-color .2s ease,transform .2s ease;}',
+    '@media (hover:hover){.vsl .m-steps li:hover{background:color-mix(in srgb,var(--ink) 4%,transparent);transform:translateY(-1px);}}',
+    '.vsl .m-steps li b{display:block;color:var(--ink);font-weight:600;font-size:14px;margin-bottom:2px;}',
+    '.vsl .m-steps em{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:600 12px Inter,sans-serif;font-style:normal;color:var(--ink);border:1px solid var(--line);}',
+    '.vsl .m-steps li.on em{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);}',
+    '.vsl .m-note{margin:16px 0 0;font-size:12.5px;color:var(--mut);}',
+    '@media (max-width:640px){.vsl .m-to{font-size:13px;border-radius:16px;}}',
+    '@media (prefers-reduced-motion:reduce){.vsl .m-ok>*,.vsl .m-seal .m-ring{animation:none} .vsl .m-seal .m-halo{display:none} .vsl .m-seal .m-tick{animation:none;stroke-dashoffset:0}}',
     '.vsl .v-priv{text-align:center;color:var(--mut);font-size:12.5px;margin-top:12px;}',
     '.vsl .v-foot{margin-top:80px;padding-top:30px;padding-bottom:40px;border-top:1px solid var(--line);text-align:center;color:var(--mut);font-size:12.5px;line-height:1.6;}',
     '.vsl .v-foot a{color:var(--mut);}',
@@ -1713,6 +1741,15 @@
       on(document, 'visibilitychange', function () { if (document.visibilityState === 'hidden') { clearTimeout(draftT); draftNow(true); } });
       on(window, 'pagehide', function () { clearTimeout(draftT); draftNow(true); });
     }
+    function mailBox(email) {
+      var d = String(email.split('@')[1] || '').toLowerCase();
+      if (/^(gmail|googlemail)\.com$/.test(d)) return {name: 'Gmail', url: 'https://mail.google.com/mail/u/0/#search/newer_than%3A1d'};
+      if (/^(outlook|hotmail|live|msn)\.[a-z.]+$/.test(d)) return {name: 'Outlook', url: 'https://outlook.live.com/mail/0/'};
+      if (/^(yahoo|ymail)\.[a-z.]+$/.test(d)) return {name: 'Yahoo Mail', url: 'https://mail.yahoo.com/'};
+      if (/^(icloud|me|mac)\.com$/.test(d)) return {name: 'iCloud Mail', url: 'https://www.icloud.com/mail/'};
+      if (/^proton(mail)?\.(me|com|ch)$/.test(d)) return {name: 'Proton Mail', url: 'https://mail.proton.me/'};
+      return null;
+    }
     if (form) form.addEventListener('submit', function (e) {
       e.preventDefault(); var err = Q('[data-err]'); err.hidden = true;
       var fd = new FormData(form), val = function (k) { return String(fd.get(k) || '').trim(); };
@@ -1734,9 +1771,27 @@
         } else if (MAG) {
           var RD = P.magnet.delivery === 'read', fileU = RD ? '' : safeUrl(P.magnet.file), DEF_T = 'We just sent the guide to your email. You can also download it right now.';
           var tt = RD && (!P.magnet.thanksText || P.magnet.thanksText === DEF_T) ? 'Your personal link to read the guide is on its way to your inbox. It opens right in your browser.' : (P.magnet.thanksText || '');
-          form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>' + esc(P.magnet.thanksTitle || 'Check your inbox') + '</h2><p>' + esc(tt) + '</p>' +
-            (fileU ? '<div class="m-dl"><a class="v-btn" href="' + esc(fileU) + '" target="_blank" rel="noopener" data-dl>Download the guide' + ICON.arrow + '</a></div>' : '') + '</div>';
-          var dl = form.querySelector('[data-dl]'); if (dl) dl.addEventListener('click', function () { ev('cta'); });
+          var formHTML = form.innerHTML, first2 = data.name.split(/\s+/)[0], box = mailBox(data.email);
+          var seal = '<div class="m-seal" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="m-halo" cx="32" cy="32" r="30"/><circle class="m-ring" cx="32" cy="32" r="30"/><path class="m-tick" d="M22 33.5l7 7 13.5-15"/></svg></div>';
+          var steps = RD ? [['Open the email', 'From us, with your personal link.'], ['Read the guide', 'It opens right in your browser.'], ['Fill it in', 'Your answers are saved as you type.']]
+                         : [['Open the email', 'It has your copy of the guide.'], ['Download it', 'Or use the button on this page.'], ['Put it to work', 'Fill in the exercises as you go.']];
+          form.innerHTML = '<div class="m-ok" role="status">' + seal +
+            '<h2>' + esc(P.magnet.thanksTitle || 'Check your inbox') + (first2 && (!P.magnet.thanksTitle || P.magnet.thanksTitle === 'Check your inbox') ? ', ' + esc(first2) : '') + '</h2><p>' + esc(tt) + '</p>' +
+            '<div><div class="m-to"><span>Sent to <b>' + esc(data.email) + '</b></span><button type="button" class="m-fix" data-fix>Wrong email?</button></div></div>' +
+            (box ? '<div class="m-go"><a class="v-btn" href="' + esc(box.url) + '" target="_blank" rel="noopener" data-box>Open ' + esc(box.name) + ICON.arrow + '</a></div>'
+                 : (fileU ? '<div class="m-go"><a class="v-btn" href="' + esc(fileU) + '" target="_blank" rel="noopener" data-dl>Download the guide' + ICON.arrow + '</a></div>' : '')) +
+            '<ol class="m-steps">' + steps.map(function (x, i) { return '<li' + (i === 0 ? ' class="on"' : '') + '><em>' + (i + 1) + '</em><span><b>' + esc(x[0]) + '</b>' + esc(x[1]) + '</span></li>'; }).join('') + '</ol>' +
+            '<p class="m-note">Not there in a couple of minutes? Check your Promotions or spam folder.</p>' +
+            (box && fileU ? '<p class="m-note"><a href="' + esc(fileU) + '" target="_blank" rel="noopener" data-dl style="color:inherit">Or download the guide right now</a></p>' : '') + '</div>';
+          form.querySelectorAll('[data-dl]').forEach(function (dl) { dl.addEventListener('click', function () { ev('cta'); }); });
+          var bx = form.querySelector('[data-box]'); if (bx) bx.addEventListener('click', function () { var li = form.querySelectorAll('.m-steps li'); if (li[1]) { li[0].classList.remove('on'); li[1].classList.add('on'); } });
+          // wrong email: the form comes back with what they typed, so they can fix it and send again
+          form.querySelector('[data-fix]').addEventListener('click', function () {
+            form.innerHTML = formHTML; draftSent = false;
+            ['name', 'email', 'phone', 'company', 'site', 'linkedin', 'jobTitle'].forEach(function (k) { var f = form.querySelector('[name="' + k + '"]'); if (f && data[k]) f.value = data[k]; });
+            var b2 = form.querySelector('button[type=submit]'); if (b2) { b2.disabled = false; b2.innerHTML = lab; }
+            var em = form.querySelector('[name="email"]'); if (em) { em.focus(); try { em.select(); } catch (x) {} }
+          });
         } else form.innerHTML = '<div class="v-thanks"><i>' + ICON.check + '</i><h2>Application received</h2><p>' + esc(P.form.thanks || 'Thanks! We’ll be in touch soon.') + '</p></div>';
       }).catch(function () { draftSent = false; btn.disabled = false; btn.innerHTML = lab; err.textContent = 'Couldn’t send it. Please check your connection and try again.'; err.hidden = false; });
     });
