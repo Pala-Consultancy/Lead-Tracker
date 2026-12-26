@@ -29,6 +29,17 @@
   .page canvas.in{opacity:1}
   .page canvas.lo{filter:blur(.4px)}
   .wm{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+  .annotationLayer{position:absolute;top:0;left:0;z-index:3;pointer-events:none;transform-origin:0 0}
+  .annotationLayer section{position:absolute;text-align:initial;pointer-events:auto;box-sizing:border-box;transform-origin:0 0}
+  .annotationLayer .linkAnnotation>a{position:absolute;inset:0;border-radius:3px;cursor:pointer;transition:background-color .15s ease}
+  .annotationLayer .linkAnnotation>a:hover{background:rgba(79,70,229,.08)}
+  .annotationLayer .textWidgetAnnotation :is(input,textarea){display:block;width:100%;height:100%;margin:0;border:0;border-radius:6px;background:transparent;color:var(--ink);font-family:Inter,system-ui,sans-serif!important;line-height:1.5;padding:.35em .6em;resize:none;outline:none;-webkit-user-select:text;user-select:text;cursor:text;transition:background-color .15s ease,box-shadow .15s ease}
+  .annotationLayer .textWidgetAnnotation :is(input,textarea):hover{background:rgba(79,70,229,.035)}
+  .annotationLayer .textWidgetAnnotation textarea{padding:calc(10px * var(--scale-factor)) calc(12px * var(--scale-factor)) calc(4px * var(--scale-factor))}
+  .annotationLayer .textWidgetAnnotation :is(input,textarea):focus{background:transparent;caret-color:var(--ind)}
+  .annotationLayer .annotationTextContent{display:none}
+  .saved{position:fixed;left:50%;bottom:22px;transform:translate(-50%,10px);opacity:0;pointer-events:none;background:#0F172A;color:#fff;font:500 12.5px Inter,sans-serif;padding:9px 16px;border-radius:999px;box-shadow:0 10px 30px -10px rgba(15,23,42,.45);transition:opacity .2s ease,transform .2s ease;z-index:9}
+  .saved.on{opacity:1;transform:translate(-50%,0)}
   .wm span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-28deg);white-space:nowrap;font:600 clamp(14px,2.6vw,22px) Inter,sans-serif;color:rgba(15,23,42,.06);letter-spacing:.02em}
   .state{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
   .card{max-width:440px;width:100%;background:#fff;border:1px solid var(--line);border-radius:18px;padding:38px 32px;text-align:center;box-shadow:0 14px 40px -20px rgba(15,23,42,.25)}
@@ -102,13 +113,13 @@
     var who = [info.name, info.email].filter(Boolean).join(' · '), N = pdf.numPages, zoom = 1;
     app.innerHTML = '<div class="bar"><div class="bar-in"><h1>' + esc(info.guide || 'Your guide') + '</h1>' + (info.name ? '<span class="for">Prepared for ' + esc(info.name) + '</span>' : '') +
       '<span class="pg" id="pg">1 / ' + N + '</span><div class="zm"><button type="button" data-z="-1" aria-label="Smaller">−</button><button type="button" data-z="1" aria-label="Bigger">+</button></div></div><div class="prog"><i id="prog"></i></div></div>' +
-      '<div class="pages" id="pages"></div><div class="foot">This guide is personal and was prepared for ' + esc(info.name || 'you') + '. Please don’t share this link.</div>';
+      '<div class="pages" id="pages"></div><div class="saved" id="saved">Your answers are saved on this device</div><div class="foot">This guide is personal and was prepared for ' + esc(info.name || 'you') + '. Please don’t share this link.</div>';
     var box = document.getElementById('pages'), slots = [], sizes = [], tops = [], hs = [];
     var st = [];        // per page: {hi: zoom key of the sharp canvas, lo: has a soft preview, busy}
-    var busy = false, ticking = false, DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var pw = 612, busy = false, ticking = false, DPR = Math.min(window.devicePixelRatio || 1, 2);
     function base() { return Math.min(box.clientWidth - (innerWidth < 640 ? 20 : 44), 860); }
     pdf.getPage(1).then(function (p1) {
-      var vp = p1.getViewport({scale: 1}), ratio = vp.height / vp.width, frag = document.createDocumentFragment();
+      var vp = p1.getViewport({scale: 1}), ratio = vp.height / vp.width; pw = vp.width; var frag = document.createDocumentFragment();
       for (var i = 1; i <= N; i++) {
         var d = document.createElement('div'); d.className = 'page'; d.dataset.n = i;
         d.innerHTML = '<div class="wm"><span>' + esc(who) + '</span></div>';
@@ -120,7 +131,7 @@
     // sizes and positions are read once per layout, never during scrolling
     function layout() {
       var w = Math.round(base() * zoom);
-      slots.forEach(function (s, i) { s.style.width = w + 'px'; s.style.height = Math.round(w * sizes[i]) + 'px'; });
+      slots.forEach(function (s, i) { s.style.width = w + 'px'; s.style.height = Math.round(w * sizes[i]) + 'px'; s.style.setProperty('--scale-factor', w / pw); });
       tops = []; hs = [];
       slots.forEach(function (s) { var r = s.getBoundingClientRect(); tops.push(r.top + scrollY); hs.push(r.height); });
     }
@@ -138,11 +149,59 @@
         var w = slots[i].clientWidth, v1 = pg.getViewport({scale: 1}), k = lo ? 0.6 : DPR;
         var vp = pg.getViewport({scale: (w / v1.width) * k}), c = document.createElement('canvas');
         c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
-        return pg.render({canvasContext: c.getContext('2d', {alpha: false}), viewport: vp}).promise.then(function () {
+        if (!st[i].ann) { st[i].ann = true; links(i, pg); }
+        return pg.render({canvasContext: c.getContext('2d', {alpha: false}), viewport: vp, annotationMode: pdfjsLib.AnnotationMode.ENABLE_FORMS}).promise.then(function () {
           if (lo) { st[i].lo = true; if (!st[i].hi) put(i, c, true); }
           else if (key === String(zoom)) { st[i].hi = key; put(i, c, false); }
         });
       }).catch(function () {}).then(function () { busy = false; pump(); });
+    }
+    // links and fill-in boxes sit on top of the page, so they can be clicked and typed in
+    var store = pdf.annotationStorage, KEY = 'pt_guide_' + token, saveT, toastT;
+    try { var kept = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.keys(kept).forEach(function (id) { store.setValue(id, {value: kept[id]}); }); } catch (e) {}
+    function saveAnswers() {
+      clearTimeout(saveT);
+      saveT = setTimeout(function () {
+        var out = {}, all = store.getAll() || {};
+        Object.keys(all).forEach(function (id) { var v = all[id] && all[id].value; if (typeof v === 'string') out[id] = v.slice(0, 5000); });
+        try { localStorage.setItem(KEY, JSON.stringify(out)); } catch (e) { return; }
+        var t = document.getElementById('saved'); if (!t) return;
+        t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 1600);
+      }, 700);
+    }
+    function goTo(dest) {
+      (typeof dest === 'string' ? pdf.getDestination(dest) : Promise.resolve(dest)).then(function (d) {
+        if (!Array.isArray(d) || !d[0]) return;
+        return (typeof d[0] === 'object' ? pdf.getPageIndex(d[0]) : Promise.resolve(d[0])).then(function (n) {
+          if (tops[n] == null) return;
+          var bar = document.querySelector('.bar'), off = (bar ? bar.offsetHeight : 0) + 16;
+          scrollTo({top: Math.max(0, tops[n] - off), behavior: 'smooth'});
+        });
+      }).catch(function () {});
+    }
+    var LS = {
+      eventBus: null, externalLinkEnabled: true,
+      addLinkAttributes: function (a, url) { a.href = url; if (/^https?:/i.test(url)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } },
+      getDestinationHash: function () { return '#'; },
+      getAnchorUrl: function () { return '#'; },
+      goToDestination: goTo,
+      executeNamedAction: function () {}, executeSetOCGState: function () {}
+    };
+    function links(i, pg) {
+      pg.getAnnotations({intent: 'display'}).then(function (list) {
+        if (!list || !list.length) return;
+        var div = document.createElement('div'); div.className = 'annotationLayer';
+        slots[i].appendChild(div);
+        var vp = pg.getViewport({scale: 1}).clone({dontFlip: true});
+        var layer = new pdfjsLib.AnnotationLayer({div: div, page: pg, viewport: vp});
+        return layer.render({annotations: list, page: pg, viewport: vp, linkService: LS, annotationStorage: store, renderForms: true, imageResourcesPath: ''}).then(function () {
+          div.querySelectorAll('textarea,input').forEach(function (f) {
+            f.setAttribute('autocomplete', 'off'); f.setAttribute('spellcheck', 'true');
+            if (!f.placeholder) f.placeholder = '';
+            f.addEventListener('input', saveAnswers);
+          });
+        });
+      }).catch(function () {});
     }
     // render one page at a time, always the one closest to where the reader is
     function pump() {
