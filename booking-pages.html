@@ -444,7 +444,8 @@
   const BASE = 'https://www.palatrack.com/book?p=';
   const DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
   const myTz = (()=> { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels'; } catch(e){ return 'Europe/Brussels'; } })();
-  let me = null, myEmail = '', wsId = null, profile = {}, pages = null, bookings = null, starts = null, boards = [], calConn = undefined;
+  let me = null, myEmail = '', wsId = null, profile = {}, pages = null, bookings = null, starts = null, boards = [], calConn = undefined, olConn = undefined;
+  const vcLabel = ()=> calConn ? 'Google Meet' : olConn ? (olConn.accountType === 'personal' ? 'Video call' : 'Microsoft Teams') : 'Google Meet';
   let tab = (location.hash || '').replace('#', '') || 'pages'; if(!['pages', 'bookings', 'unbooked', 'disqualified', 'availability'].includes(tab)) tab = 'pages';
   let editing = null, showPast = false;
   let shared = null, sharedSaved = false, av = null;   // your availability for every page (kept on your member profile)
@@ -465,9 +466,11 @@
     const unbooked = (starts || []).filter((s)=> s.status === 'started' && !s.hidden);
     const fresh = unbooked.filter((s)=> !s.contacted).length;
     const turned = (starts || []).filter((s)=> s.status === 'disqualified' && !s.hidden);
-    const cal = calConn === undefined ? '' : calConn
-      ? `<div class="banner ok"><span class="dot"></span><div class="tx"><b>Google Calendar connected${calConn.email ? ' · ' + esc(calConn.email) : ''}</b>Busy times in your calendar are blocked, and every booking lands in it with a Google Meet link and an invitation for your guest.</div></div>`
-      : `<div class="banner"><span class="dot"></span><div class="tx"><b>Connect Google Calendar</b>Without it, people can still book within your hours, but your busy times aren’t blocked and no calendar invitation or Meet link is made.</div><a class="btn sm" href="calendar.html">Connect</a></div>`;
+    const cal = calConn === undefined || olConn === undefined ? '' : calConn
+      ? `<div class="banner ok"><span class="dot"></span><div class="tx"><b>Google Calendar connected${calConn.email ? ' · ' + esc(calConn.email) : ''}</b>Busy times in your calendar are blocked${olConn ? ' (in Outlook too)' : ''}, and every booking lands in it with a Google Meet link and an invitation for your guest.</div></div>`
+      : olConn
+      ? `<div class="banner ok"><span class="dot"></span><div class="tx"><b>Outlook connected${olConn.email ? ' · ' + esc(olConn.email) : ''}</b>Busy times in your Outlook calendar are blocked, and every booking lands in it with an invitation for your guest${olConn.accountType === 'personal' ? '' : ' and a Microsoft Teams link'}.</div></div>`
+      : `<div class="banner"><span class="dot"></span><div class="tx"><b>Connect your calendar</b>Connect Google Calendar or Outlook. Without it, people can still book within your hours, but your busy times aren’t blocked and no calendar invitation or video link is made.</div><a class="btn sm" href="calendar.html">Connect</a></div>`;
     root.innerHTML = `<div class="bp-head"><div><h1>Booking pages</h1><p>Your own booking link, like Calendly. People fill in their details before they pick a time, so you still have their email and phone number when they don’t finish booking.</p></div><span class="sp"></span>
         <button class="btn primary" id="bNew"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New booking page</button></div>
       ${cal}
@@ -493,7 +496,7 @@
       const nb = (bookings || []).filter((b)=> b.pageId === p.id && b.status === 'booked').length, ns = (starts || []).filter((s)=> s.pageId === p.id && s.status === 'started').length, nd = (starts || []).filter((s)=> s.pageId === p.id && s.status === 'disqualified').length;
       return `<div class="pc${p.active === false ? ' off' : ''}"><div class="top"><h3>${esc(p.title || 'Untitled')}</h3><span class="st${p.draft ? ' draft' : ''}">${p.draft ? 'Draft' : p.active === false ? 'Off' : 'Live'}</span></div>
         ${p.memo ? `<button type="button" class="memo" data-memo="${esc(p.id)}" title="Only you see this note. Click to change it.">${esc(p.memo)}</button>` : `<button type="button" class="memo add" data-memo="${esc(p.id)}">+ Add a note for yourself</button>`}
-        <div class="meta"><span>${p.duration || 30} min</span><span>${p.location === 'phone' ? 'Phone call' : p.location === 'custom' ? esc(p.place || 'Custom place') : 'Google Meet'}</span></div>
+        <div class="meta"><span>${p.duration || 30} min</span><span>${p.location === 'phone' ? 'Phone call' : p.location === 'custom' ? esc(p.place || 'Custom place') : vcLabel()}</span></div>
         <div class="nums"><div><b>${nb}</b>booked</div><div><b>${ns}</b>didn’t book</div><div><b>${nd}</b>turned away</div></div>
         <div class="link"><span>palatrack.com/book?p=${esc(p.slug)}</span></div>
         <div class="acts">${p.draft ? `<button class="btn sm primary" data-edit="${esc(p.id)}">Finish setup</button>` : `<button class="btn sm primary" data-copy="${esc(p.slug)}">Copy link</button><button class="btn sm" data-edit="${esc(p.id)}">Edit</button>`}
@@ -629,7 +632,7 @@
       'Link': 'The end of your booking link. Share palatrack.com/book?p=this-name with your leads. Changing it later breaks links you already sent.',
       'What the call is about': 'A short description under the name. Tell people what they get from the call, so they want to book it.',
       'How long': 'How long each call lasts. Visitors see it on the page, and it decides how much time is blocked in your calendar.',
-      'Where': 'Google Meet makes a video link for every booking. Phone call means you call them on the number they fill in. Somewhere else lets you type a Zoom link or an address.',
+      'Where': 'The video call option makes a link for every booking: Google Meet with Google Calendar, Microsoft Teams with an Outlook work account. Phone call means you call them on the number they fill in. Somewhere else lets you type a Zoom link or an address.',
       'Who they book with': 'The person shown at the top of your booking page. People book more when they see who they’ll talk to.',
       'Your name': 'Shown next to your photo on the booking page and used in the emails to your guest.',
       'Your role': 'Shown under your name, for example “Co-Founder · Your company”.',
@@ -775,7 +778,7 @@
           ${field('eSlug', 'Link', `<div class="slug"><span>palatrack.com/book?p=</span><input class="in" id="eSlug" maxlength="40" value="${esc(v.slug)}" placeholder="strategy-call"></div><div id="slugMsg" class="fh"></div>`, '', 'full')}
           ${field('eDesc', 'What the call is about <span class="opt-l">optional</span>', `<textarea class="in" id="eDesc" maxlength="1500" placeholder="In 30 minutes we look at…">${esc(v.description)}</textarea>`, '', 'full')}
           <div class="fl full"><label>How long</label>${segC('duration', [[15, '15 min'], [20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '1.5 hours']], v.duration)}</div>
-          <div class="fl full"><label>Where</label>${seg('location', [['meet', 'Google Meet'], ['phone', 'Phone call'], ['custom', 'Somewhere else']], v.location)}
+          <div class="fl full"><label>Where</label>${seg('location', [['meet', vcLabel()], ['phone', 'Phone call'], ['custom', 'Somewhere else']], v.location)}
             ${v.location === 'custom' ? `<input class="in" id="ePlace" maxlength="200" value="${esc(v.place)}" placeholder="A Zoom link, an address, …" style="margin-top:10px">` : v.location === 'phone' ? '<div class="fh">You call them on the number they fill in. Set the phone question to Required under Form.</div>' : `<div class="fh">${calConn ? 'A Meet link is made for every booking, in your connected Google Calendar.' : 'Connect Google Calendar on the Calendar page, so every booking gets a Meet link.'}</div>`}</div></div></div>
       <div class="sec"><h2>Who they book with</h2><p class="hint">Shown at the top of your page.</p>
         <div class="fr">${field('eHost', 'Your name', `<input class="in" id="eHost" maxlength="80" value="${esc(v.hostName)}">`)}${field('eRole', 'Your role', `<input class="in" id="eRole" maxlength="120" value="${esc(v.hostRole)}" placeholder="Co-Founder · Your company">`)}</div>
@@ -1218,6 +1221,7 @@
         profile.photoSmall = await smallPhoto(profile.photoURL); }).catch(()=>{}).finally(()=> { profileLoaded(); fixMissingPhotos(); });
       db.collection(`workspaces/${wsId}/boards`).get().then((q)=> { boards = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((b)=> !b.deleted).sort((a, b)=> String(a.name || '').localeCompare(b.name || '')); }).catch(()=>{});
       db.doc(`calendarConnections/${me}`).get().then((d)=> { calConn = d.exists ? d.data() : null; if(!editing) render(); }).catch(()=> { calConn = null; });
+      db.doc(`outlookConnections/${me}`).get().then((d)=> { olConn = d.exists ? d.data() : null; if(!editing) render(); }).catch(()=> { olConn = null; if(!editing) render(); });
       db.collection('bookingPages').where('createdBy', '==', me).onSnapshot((q)=> { pages = q.docs.map((d)=> ({id: d.id, ...d.data()})).filter((p)=> p.workspaceId === wsId).sort((a, b)=> msOf(b.createdAt) - msOf(a.createdAt)); if(!editing) render(); fixMissingPhotos();
         try { localStorage.setItem('ptOwnPages', JSON.stringify(pages.map((p)=> p.slug).filter(Boolean))); } catch(e){ /* your own visits don't count in your analytics */ } }, (e)=> { console.error(e); pages = []; render(); });
       db.collection('bookings').where('createdBy', '==', me).onSnapshot((q)=> { bookings = q.docs.map((d)=> ({id: d.id, ...d.data()})); if(!editing) render(); }, (e)=> { console.error(e); bookings = []; render(); });
