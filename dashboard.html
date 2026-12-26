@@ -5418,6 +5418,7 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
       showToast(`${t('deletedWord')} ${l.name||t('lead_singular')}`, true, ()=>{
         restoreLead(id);
       });
+      smartTips.note('delete');
     }).catch(err=>{
       showToast(t('couldNotDeleteLead') + ' ' + friendlyErr(err), true);
     });
@@ -5543,6 +5544,7 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
   window.__askLostReason = askLostReason;
   function updateStatus(id, status){
     const l = leads.find(x=>x.id===id);
+    if(l && l.status !== status) smartTips.note('status');
     const updates = {status};
     if(l && l.status !== status) updates.statusChangedAt = firebase.firestore.FieldValue.serverTimestamp();
     stampCallBookedIfNeeded(updates, l, status);
@@ -6357,6 +6359,7 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
   // ---------- Bulk selection ----------
   function toggleSelect(id){
     if(selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+    smartTips.selecting();
     render();
     if(currentView==='monthly') renderMonthlyView();
   }
@@ -6382,6 +6385,7 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
     if(!(await confirmInApp(`${t('deleteWord')} ${ids.length} ${t('selectedWord')} ${ids.length===1?t('lead_singular'):t('lead_plural')}?`, t('deleteWord')))) return;
     const batch = db.batch();
     ids.forEach(id=>batch.update(leadsCollection.doc(id), {deleted:true, deletedAt: firebase.firestore.FieldValue.serverTimestamp()}));
+    smartTips.learned('delete');
     batch.commit().then(()=>{
       selectedIds.clear();
       showToast(`${t('deletedWord')} ${ids.length} ${ids.length===1?t('lead_singular'):t('lead_plural')}`, true, ()=>{
@@ -6398,6 +6402,7 @@ html[data-theme="dark"] #addPanel .panel-header,html[data-theme="dark"] #addPane
   function bulkSetStatus(status){
     if(!status) return;
     const ids = Array.from(selectedIds);
+    smartTips.learned('status');
     const batch = db.batch();
     ids.forEach(id=>batch.update(leadsCollection.doc(id), {status}));
     batch.commit().then(()=>{
@@ -7394,6 +7399,107 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
     stack.appendChild(el);
     setTimeout(dismiss, danger ? 5000 : 4500);
   }
+
+  // ---------- Smart tips: small, one-time hints based on what the user actually does right now ----------
+  // e.g. deleting leads one by one -> show how to delete many at once. Each tip shows at most twice, never again once
+  // the user has used the faster way, and never more than one tip per 10 minutes.
+  const smartTips = (function(){
+    const RULES = {
+      delete: {n:3, within:180000},   // 3 single deletes within 3 minutes
+      status: {n:4, within:180000}    // 4 single stage changes within 3 minutes
+    };
+    const TXT = {
+      en:{delete:['Delete many leads at once','Tick the box next to each lead you want gone, or the box at the top to pick every lead in this view. Then press Delete selected.'],
+          status:['Move many leads at once','Tick the leads you want to move, or the box at the top to pick every lead in this view. Then choose the new stage in the bar at the bottom.'],
+          show:'Show me', ok:'Got it', label:'Tip'},
+      nl:{delete:['Verwijder veel leads tegelijk','Vink het vakje aan bij elke lead die weg mag, of het vakje bovenaan om alle leads in deze weergave te kiezen. Klik dan op Selectie verwijderen.'],
+          status:['Verplaats veel leads tegelijk','Vink de leads aan die je wilt verplaatsen, of het vakje bovenaan voor alle leads in deze weergave. Kies dan de nieuwe fase in de balk onderaan.'],
+          show:'Laat zien', ok:'Begrepen', label:'Tip'},
+      fr:{delete:['Supprimez plusieurs prospects d’un coup','Cochez chaque prospect à supprimer, ou la case du haut pour tous les prospects de cette vue. Puis cliquez sur Supprimer la sélection.'],
+          status:['Déplacez plusieurs prospects d’un coup','Cochez les prospects à déplacer, ou la case du haut pour tous ceux de cette vue. Puis choisissez la nouvelle étape dans la barre en bas.'],
+          show:'Me montrer', ok:'Compris', label:'Astuce'},
+      de:{delete:['Viele Leads auf einmal löschen','Hake jeden Lead an, der weg soll, oder das Kästchen oben für alle Leads in dieser Ansicht. Dann auf Auswahl löschen klicken.'],
+          status:['Viele Leads auf einmal verschieben','Hake die Leads an, die du verschieben willst, oder das Kästchen oben für alle in dieser Ansicht. Dann unten die neue Phase wählen.'],
+          show:'Zeig es mir', ok:'Verstanden', label:'Tipp'},
+      es:{delete:['Elimina muchos leads a la vez','Marca la casilla de cada lead que quieras quitar, o la de arriba para elegir todos los de esta vista. Luego pulsa Eliminar selección.'],
+          status:['Mueve muchos leads a la vez','Marca los leads que quieras mover, o la casilla de arriba para todos los de esta vista. Luego elige la nueva etapa en la barra de abajo.'],
+          show:'Muéstramelo', ok:'Entendido', label:'Consejo'}
+    };
+    const KEY = 'ptTips', GAP = 600000;
+    let mem = {}; try{ mem = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){}
+    const save = ()=>{ try{ localStorage.setItem(KEY, JSON.stringify(mem)); }catch(e){} };
+    const hits = {}; let card = null, lastShown = 0;
+    const tx = ()=> TXT[currentLang] || TXT.en;
+    function css(){
+      if(document.getElementById('ptTipCss')) return;
+      const st = document.createElement('style'); st.id = 'ptTipCss';
+      st.textContent = `.pt-tip{position:fixed;left:50%;bottom:24px;z-index:70;width:400px;max-width:calc(100vw - 32px);transform:translate(-50%,14px);opacity:0;pointer-events:none;
+          background:#fff;border:1px solid #E8E6E1;border-radius:16px;padding:16px 16px 14px 18px;box-shadow:0 1px 2px rgba(12,14,19,.05),0 22px 50px -18px rgba(12,14,19,.35);
+          font-family:Inter,system-ui,sans-serif;color:#0C0E13;transition:opacity .25s ease,transform .35s cubic-bezier(.22,1,.36,1)}
+        .pt-tip.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+        .pt-tip-k{display:inline-flex;align-items:center;gap:6px;font:600 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#4F46E5}
+        .pt-tip-k svg{width:13px;height:13px}
+        .pt-tip h4{margin:8px 0 6px;font:600 15.5px/1.3 'Inter Tight',Inter,sans-serif;letter-spacing:-.01em}
+        .pt-tip p{margin:0;font-size:13.5px;line-height:1.55;color:#5B606B}
+        .pt-tip-b{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+        .pt-tip-b button{height:34px;padding:0 14px;border-radius:9px;font:600 13px Inter,sans-serif;cursor:pointer;border:1px solid #E3E1DC;background:#fff;color:#0C0E13;transition:background-color .15s ease,border-color .15s ease}
+        .pt-tip-b button:hover{background:#F6F5F2}
+        .pt-tip-b .go{background:#0C0E13;border-color:#0C0E13;color:#fff}
+        .pt-tip-b .go:hover{background:#262A33}
+        .pt-tip-x{position:absolute;top:10px;right:10px;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#8A8F99;cursor:pointer;display:flex;align-items:center;justify-content:center}
+        .pt-tip-x:hover{background:#F3F2EF;color:#0C0E13}
+        .lx-teach .lx-cb{position:relative}
+        .lx-teach .lx-cb input{opacity:1 !important}
+        .lx-teach .lx-cb::after{content:'';position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:9px;pointer-events:none;
+          box-shadow:0 0 0 2px rgba(79,70,229,.6),0 0 0 6px rgba(79,70,229,.12);opacity:0;animation:ptTeach 1.2s ease-in-out 3}
+        .lx-teach .lx-thead .lx-cb::after{box-shadow:0 0 0 2px rgba(79,70,229,.9),0 0 0 7px rgba(79,70,229,.18)}
+        @keyframes ptTeach{0%,100%{opacity:0;transform:scale(.85)}45%,60%{opacity:1;transform:scale(1)}}
+        html[data-theme="dark"] .pt-tip{background:#1A1A1D;border-color:rgba(255,255,255,.1);color:#EDEDEF;box-shadow:0 22px 50px -18px rgba(0,0,0,.7)}
+        html[data-theme="dark"] .pt-tip p{color:#A1A1AA} html[data-theme="dark"] .pt-tip-k{color:#A5A0FF}
+        html[data-theme="dark"] .pt-tip-b button{background:#232327;border-color:rgba(255,255,255,.12);color:#EDEDEF}
+        html[data-theme="dark"] .pt-tip-b .go{background:#EDEDEF;border-color:#EDEDEF;color:#0C0E13}
+        html[data-theme="dark"] .pt-tip-x:hover{background:#2C2C30;color:#EDEDEF}
+        @media (prefers-reduced-motion:reduce){.pt-tip{transition:opacity .2s ease}.lx-teach .lx-cb::after{animation:none;opacity:1}}`;
+      document.head.appendChild(st);
+    }
+    function hide(){ if(!card) return; const c = card; card = null; c.classList.remove('on'); setTimeout(()=>c.remove(), 350); }
+    function teach(){
+      const list = document.getElementById('lxList'); if(!list) return;
+      const top = list.getBoundingClientRect().top + scrollY - 140;
+      if(Math.abs(scrollY - top) > 40) window.scrollTo({top: Math.max(0, top), behavior:'smooth'});
+      list.classList.remove('lx-teach'); void list.offsetWidth; list.classList.add('lx-teach');
+      setTimeout(()=>list.classList.remove('lx-teach'), 3600);
+    }
+    function show(kind){
+      if(card || !RULES[kind]) return;
+      const T = tx(), m = mem[kind] || (mem[kind] = {shown:0});
+      m.shown++; m.at = Date.now(); lastShown = Date.now(); save();
+      css();
+      const el = document.createElement('div'); el.className = 'pt-tip'; el.setAttribute('role', 'status');
+      el.innerHTML = `<button type="button" class="pt-tip-x" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <span class="pt-tip-k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg>${esc(T.label)}</span>
+        <h4>${esc(T[kind][0])}</h4><p>${esc(T[kind][1])}</p>
+        <div class="pt-tip-b"><button type="button" class="ok">${esc(T.ok)}</button><button type="button" class="go">${esc(T.show)}</button></div>`;
+      document.body.appendChild(el); card = el;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
+      el.querySelector('.pt-tip-x').onclick = ()=>{ hide(); };
+      el.querySelector('.ok').onclick = ()=>{ m.done = true; save(); hide(); };
+      el.querySelector('.go').onclick = ()=>{ m.done = true; save(); hide(); teach(); };
+      setTimeout(()=>{ if(card === el) hide(); }, 20000);
+    }
+    return {
+      note(kind){
+        const r = RULES[kind], m = mem[kind] || {}; if(!r || m.done || m.learned || (m.shown||0) >= 2) return;
+        if(currentView && currentView !== 'all') return;
+        if(Date.now() - lastShown < GAP || (m.at && Date.now() - m.at < 86400000)) return;   // calm: one tip at a time, the same tip at most once a day
+        if(leads.length < 5) return;
+        const now = Date.now(), h = (hits[kind] = (hits[kind] || []).filter(x=>now - x < r.within)); h.push(now);
+        if(h.length >= r.n){ hits[kind] = []; setTimeout(()=>show(kind), 900); }   // after the undo message has had a moment
+      },
+      learned(kind){ const m = mem[kind] || (mem[kind] = {shown:0}); if(!m.learned){ m.learned = true; save(); } hide(); },
+      selecting(){ hide(); }
+    };
+  })();
 
   // ---------- Lead detail drawer ----------
   const drawerOverlay = document.getElementById('drawerOverlay');
