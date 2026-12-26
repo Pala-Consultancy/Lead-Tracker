@@ -7411,19 +7411,19 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
     const TXT = {
       en:{delete:['Delete many leads at once','Tick the box next to each lead you want gone, or the box at the top to pick every lead in this view. Then press Delete selected.'],
           status:['Move many leads at once','Tick the leads you want to move, or the box at the top to pick every lead in this view. Then choose the new stage in the bar at the bottom.'],
-          show:'Show me', ok:'Got it', label:'Tip'},
+          show:'Show me', ok:'Got it', never:'Don’t show this again', label:'Tip'},
       nl:{delete:['Verwijder veel leads tegelijk','Vink het vakje aan bij elke lead die weg mag, of het vakje bovenaan om alle leads in deze weergave te kiezen. Klik dan op Selectie verwijderen.'],
           status:['Verplaats veel leads tegelijk','Vink de leads aan die je wilt verplaatsen, of het vakje bovenaan voor alle leads in deze weergave. Kies dan de nieuwe fase in de balk onderaan.'],
-          show:'Laat zien', ok:'Begrepen', label:'Tip'},
+          show:'Laat zien', ok:'Begrepen', never:'Niet meer tonen', label:'Tip'},
       fr:{delete:['Supprimez plusieurs prospects d’un coup','Cochez chaque prospect à supprimer, ou la case du haut pour tous les prospects de cette vue. Puis cliquez sur Supprimer la sélection.'],
           status:['Déplacez plusieurs prospects d’un coup','Cochez les prospects à déplacer, ou la case du haut pour tous ceux de cette vue. Puis choisissez la nouvelle étape dans la barre en bas.'],
-          show:'Me montrer', ok:'Compris', label:'Astuce'},
+          show:'Me montrer', ok:'Compris', never:'Ne plus afficher', label:'Astuce'},
       de:{delete:['Viele Leads auf einmal löschen','Hake jeden Lead an, der weg soll, oder das Kästchen oben für alle Leads in dieser Ansicht. Dann auf Auswahl löschen klicken.'],
           status:['Viele Leads auf einmal verschieben','Hake die Leads an, die du verschieben willst, oder das Kästchen oben für alle in dieser Ansicht. Dann unten die neue Phase wählen.'],
-          show:'Zeig es mir', ok:'Verstanden', label:'Tipp'},
+          show:'Zeig es mir', ok:'Verstanden', never:'Nicht mehr zeigen', label:'Tipp'},
       es:{delete:['Elimina muchos leads a la vez','Marca la casilla de cada lead que quieras quitar, o la de arriba para elegir todos los de esta vista. Luego pulsa Eliminar selección.'],
           status:['Mueve muchos leads a la vez','Marca los leads que quieras mover, o la casilla de arriba para todos los de esta vista. Luego elige la nueva etapa en la barra de abajo.'],
-          show:'Muéstramelo', ok:'Entendido', label:'Consejo'}
+          show:'Muéstramelo', ok:'Entendido', never:'No volver a mostrar', label:'Consejo'}
     };
     const KEY = 'ptTips', GAP = 600000;
     let mem = {}; try{ mem = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){}
@@ -7455,7 +7455,12 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
         .pt-tip-k svg{width:13px;height:13px}
         .pt-tip h4{margin:8px 0 6px;font:600 15.5px/1.3 'Inter Tight',Inter,sans-serif;letter-spacing:-.01em}
         .pt-tip p{margin:0;font-size:13.5px;line-height:1.55;color:#5B606B}
-        .pt-tip-b{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+        .pt-tip-b{display:flex;align-items:center;gap:8px;margin-top:16px}
+        .pt-tip-b .sp{flex:1}
+        .pt-tip-b .never{border:0;background:transparent;padding:0 4px;height:34px;color:#8A8F99;font-weight:500;font-size:12.5px}
+        .pt-tip-b .never:hover{background:transparent;color:#0C0E13;text-decoration:underline;text-underline-offset:3px}
+        html[data-theme="dark"] .pt-tip-b .never{background:transparent;color:#8A8F99} html[data-theme="dark"] .pt-tip-b .never:hover{color:#EDEDEF}
+        .pt-lock{position:fixed;inset:0;z-index:2147482999;cursor:default;background:transparent}
         .pt-tip-b button{height:34px;padding:0 14px;border-radius:9px;font:600 13px Inter,sans-serif;cursor:pointer;border:1px solid #E3E1DC;background:#fff;color:#0C0E13;transition:background-color .15s ease,border-color .15s ease}
         .pt-tip-b button:hover{background:#F6F5F2}
         .pt-tip-b .go{background:#0C0E13;border-color:#0C0E13;color:#fff}
@@ -7486,7 +7491,7 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
       setTimeout(()=>list.classList.remove('lx-teach'), 3600);
     }
     // "Show me": a mouse pointer comes in, ticks a few leads, and points at the button that does the rest.
-    // Only a demo: the leads it ticks are unticked again at the end, and any click, key or scroll from the user stops it.
+    // Only a demo: the leads it ticks are unticked again at the end. It always plays to the end (about 8 seconds).
     const DEMO = {
       en:{pick:'Tick the leads you want', all:'Or tick this box to pick every lead in this view', del:'Then press Delete selected', st:'Then choose the new stage here'},
       nl:{pick:'Vink de leads aan die je wilt', all:'Of vink dit vakje aan voor alle leads in deze weergave', del:'Klik dan op Selectie verwijderen', st:'Kies dan hier de nieuwe fase'},
@@ -7518,21 +7523,23 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
       let stopped = false;
       const end = ()=>{
         if(stopped) return; stopped = true; demoOn = false;
-        timers.forEach(clearTimeout); ['pointerdown','keydown','wheel','touchstart'].forEach(e=>removeEventListener(e, stop, true));
+        timers.forEach(clearTimeout); ['keydown','wheel','touchmove'].forEach(e=>removeEventListener(e, block, {capture:true})); lock.remove();
         cur.classList.remove('on'); cap.classList.remove('on');
         document.querySelectorAll('.pt-ring').forEach(e=>e.classList.remove('pt-ring'));
         document.documentElement.classList.remove('pt-demo-on');
         setTimeout(()=>{ cur.remove(); cap.remove(); }, 300);
         const back = picked.filter(id=>selectedIds.has(id)); back.forEach(id=>selectedIds.delete(id)); if(back.length) render();
       };
-      const stop = ()=> end();
+      // it plays to the end: clicks, scrolling and keys wait until it's done
+      const block = (e)=>{ e.preventDefault(); e.stopPropagation(); };
+      const lock = document.createElement('div'); lock.className = 'pt-lock'; lock.addEventListener('pointerdown', block); lock.addEventListener('click', block);
       place(x, y);
+      document.body.appendChild(lock); ['keydown','wheel','touchmove'].forEach(e=>addEventListener(e, block, {capture:true, passive:false}));
       (async ()=>{
         // the list comes into view first
         const top = list.getBoundingClientRect().top + scrollY - 120;
         if(Math.abs(scrollY - top) > 40){ window.scrollTo({top: Math.max(0, top), behavior:'smooth'}); await wait(700); }
         if(stopped) return;
-        ['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e, stop, true));
         cur.classList.add('on'); await wait(250);
         const rows = [...list.querySelectorAll('.lx-row')].filter(r=>{ const b = r.getBoundingClientRect(); return b.top > 70 && b.bottom < innerHeight - 90 && !selectedIds.has(r.dataset.id); }).slice(0, 3);
         if(!rows.length){ end(); teach(); return; }
@@ -7565,18 +7572,19 @@ document.getElementById('palatrack-lead-form').addEventListener('submit', functi
       el.innerHTML = `<button type="button" class="pt-tip-x" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <span class="pt-tip-k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg>${esc(T.label)}</span>
         <h4>${esc(T[kind][0])}</h4><p>${esc(T[kind][1])}</p>
-        <div class="pt-tip-b"><button type="button" class="ok">${esc(T.ok)}</button><button type="button" class="go">${esc(T.show)}</button></div>`;
+        <div class="pt-tip-b"><button type="button" class="never">${esc(T.never)}</button><span class="sp"></span><button type="button" class="ok">${esc(T.ok)}</button><button type="button" class="go">${esc(T.show)}</button></div>`;
       document.body.appendChild(el); card = el;
       document.documentElement.style.setProperty('--pt-tip-h', el.offsetHeight + 'px'); document.documentElement.classList.add('pt-tip-open');
       requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
       el.querySelector('.pt-tip-x').onclick = ()=>{ hide(); };
       el.querySelector('.ok').onclick = ()=>{ m.done = true; save(); try{ sessionStorage.setItem('ptTipOk:' + kind, '1'); }catch(e){} hide(); };
+      el.querySelector('.never').onclick = ()=>{ m.never = true; save(); hide(); };
       el.querySelector('.go').onclick = ()=>{ m.done = true; save(); hide(); demo(kind); };
       setTimeout(()=>{ if(card === el) hide(); }, 20000);
     }
     return {
       note(kind){
-        const r = RULES[kind]; if(!r) return;
+        const r = RULES[kind]; if(!r || (mem[kind] && mem[kind].never)) return;
         // always shown when it happens; only "Got it" keeps it away, for the rest of this visit
         try{ if(sessionStorage.getItem('ptTipOk:' + kind)) return; }catch(e){}
         const now = Date.now(), h = (hits[kind] = (hits[kind] || []).filter(x=>now - x < r.within)); h.push(now);
