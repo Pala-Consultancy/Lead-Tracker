@@ -1020,81 +1020,80 @@
    The tour of the side panel (for new accounts, and again via Help → Take the tour).
    The screen darkens and one part of the side panel at a time is lit up with a rounded
    rectangle; a bubble next to it explains it. The spotlight glides from item to item with a
-   soft swoosh and a bell that climbs a little higher every step; at the end a fanfare and
-   confetti. Keys: → / Enter next, ← back, Esc skip. Sound follows the 🔊 button (ptThemeSound).
+   quiet note that climbs a little higher every step; at the end two soft notes. Keys: → / Enter next, ← back, Esc skip. Sound follows the 🔊 button (ptThemeSound).
    window.ptSidebarTour.start({onFinish}) starts it; available() says whether the side panel is
    on screen (on small screens it's folded away).
    --------------------------------------------------------------------------- */
 (function () {
   var STEPS = [
-    {center: true, emoji: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9.5 9-6.5 9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', title: 'Welcome to PalaTrack{name}!', text: 'Let me show you around. In about a minute you’ll know what everything in the side panel on the left does, and what it’s for.', next: 'Show me around'},
-    {sel: ['#seqSidebarUser'], title: 'This is you', text: 'Your photo, name and role, the way your team sees you everywhere in PalaTrack. You can change them anytime in <b>Settings</b>.'},
+    {center: true, emoji: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9.5 9-6.5 9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', title: 'Welcome to PalaTrack{name}!', text: 'A one-minute look at everything in the side panel.', next: 'Show me around'},
+    {sel: ['#seqSidebarUser'], title: 'This is you', text: 'Your photo, name and role, as your team sees you. Change them in <b>Settings</b>.'},
     {label: '', title: 'Your daily work', items: [
-      {sel: '#navHome', name: 'Home', text: 'Your start screen every day: today’s tasks, the leads that need a follow-up, and what your team has been doing.'},
-      {sel: '#navDashboard', name: 'Lead boards', text: 'Your sales pipeline. Every lead is a card you move from first contact to closed deal, with notes, files and tasks. Your team sees every change live.'},
-      {sel: '#navTasks', name: 'Time management', text: 'Your to-do list and time tracking: calls, follow-ups and reminders, linked to a lead if you like. Only you see your own tasks; teammates can give you one.'},
-      {sel: '#navCalendar', name: 'Calendar', text: 'Your tasks and meetings by day, week or month, so you can plan ahead. Connect Google Calendar or Outlook to see everything in one place.'}]},
+      {sel: '#navHome', name: 'Home', text: 'Today’s tasks, follow-ups and team activity.'},
+      {sel: '#navDashboard', name: 'Lead boards', text: 'Your pipeline, from first contact to closed deal.'},
+      {sel: '#navTasks', name: 'Time management', text: 'Your to-do list and time tracking.'},
+      {sel: '#navCalendar', name: 'Calendar', text: 'Tasks and meetings, synced with Google or Outlook.'}]},
     {label: 'Email', title: 'Email', items: [
-      {sel: '#navSequences', name: 'Sequences', text: 'Automatic follow-up emails. Write the steps once, and PalaTrack sends them on schedule until the lead replies.'},
-      {sel: '#navCampaigns', name: 'Email campaigns', text: 'One email to many leads at once, personalised with their name and company. See who opens and who replies.'},
-      {sel: '#navScheduled', name: 'Scheduled', text: 'Every email that’s waiting to go out. Change it, move it to another time, or cancel it.'}]},
+      {sel: '#navSequences', name: 'Sequences', text: 'Follow-ups that send themselves until they reply.'},
+      {sel: '#navCampaigns', name: 'Email campaigns', text: 'One personal email to many leads at once.'},
+      {sel: '#navScheduled', name: 'Scheduled', text: 'Every email waiting to go out.'}]},
     {label: 'LinkedIn', title: 'LinkedIn', items: [
-      {sel: '#navLinkedinSeq', name: 'LinkedIn DM log', text: 'Every prospect conversation in one place, just like on LinkedIn. See who’s waiting on you, who needs a follow-up, and what each chat is worth.'},
-      {sel: '#navLinkedinPost', name: 'LinkedIn Post', text: 'Write your posts with hooks, AI help and a live preview, then schedule them or publish them straight to LinkedIn.'},
-      {sel: '#navContentWriter', name: 'Content writer', text: 'Tell it what happened this week. It asks the right questions and writes posts from your own stories and proof.'}]},
+      {sel: '#navLinkedinSeq', name: 'LinkedIn DM log', text: 'Every prospect conversation, and who’s waiting on you.'},
+      {sel: '#navLinkedinPost', name: 'LinkedIn Post', text: 'Write, schedule and publish your posts.'},
+      {sel: '#navContentWriter', name: 'Content writer', text: 'Turns your week into posts, in your own words.'}]},
     {label: 'Instagram', title: 'Instagram', items: [
-      {sel: '#navInstagramDm', name: 'Instagram DM log', text: 'All your Instagram conversations with prospects in one place. See who replied, who needs a follow-up, and move them into your pipeline.'},
-      {sel: '#navInstagramAnalytics', name: 'Analytics', text: 'Your Instagram numbers in one place: profile visits, follower growth, accounts reached and new conversations, brought in with the PalaTrack Chrome extension.'}]},
+      {sel: '#navInstagramDm', name: 'Instagram DM log', text: 'Every Instagram conversation with prospects.'},
+      {sel: '#navInstagramAnalytics', name: 'Analytics', text: 'Visits, followers, reach and new conversations.'}]},
     {label: 'Landing pages', title: 'Landing pages', items: [
-      {sel: '#navLandingTypes', name: 'Types', text: 'Pick the kind of landing page you want to make, like the Pre Call Conversion System: the page your leads see right after booking a call, so they show up ready to buy.'},
-      {sel: '#navBooking', name: 'Booking pages', text: 'Your own booking page: people pick a time that suits you, and the call lands in your calendar with the video link and reminders.'},
-      {sel: '#navBookingStats', name: 'Booking analytics', text: 'Who visits your booking page, where they came from, and how many of them book a call.'}]},
+      {sel: '#navLandingTypes', name: 'Types', text: 'Pages that turn visitors into booked calls.'},
+      {sel: '#navBooking', name: 'Booking pages', text: 'Your page where people book a call with you.'},
+      {sel: '#navBookingStats', name: 'Booking analytics', text: 'Who visits, where they come from, who books.'}]},
     {label: 'Clients', title: 'Clients', items: [
-      {sel: '#navClients', name: 'Client processes', text: 'A personal onboarding page for every new client: a welcome video, documents, forms, uploads and a call to book. They tick off the steps, and you follow their progress live.'},
-      {sel: '#navOfferDoc', name: 'Offer Doc', text: 'Upload your offer document template, answer the AI’s questions, and get your own offer document that sells for you after the sales call.'}]},
+      {sel: '#navClients', name: 'Client processes', text: 'A personal onboarding page for every new client.'},
+      {sel: '#navOfferDoc', name: 'Offer Doc', text: 'An offer document that sells after the call.'}]},
     {label: 'Workspace', title: 'Your workspace', items: [
-      {sel: '#navChat', name: 'Team chat', text: 'Message your teammates directly. Share photos and files, react to messages, and see who’s online.'},
-      {sel: '#navLibrary', name: 'Library', text: 'Your team’s knowledge in one place: DM scripts, icebreakers, answers to objections and templates, ready to copy into your messages.'},
-      {sel: '#navTeam', name: 'Team', text: 'Invite colleagues, decide what they’re allowed to do, and see everyone in your workspace.'}]},
+      {sel: '#navChat', name: 'Team chat', text: 'Message your teammates.'},
+      {sel: '#navLibrary', name: 'Library', text: 'Scripts, objection answers and templates.'},
+      {sel: '#navTeam', name: 'Team', text: 'Invite colleagues and set what they can do.'}]},
     {sel: ['.pts-theme'], title: 'Light, dark and sound', items: [
-      {sel: '#themeLightBtn', name: 'Light and Dark', text: 'Choose the look that’s easiest on your eyes. PalaTrack remembers it.'},
-      {sel: '#ptSoundBtn', name: 'Sound', text: 'Turns the little sounds on or off, like the ones you’re hearing now.'}]},
+      {sel: '#themeLightBtn', name: 'Light and Dark', text: 'Pick the look you like. PalaTrack remembers it.'},
+      {sel: '#ptSoundBtn', name: 'Sound', text: 'Turn PalaTrack’s sounds on or off.'}]},
     {title: 'Settings', items: [
-      {sel: '#helpMenuToggle', name: 'Settings', text: 'Your account (profile, photo, password, notifications), billing and plans, the help center, feedback, and this tour again whenever you want it.'}]},
-    {center: true, emoji: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>', title: 'You’re all set!', text: 'That’s everything. A good first step: open <b>Lead boards</b> and add your first lead.', next: 'Let’s go', last: true}
+      {sel: '#helpMenuToggle', name: 'Settings', text: 'Your account, billing, help, and this tour again.'}]},
+    {center: true, emoji: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>', title: 'You’re all set!', text: 'A good first step: open <b>Lead boards</b> and add your first lead.', next: 'Let’s go', last: true}
   ];
   var CSS = [
     '#ptTour{position:fixed;inset:0;z-index:9000;font-family:Inter,system-ui,sans-serif;}',
-    '#ptTour .tt-shade{position:absolute;inset:0;background:rgba(10,14,30,.62);opacity:0;transition:opacity .35s ease;}',
+    '#ptTour .tt-shade{position:absolute;inset:0;background:rgba(12,14,19,.42);opacity:0;transition:opacity .35s ease;}',
     '#ptTour.center .tt-shade{opacity:1;}',
-    '#ptTour .tt-hole{position:absolute;border-radius:12px;box-shadow:0 0 0 200vmax rgba(8,12,20,.55),0 0 0 2px #fff,0 0 0 5px rgba(55,48,179,.55);',
+    '#ptTour .tt-hole{position:absolute;border-radius:11px;box-shadow:0 0 0 200vmax rgba(12,14,19,.42),0 0 0 1px rgba(255,255,255,.85),0 12px 32px -12px rgba(0,0,0,.35);',
     '  transition:top .45s cubic-bezier(.4,0,.2,1),left .45s cubic-bezier(.4,0,.2,1),width .45s cubic-bezier(.4,0,.2,1),height .45s cubic-bezier(.4,0,.2,1),opacity .3s ease;pointer-events:none;}',
-    '#ptTour .tt-hole::after{content:"";position:absolute;inset:-5px;border-radius:15px;border:2px solid rgba(124,116,230,.6);animation:ttPulse 2s ease-out infinite;}',
-    '@keyframes ttPulse{0%{opacity:.9;transform:scale(1);}100%{opacity:0;transform:scale(1.06);}}',
     '#ptTour.center .tt-hole{opacity:0;}',
     '#ptTour .tt-bubble{position:absolute;width:340px;max-width:calc(100vw - 32px);background:var(--panel,#fff);color:var(--ink,#16202C);border-radius:18px;padding:18px 20px 16px;',
-    '  box-shadow:0 30px 70px -20px rgba(0,0,0,.55);transition:top .45s cubic-bezier(.4,0,.2,1),left .45s cubic-bezier(.4,0,.2,1),opacity .25s ease;}',
+    '  border:1px solid rgba(12,14,19,.06);box-shadow:0 1px 2px rgba(12,14,19,.06),0 28px 60px -22px rgba(12,14,19,.45);transition:top .45s cubic-bezier(.4,0,.2,1),left .45s cubic-bezier(.4,0,.2,1),opacity .25s ease;}',
     '#ptTour .tt-bubble.wide{width:400px;}',
-    '#ptTour .tt-list{display:flex;flex-direction:column;gap:11px;margin-top:4px;}',
+    '#ptTour .tt-list{display:flex;flex-direction:column;gap:12px;margin-top:6px;}',
     '#ptTour .tt-item{display:grid;grid-template-columns:22px 1fr;column-gap:9px;align-items:start;}',
-    '#ptTour .tt-ic{width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:#5B4BE6;margin-top:1px;} #ptTour .tt-ic svg{width:18px;height:18px;}',
-    'html[data-theme="dark"] #ptTour .tt-ic{color:#B9AEFF;}',
-    '#ptTour .tt-item b{display:block;font-size:14.5px;color:var(--ink,#16202C);margin-bottom:2px;} #ptTour .tt-item span{display:block;font-size:13.5px;line-height:1.55;color:var(--slate,#5B6B7F);}',
+    '#ptTour .tt-ic{width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--slate,#5B606B);margin-top:1px;} #ptTour .tt-ic svg{width:16px;height:16px;}',
+    '#ptTour .tt-item b{display:block;font-size:14px;font-weight:600;color:var(--ink,#16202C);margin-bottom:1px;} #ptTour .tt-item span{display:block;font-size:13.5px;line-height:1.5;color:var(--slate,#5B6B7F);}',
     '#ptTour .tt-bubble::before{content:"";position:absolute;left:-8px;top:var(--ay,28px);width:16px;height:16px;background:inherit;transform:rotate(45deg);border-radius:3px;}',
     '#ptTour .tt-bubble.s-l::before{left:auto;right:-8px;} #ptTour .tt-bubble.s-b::before{top:-8px;left:var(--ax,28px);} #ptTour .tt-bubble.s-t::before{top:auto;bottom:-8px;left:var(--ax,28px);}',
     '#ptTour.center .tt-bubble{width:420px;text-align:center;padding:30px 28px 22px;} #ptTour.center .tt-bubble::before{display:none;}',
-    '#ptTour .tt-emoji{width:52px;height:52px;margin:0 auto 14px;border-radius:15px;background:#EEEDFB;color:#3730B3;display:flex;align-items:center;justify-content:center;} #ptTour .tt-emoji svg{width:26px;height:26px;}',
-    '#ptTour .tt-count{display:inline-block;font-size:12px;font-weight:800;color:#4B3FCF;background:rgba(91,75,230,.1);border-radius:7px;padding:3px 9px;margin-bottom:8px;}',
-    'html[data-theme="dark"] #ptTour .tt-count{color:#B9AEFF;background:rgba(160,145,255,.16);}',
-    '#ptTour h3{margin:0 0 8px;font:700 19px/1.3 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;} #ptTour.center h3{font-size:22px;}',
+    '#ptTour .tt-emoji{width:48px;height:48px;margin:0 auto 16px;border-radius:14px;background:var(--panel-alt,#F3F2EF);border:1px solid rgba(12,14,19,.06);color:var(--ink,#0C0E13);display:flex;align-items:center;justify-content:center;} #ptTour .tt-emoji svg{width:22px;height:22px;}',
+    '#ptTour h3{margin:0 0 8px;font:600 18px/1.3 "Inter Tight",Inter,sans-serif;letter-spacing:-.015em;} #ptTour.center h3{font-size:22px;}',
     '#ptTour p{margin:0;font-size:14px;line-height:1.6;color:var(--slate,#5B6B7F);} #ptTour p b{color:var(--ink,#16202C);font-weight:700;}',
-    '#ptTour .tt-btns{display:flex;align-items:center;gap:8px;margin-top:18px;} #ptTour.center .tt-btns{justify-content:center;}',
-    '#ptTour .tt-skip{margin-right:auto;border:none;background:none;color:var(--slate-light,#8A97A8);font-size:13px;font-weight:600;cursor:pointer;padding:6px 2px;}',
+    '#ptTour .tt-btns{display:flex;align-items:center;gap:8px;margin-top:20px;} #ptTour.center .tt-btns{justify-content:center;}',
+    '#ptTour .tt-skip{margin-right:auto;border:none;background:none;color:var(--slate-light,#8A8F99);font-size:13px;font-weight:500;cursor:pointer;padding:6px 2px;} #ptTour .tt-skip:hover{color:var(--ink,#0C0E13);}',
     '#ptTour.center .tt-skip{margin-right:0;}',
-    '#ptTour .tt-btn{height:38px;padding:0 16px;border-radius:11px;font:700 13.5px Inter,sans-serif;cursor:pointer;border:1px solid var(--border,#D8DEE8);background:var(--panel,#fff);color:var(--ink,#16202C);}',
-    '#ptTour .tt-btn.go{border:none;color:#fff;background:linear-gradient(135deg,#3730B3,#6A4EC4);box-shadow:0 8px 20px -10px rgba(55,48,179,.8);}',
-    '#ptTour .tt-btn.go:hover{filter:brightness(1.08);}',
-    '#ptTour .tt-dots{display:flex;gap:5px;justify-content:center;margin-top:16px;} #ptTour .tt-dots i{width:6px;height:6px;border-radius:50%;background:var(--border,#D8DEE8);transition:all .3s;} #ptTour .tt-dots i.on{width:18px;border-radius:3px;background:#5B4BE6;}',
+    '#ptTour .tt-btn{height:36px;padding:0 16px;border-radius:10px;font:600 13.5px Inter,sans-serif;cursor:pointer;border:1px solid var(--border,#E3E1DC);background:var(--panel,#fff);color:var(--ink,#0C0E13);outline:none;transition:background-color .15s ease,border-color .15s ease;}',
+    '#ptTour .tt-btn:hover{background:var(--panel-alt,#F6F5F2);}',
+    '#ptTour .tt-btn.go{border:1px solid #0C0E13;color:#fff;background:#0C0E13;box-shadow:none;}',
+    '#ptTour .tt-btn.go:hover{background:#262A33;border-color:#262A33;}',
+    '#ptTour .tt-btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(12,14,19,.14);} #ptTour .tt-skip:focus-visible{outline:none;color:var(--ink,#0C0E13);} #ptTour button:focus:not(:focus-visible){outline:none;box-shadow:none;}',
+    'html[data-theme="dark"] #ptTour .tt-btn.go{background:#EDEDEF;border-color:#EDEDEF;color:#0C0E13;} html[data-theme="dark"] #ptTour .tt-btn.go:hover{background:#fff;}',
+    'html[data-theme="dark"] #ptTour .tt-bubble{border-color:rgba(255,255,255,.08);} html[data-theme="dark"] #ptTour .tt-emoji{border-color:rgba(255,255,255,.08);}',
+    'html[data-theme="dark"] #ptTour .tt-btn:focus-visible{box-shadow:0 0 0 3px rgba(255,255,255,.18);}',
+    '#ptTour .tt-dots{display:flex;gap:5px;justify-content:center;margin-top:16px;} #ptTour .tt-dots i{width:5px;height:5px;border-radius:50%;background:var(--border,#E3E1DC);transition:width .3s ease,background-color .3s ease;} #ptTour .tt-dots i.on{width:16px;border-radius:3px;background:var(--ink,#0C0E13);}',
     '.tt-confetti{position:fixed;inset:0;z-index:9100;pointer-events:none;overflow:hidden;}',
     '@media (prefers-reduced-motion: reduce){#ptTour *,#ptTour{transition:none !important;animation:none !important;}}'
   ].join('\n');
@@ -1115,12 +1114,11 @@
     n.connect(bp); bp.connect(g); g.connect(ac.destination); n.start(t); n.stop(t + 0.32);
   }
   var SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98, 1760, 2093, 2349.3, 2637, 3136];   // a pentatonic climb
-  function stepSound(i) { var a = audio(); if (!a) return; var t = a.currentTime + 0.02; swoosh(t); bell(SCALE[Math.min(i, SCALE.length - 1)] / 2, t + 0.12, 0.09, 1.1); }
-  function startSound() { var a = audio(); if (!a) return; var t = a.currentTime + 0.02; [261.63, 329.63, 392, 523.25].forEach(function (f, k) { bell(f, t + k * 0.09, 0.07, 1.6); }); }
+  function stepSound(i) { var a = audio(); if (!a) return; var t = a.currentTime + 0.02; bell(SCALE[Math.min(i, SCALE.length - 1)] / 2, t + 0.02, 0.04, 0.8); }   // one quiet note per step
+  function startSound() { var a = audio(); if (!a) return; var t = a.currentTime + 0.02; [392, 523.25].forEach(function (f, k) { bell(f, t + k * 0.1, 0.045, 1.4); }); }
   function fanfare() {
     var a = audio(); if (!a) return; var t = a.currentTime + 0.02;
-    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, k) { bell(f, t + k * 0.08, 0.11, 1.4); });
-    [523.25, 659.25, 783.99, 1046.5].forEach(function (f) { bell(f, t + 0.5, 0.06, 2.2); });     // the chord ringing out
+    [659.25, 987.77].forEach(function (f, k) { bell(f, t + k * 0.11, 0.05, 1.6); });   // two soft notes, like a quiet 'done'
   }
   function confetti() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1171,7 +1169,7 @@
         return '<div class="tt-item"><span class="tt-ic">' + (ic ? ic.outerHTML : '') + '</span><div><b>' + it.name + '</b><span>' + it.text + '</span></div></div>';
       }).join('') + '</div>' : '<p>' + s.text + '</p>';
     bub.classList.toggle('wide', !!s.items);
-    bub.innerHTML = (s.center ? '<span class="tt-emoji">' + s.emoji + '</span>' : '<span class="tt-count">' + (pos + 1) + ' of ' + spot.length + '</span>') +
+    bub.innerHTML = (s.center ? '<span class="tt-emoji">' + s.emoji + '</span>' : '') +
       '<h3 id="ttT">' + s.title.replace('{name}', name.replace(/[<>&]/g, '')) + '</h3>' + body +
       '<div class="tt-btns">' + (s.last ? '' : '<button type="button" class="tt-skip" data-tt="skip">Skip tour</button>') +
       (idx > 0 && !s.last ? '<button type="button" class="tt-btn" data-tt="back">Back</button>' : '') +
@@ -1197,7 +1195,7 @@
       }
     }
     var go1 = bub.querySelector('[data-tt="next"]'); if (go1) go1.focus({preventScroll: true});
-    if (withSound) { if (s.last) { fanfare(); confetti(); } else if (idx === 0) startSound(); else stepSound(pos); }
+    if (withSound) { if (s.last) fanfare(); else if (idx === 0) startSound(); else stepSound(pos); }
   }
   function go(d) { var n = idx + d; if (n < 0) return; if (n >= steps.length) { end(true); return; } idx = n; render(true); }
   function end(done) {
