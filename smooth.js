@@ -1,3 +1,16 @@
+// ---------- inside the PalaTrack iPhone app: load pt-app.js (no buying in the app, push notifications, phone polish) ----------
+(function () {
+  try {
+    if (!/PalaTrackApp\//.test(navigator.userAgent || '') && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return;
+    document.documentElement.classList.add('pt-app');
+    // hidden straight away, before anything shows: everything about plans and payments
+    var c = document.createElement('style');
+    c.textContent = 'html.pt-app a[href*="billing.html"],html.pt-app a[href*="pricing.html"],html.pt-app a[href="billing"],html.pt-app a[href="pricing"],html.pt-app a[href$="/billing"],html.pt-app a[href$="/pricing"],html.pt-app a[href*="blackfriday"],html.pt-app [data-upgrade],html.pt-app #googleSignupBtn,html.pt-app .login-divider{display:none !important}';
+    (document.head || document.documentElement).appendChild(c);
+    var s = document.createElement('script'); s.src = 'pt-app.js?v=1'; (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
+
 // ---------- loading your workspace: never give up on the first hiccup ----------
 // Right after a page opens (or after your laptop wakes up), the first database reads can fail for a moment while
 // your sign-in is refreshed. Those reads (your workspace, its members, which workspace is yours) now quietly try again
