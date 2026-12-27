@@ -331,6 +331,14 @@
         'html body.pts-phone .alexandre-fab{width:50px !important;height:50px !important;left:auto !important;right:16px !important;}' +
         'html body.pts-phone #allView .toolbar :is(select,.lx-search){max-width:none !important;flex:1 1 100% !important;width:100% !important;}' +
         'html body.pts-menu-open :is(.alexandre-fab,.chat-notify-stack){visibility:hidden !important;}' +
+        // the whole page scrolls on a phone (no screen-high boxes that scroll inside, which iPhone cuts off at the bottom)
+        'html:has(body.pts-phone),html body.pts-phone{height:auto !important;overflow-y:auto !important;overflow-x:hidden !important;}' +
+        'html body.pts-phone #appRoot{height:auto !important;min-height:100dvh;overflow:visible !important;}' +
+        'html body.pts-phone #appRoot > .seq-main,html body.pts-phone #appRoot > main,html body.pts-phone #appRoot > #main{height:auto !important;min-height:0 !important;overflow:visible !important;}' +
+        // the task list: the task and its status; owner, date, priority and lead are in the task itself
+        'html body.pts-phone .tk-row,html body.pts-phone .tk-battery{grid-template-columns:6px 34px minmax(0,1fr) 116px !important;}' +
+        'html body.pts-phone .tk-row > :nth-child(4),html body.pts-phone .tk-row > :nth-child(n+6),html body.pts-phone .tk-battery > :nth-child(n+4){display:none !important;}' +
+        'html body.pts-phone .tk-table{overflow:hidden;}' +
         'html body.pts-phone .tm-grid{grid-template-columns:minmax(0,1fr) !important;} html body.pts-phone .tm-grid > *{min-width:0;}' +   /* iPhone zooms in on smaller text fields */
       '}' +
       '#ptsTabs{display:none;} @media ' + PHONE + '{#ptsTabs{display:flex;}}' +
