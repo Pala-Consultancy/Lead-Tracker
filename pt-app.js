@@ -7,6 +7,9 @@
 //    question. The iPhone's push address is saved to your account, so everything that rings the bell in
 //    PalaTrack (a call booked, a task assigned, a post published…) also arrives on your phone.
 //    Tapping a notification opens the right page.
+//  - A focused app: Home, Lead boards, Tasks, Calendar, Team chat, notifications and your account. Everything you
+//    build or set up at a desk (email, LinkedIn, Instagram, landing pages, the library…) stays on palatrack.com;
+//    links to it are hidden in the app, and opening one goes to Home.
 //  - Links to other websites open in a browser sheet on top of the app.
 //  - Phone polish: no zoom on tap, no text callouts, the bottom of the screen kept free of the home bar.
 // ---------------------------------------------------------------------------
@@ -21,6 +24,10 @@
   var path = location.pathname.split('/').pop() || '';
   if (/^(billing|pricing|blackfriday|blackfriday-deal)(\.html)?$/i.test(path)) { location.replace('account.html'); return; }
   if (/^signup(\.html)?$/i.test(path) && /[?&]plan=/.test(location.search)) { location.replace('signup.html'); return; }
+  // the pages that are part of the app; any other PalaTrack page goes to Home
+  var APP = /^(|home|index|boards|dashboard|tasks|calendar|chat|account|notification-settings|help-center|feedback|privacy-policy|terms-of-service|cookie-notice|signup|join|auth-action|verify-email)$/i;
+  var pageOf = function (p) { return String(p || '').split(/[?#]/)[0].split('/').pop().replace(/\.html$/i, '').toLowerCase(); };
+  if (!APP.test(pageOf(path))) { location.replace('home.html'); return; }
   var st = document.createElement('style');
   st.textContent = [
     'html.pt-app a[href*="billing.html"],html.pt-app a[href*="pricing.html"],html.pt-app a[href="billing"],html.pt-app a[href="pricing"],html.pt-app a[href$="/billing"],html.pt-app a[href$="/pricing"],html.pt-app a[href*="blackfriday"],html.pt-app [data-upgrade],',
@@ -54,14 +61,28 @@
         if (b.__ptChecked) return; b.__ptChecked = true;
         var t = (b.textContent || '').replace(/\s+/g, ' ').trim();
         if (t && t.length < 40 && BUY_TXT.test(t)) b.classList.add('pt-app-hide');
+        var hr = b.tagName === 'A' ? (b.getAttribute('href') || '') : '';
+        if (hr && !/^(#|mailto:|tel:|javascript:)/i.test(hr)) {
+          try { var u0 = new URL(hr, location.href); if (u0.origin === location.origin && !APP.test(pageOf(u0.pathname))) b.classList.add('pt-app-hide'); } catch (x) {}
+        }
         var oc = b.getAttribute('onclick') || '';
         if (/billing\.html|pricing\.html|createCheckoutSession/.test(oc)) b.classList.add('pt-app-hide');
       });
     } catch (e) {}
   }
+  // side panel groups that end up empty disappear too
+  function tidyPanel() {
+    try {
+      document.querySelectorAll('.pts-host .pts-grp-h').forEach(function (h) {
+        var body = document.querySelector('.pts-host [data-grp-body="' + h.getAttribute('data-grp') + '"]');
+        var any = body && [].some.call(body.querySelectorAll('a[href]'), function (a) { return !a.classList.contains('pt-app-hide'); });
+        h.classList.toggle('pt-app-hide', !any); if (body) body.classList.toggle('pt-app-hide', !any);
+      });
+    } catch (e) {}
+  }
   function startSweep() {
-    sweep();
-    try { new MutationObserver(function () { clearTimeout(startSweep.t); startSweep.t = setTimeout(function () { sweep(); }, 80); }).observe(document.body, {childList: true, subtree: true}); } catch (e) {}
+    sweep(); tidyPanel();
+    try { new MutationObserver(function () { clearTimeout(startSweep.t); startSweep.t = setTimeout(function () { sweep(); tidyPanel(); }, 80); }).observe(document.body, {childList: true, subtree: true}); } catch (e) {}
   }
   if (document.body) startSweep(); else document.addEventListener('DOMContentLoaded', startSweep);
   // a click that would still lead to a plans page goes nowhere
