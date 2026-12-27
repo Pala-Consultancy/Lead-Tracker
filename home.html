@@ -4487,27 +4487,40 @@ html[data-theme="dark"] .trial-banner.ended a{color:#F8CB81}
     })();
 
     let welcomeDismissHandlersBound = false;
+    // The welcome sound: two soft, warm notes (a rising fifth) with a gentle start, a slow fade and a little room
+    // around them, played quietly. Silent when the person switched sound off next to Light/Dark.
     function playWelcomeChime(){
       try{
+        if(localStorage.getItem('ptThemeSound') === 'off') return;
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if(!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6 - bright ascending major chord
-        const now = ctx.currentTime;
-        notes.forEach((freq, i)=>{
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          const start = now + i * 0.085;
-          gain.gain.setValueAtTime(0, start);
-          gain.gain.linearRampToValueAtTime(0.16, start + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
-          osc.connect(gain).connect(ctx.destination);
-          osc.start(start);
-          osc.stop(start + 0.6);
-        });
-        setTimeout(()=>{ try{ ctx.close(); }catch(e){} }, 1000);
+        const ctx = new AudioCtx(), now = ctx.currentTime + 0.03;
+        // a warm top end and a short, soft echo for space
+        const out = ctx.createGain(); out.gain.value = 0.9;
+        const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 2600; tone.Q.value = 0.4;
+        const echo = ctx.createDelay(1); echo.delayTime.value = 0.19;
+        const fb = ctx.createGain(); fb.gain.value = 0.22;
+        const wet = ctx.createGain(); wet.gain.value = 0.18;
+        const damp = ctx.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 1500;
+        tone.connect(out); out.connect(ctx.destination);
+        tone.connect(echo); echo.connect(damp); damp.connect(fb); fb.connect(echo); damp.connect(wet); wet.connect(ctx.destination);
+        // each note: a soft bell (a pure tone with a quiet overtone and a touch of width), slow to fade
+        function note(freq, at, vol){
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, at);
+          g.gain.exponentialRampToValueAtTime(vol, at + 0.025);
+          g.gain.exponentialRampToValueAtTime(vol * 0.35, at + 0.35);
+          g.gain.exponentialRampToValueAtTime(0.0001, at + 1.9);
+          g.connect(tone);
+          [[1, 1, 0], [1, 0.5, 4], [2, 0.12, 0], [3, 0.04, 0]].forEach(([mul, lvl, cents])=>{
+            const o = ctx.createOscillator(), h = ctx.createGain();
+            o.type = 'sine'; o.frequency.value = freq * mul; o.detune.value = cents; h.gain.value = lvl;
+            o.connect(h); h.connect(g); o.start(at); o.stop(at + 2);
+          });
+        }
+        note(587.33, now, 0.045);          // D5
+        note(880.00, now + 0.14, 0.038);   // A5
+        setTimeout(()=>{ try{ ctx.close(); }catch(e){} }, 2800);
       }catch(e){}
     }
     function showWelcomeModal(name){
