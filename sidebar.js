@@ -272,6 +272,121 @@
   if(isHome) document.body.classList.add('pts-on-home');
   lockHref('navDashboard', 'boards.html');
 
+  // ----- On a phone (and in the iPhone app): the side panel slides in from the left, and a tab bar sits at the bottom -----
+  // Home, Lead boards, Tasks and Calendar are one tap away; "Menu" opens the full side panel. On a computer nothing changes.
+  (function phoneNav(){
+    var PHONE = '(max-width: 820px)';
+    var cssP = '@media ' + PHONE + '{' +
+      'html body .pts-host.pts-host,html body.pts-on-home aside.home-sidebar.pts-host{display:flex !important;position:fixed !important;top:0 !important;left:0 !important;bottom:0 !important;height:auto !important;' +
+        'width:min(86vw,320px) !important;max-width:none !important;z-index:2147482000 !important;transform:translateX(-105%);transition:transform .32s cubic-bezier(.22,1,.36,1),box-shadow .32s ease;' +
+        'padding:calc(18px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom)) !important;border-right:1px solid var(--border) !important;overscroll-behavior:contain;margin:0 !important;}' +
+      'html body.pts-menu-open .pts-host.pts-host{transform:none;box-shadow:0 0 0 100vmax rgba(12,14,19,.32),24px 0 60px -20px rgba(12,14,19,.45);}' +
+      'html body.pts-on-home .app{margin-left:0 !important;}' +
+      // the page uses the full width (the panel no longer takes room next to it)
+      'html body.pts-phone .seq-main,html body.pts-phone main,html body.pts-phone .main,html body.pts-phone .app-main{margin-left:0 !important;max-width:100% !important;}' +
+      'html body.pts-phone{padding-bottom:calc(68px + env(safe-area-inset-bottom)) !important;}' +
+      // the tab bar
+      '#ptsTabs{position:fixed;left:0;right:0;bottom:0;z-index:2147481000;display:flex;align-items:stretch;justify-content:space-around;' +
+        'height:calc(60px + env(safe-area-inset-bottom));padding:0 6px env(safe-area-inset-bottom);background:rgba(255,255,255,.96);' +
+        '-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid rgba(12,14,19,.08);font-family:Inter,-apple-system,sans-serif;}' +
+      '#ptsTabs a,#ptsTabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border:0;background:none;padding:6px 0 4px;' +
+        'color:#8A8F99;text-decoration:none;font:500 10.5px/1 Inter,-apple-system,sans-serif;letter-spacing:.01em;-webkit-tap-highlight-color:transparent;cursor:pointer;}' +
+      '#ptsTabs svg{width:23px;height:23px;}' +
+      '#ptsTabs .on{color:#0C0E13;} #ptsTabs .on span{font-weight:600;}' +
+      '#ptsTabs a:active svg,#ptsTabs button:active svg{transform:scale(.92);}' +
+      'html[data-theme="dark"] #ptsTabs{background:rgba(20,21,24,.94);border-top-color:rgba(255,255,255,.08);}' +
+      'html[data-theme="dark"] #ptsTabs .on{color:#EDEDEF;} html[data-theme="dark"] #ptsTabs a,html[data-theme="dark"] #ptsTabs button{color:#7C808A;}' +
+      // things that sit at the bottom of the screen move up, above the tab bar
+      'html body.pts-phone .toast-stack,html body.pts-phone #toastStack,html body.pts-phone .toast-container,html body.pts-phone #allView .bulk-bar,html body.pts-phone .bulk-bar,' +
+      'html body.pts-phone .pt-pushask,html body.pts-phone #ptVerify,html body.pts-phone .chat-notify-stack{bottom:calc(76px + env(safe-area-inset-bottom)) !important;}' +
+      'html body.pts-phone .pt-tip{max-width:calc(100vw - 24px);}' +
+      // a close button inside the slide-in panel
+      'html body.pts-phone .pts-host .pts-close{display:flex !important;position:absolute;top:calc(14px + env(safe-area-inset-top));right:12px;width:34px;height:34px;border:0;border-radius:10px;background:transparent;color:var(--slate,#5B606B);align-items:center;justify-content:center;cursor:pointer;}' +
+      'html body.pts-phone .pts-host{position:fixed;}' +
+      '}' +
+      // page headers: title on its own line, buttons wrap underneath instead of running off the screen
+      '@media ' + PHONE + '{' +
+        'html body.pts-phone :is(.page-head,.dm-head,.cw-head,.ph,.acts,.page-header,.head-row,.header-row,.top-row,.toolbar,.page-actions,.head-actions){flex-wrap:wrap !important;row-gap:10px;}' +
+        'html body.pts-phone :is(.dm-head,.cw-head,.page-head,.ph) > *{min-width:0;max-width:100%;}' +
+        'html body.pts-phone :is(.dm-head,.cw-head) > :first-child{flex:1 1 100% !important;}' +
+        'html body.pts-phone .page-head > :last-child,html body.pts-phone .ph > .acts{flex-wrap:wrap !important;}' +
+        // the content writer: the list of posts above the chat, the chat full width
+        'html body.pts-phone .cw-body{flex-direction:column !important;}' +
+        'html body.pts-phone .cw-body > .cw-list{width:auto !important;max-width:none !important;max-height:34vh;overflow:auto;border-right:0 !important;border-bottom:1px solid var(--border);}' +
+        'html body.pts-phone .cw-body > :not(.cw-list){min-width:0;flex:1 1 auto;}' +
+        // wide tables scroll sideways inside their box instead of pushing the page
+        'html body.pts-phone .seq-main table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}' +
+        // dialogs fit the screen
+        'html body.pts-phone :is(.modal,.modal-card,.modal-content,.dialog,.role-panel,.drawer){max-width:calc(100vw - 20px) !important;}' +
+        'html body.pts-phone input,html body.pts-phone select,html body.pts-phone textarea{font-size:16px !important;}' +
+        // the lead board: no empty gap under the title; closed side panels leave no shadow at the screen edge; the assistant button above the tab bar
+        'html body.pts-phone .lx-head{flex-wrap:nowrap !important;height:auto !important;} html body.pts-phone .lx-head > .title-block{flex:0 0 auto !important;height:auto !important;}' +
+        'html body.pts-phone :is(.drawer,.settings-panel,.notif-panel):not(.open){box-shadow:none !important;}' +
+        'html body.pts-phone .alexandre-fab{bottom:calc(76px + env(safe-area-inset-bottom)) !important;}' +
+        // lead rows: the name gets the full width, the stage sits under it
+        'html body.pts-phone .lx-row{grid-template-columns:32px minmax(0,1fr) !important;row-gap:4px !important;padding:12px 14px 12px 10px !important;}' +
+        'html body.pts-phone .lx-row > .lx-stage{grid-column:2;justify-self:start;margin-left:40px;}' +
+        'html body.pts-phone .lx-row > .lx-stage select{padding-left:22px !important;}' +
+        'html body.pts-phone .lx-row > .lx-stage .lx-stage-dot{left:8px;}' +
+        'html body.pts-phone .alexandre-fab{width:50px !important;height:50px !important;left:auto !important;right:16px !important;}' +
+        'html body.pts-phone #allView .toolbar :is(select,.lx-search){max-width:none !important;flex:1 1 100% !important;width:100% !important;}' +
+        'html body.pts-menu-open :is(.alexandre-fab,.chat-notify-stack){visibility:hidden !important;}' +
+        'html body.pts-phone .tm-grid{grid-template-columns:minmax(0,1fr) !important;} html body.pts-phone .tm-grid > *{min-width:0;}' +   /* iPhone zooms in on smaller text fields */
+      '}' +
+      '#ptsTabs{display:none;} @media ' + PHONE + '{#ptsTabs{display:flex;}}' +
+      'html body .pts-host .pts-close{display:none !important;}' +
+      '@media (min-width: 821px){html body .pts-host.pts-phone-only.pts-host{display:none !important;}}' +
+      '@media (prefers-reduced-motion:reduce){html body .pts-host.pts-host{transition:none !important;}}';
+    var stP = document.createElement('style'); stP.id = 'pts-phone'; stP.textContent = cssP; document.head.appendChild(stP);
+    var ic = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
+    var TABS = [
+      ['home.html', 'Home', ic('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>'), /^(home)(\.html)?$/],
+      ['boards.html', 'Leads', ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>'), /^(boards|dashboard|statistics|boards-trash)(\.html)?$/],
+      ['tasks.html', 'Tasks', ic('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'), /^(tasks|timer)(\.html)?$/],
+      ['calendar.html', 'Calendar', ic('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'), /^calendar(\.html)?$/]
+    ];
+    var page = (location.pathname.split('/').pop() || 'home.html').toLowerCase();
+    var bar = document.createElement('nav'); bar.id = 'ptsTabs'; bar.setAttribute('aria-label', 'Main');
+    var onTab = false;
+    bar.innerHTML = TABS.map(function (t) { var on = t[3].test(page); if (on) onTab = true;
+      return '<a href="' + t[0] + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + t[2] + '<span>' + t[1] + '</span></a>'; }).join('') +
+      '<button type="button" data-pts-menu' + (onTab ? '' : ' class="on"') + ' aria-label="Menu">' + ic('<path d="M4 7h16M4 12h16M4 17h16"/>') + '<span>Menu</span></button>';
+    document.body.appendChild(bar);
+    var close = document.createElement('button'); close.type = 'button'; close.className = 'pts-close'; close.setAttribute('aria-label', 'Close menu');
+    close.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    host.appendChild(close);
+    var mq = window.matchMedia(PHONE);
+    // on a phone the panel lives directly in the page body, so nothing on the page can sit on top of it or squeeze it;
+    // back on a wide screen it goes back to its own place
+    var home0 = host.parentNode, next0 = host.nextSibling;
+    function sync() {
+      document.body.classList.toggle('pts-phone', mq.matches);
+      if (mq.matches) { if (host.parentNode !== document.body) document.body.appendChild(host); }
+      else { setOpen(false); if (host.parentNode !== home0 && home0) home0.insertBefore(host, next0 && next0.parentNode === home0 ? next0 : null); }
+    }
+    function setOpen(on) {
+      document.body.classList.toggle('pts-menu-open', !!on);
+      if (on) host.scrollTop = 0;
+      try { document.documentElement.style.overflow = on ? 'hidden' : ''; } catch (e) {}
+    }
+    window.ptsMenu = {open: function () { setOpen(true); }, close: function () { setOpen(false); }};
+    bar.querySelector('[data-pts-menu]').addEventListener('click', function () { setOpen(!document.body.classList.contains('pts-menu-open')); });
+    close.addEventListener('click', function () { setOpen(false); });
+    // tapping outside the panel, or a link in it, closes it
+    document.addEventListener('click', function (e) {
+      if (!document.body.classList.contains('pts-menu-open')) return;
+      if (e.target.closest('[data-pts-menu]')) return;
+      if (!e.target.closest('.pts-host')) { e.preventDefault(); e.stopPropagation(); setOpen(false); return; }
+      if (e.target.closest('.pts-host a[href]')) setOpen(false);
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('pts-menu-open')) setOpen(false); });
+    // a swipe to the left closes the panel
+    var sx = null; host.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, {passive: true});
+    host.addEventListener('touchend', function (e) { if (sx != null && e.changedTouches[0].clientX - sx < -60) setOpen(false); sx = null; }, {passive: true});
+    if (mq.addEventListener) mq.addEventListener('change', sync); else if (mq.addListener) mq.addListener(sync);
+    sync();
+  })();
+
   // ----- Light / dark (Home has its own handler; the switch animation wraps both) -----
   function markTheme(){
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -1215,6 +1330,7 @@
   function start(o) {
     o = o || {};
     if (root || (!o.steps && !available())) return false;
+    if (!o.steps && window.matchMedia && matchMedia('(max-width: 820px)').matches) { if (o.onFinish) setTimeout(function () { try { o.onFinish(false); } catch (e) {} }, 0); return true; }
     opts = o; idx = 0; steps = (o.steps || STEPS).slice(); var hh = host(); if (hh && !o.steps) hh.classList.add('pts-touring');
     if (!document.getElementById('ptTourCss')) { var st = document.createElement('style'); st.id = 'ptTourCss'; st.textContent = CSS; document.head.appendChild(st); }
     root = document.createElement('div'); root.id = 'ptTour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'ttT');

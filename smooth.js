@@ -1,3 +1,19 @@
+// ---------- phones: pages that don't have the side panel still get the tab bar and the slide-in menu ----------
+// (the lead board, statistics, team, trash, settings pages…). sidebar.js builds them; on a computer nothing shows.
+(function () {
+  try {
+    var page = (location.pathname.split('/').pop() || '').replace(/\.html$/, '').toLowerCase();
+    var NOSIDE = /^(dashboard|boards|boards-trash|statistics|trash|team|email-settings|notification-settings|help-center|feedback|email-history|shared-history)$/;
+    if (!NOSIDE.test(page) || !(window.matchMedia && matchMedia('(max-width: 820px)').matches)) return;   // only on a phone screen
+    function add() {
+      if (document.querySelector('[data-pt-sidebar],.pts-host')) return;
+      var h = document.createElement('div'); h.setAttribute('data-pt-sidebar', ''); h.className = 'pts-phone-only'; document.body.appendChild(h);
+      var s = document.createElement('script'); s.src = 'sidebar.js'; document.body.appendChild(s);
+    }
+    if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+  } catch (e) {}
+})();
+
 // ---------- inside the PalaTrack iPhone app: load pt-app.js (no buying in the app, push notifications, phone polish) ----------
 (function () {
   try {
