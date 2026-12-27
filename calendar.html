@@ -1067,7 +1067,8 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
     <aside class="gc-rail" aria-label="Calendar controls">
       <button type="button" class="gc-create" id="gcCreate"><span aria-hidden="true">＋</span> Create</button>
       <div class="gc-mini" id="gcMini"></div>
-      <div class="gc-cals">
+      <button type="button" class="gc-calsbtn" id="gcCalsBtn" aria-expanded="false" aria-controls="gcCalsBox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Calendars</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="gc-cals" id="gcCalsBox">
         <div class="gc-cals-h">My calendars</div>
         <div id="gcCals"></div>
         <button type="button" class="gc-holbtn" id="gcHolBtn" aria-haspopup="dialog">🎉 <span id="gcHolLabel">Holidays</span> <span aria-hidden="true">▾</span></button>
@@ -1389,6 +1390,23 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
   .gc-pop.task .q-task{display:inline;}
   @media (max-width:1050px){ .gc-layout{grid-template-columns:1fr;} .gc-rail{position:static;flex-direction:row;flex-wrap:wrap;} .gc-mini,.gc-gbox{display:none;} }
   @media (prefers-reduced-motion: reduce){ .gc-create{transition:none;} }
+  /* ---------- phones: one calm row (Create + My calendars); the list of calendars opens under it ---------- */
+  .gc-calsbtn{display:none;}
+  @media (max-width:820px){
+    .gc-rail{display:grid !important;grid-template-columns:1fr 1fr;gap:10px !important;margin-bottom:14px;}
+    .gc-create,.gc-calsbtn{height:44px;border-radius:12px;padding:0 14px;font:600 14.5px 'Inter',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-sizing:border-box;width:100%;}
+    .gc-create{align-self:stretch;background:#0C0E13;color:#fff;box-shadow:none;transform:none !important;}
+    .gc-create span{color:#fff;font-size:18px;}
+    .gc-calsbtn{border:1px solid var(--border);background:var(--panel);color:var(--ink);white-space:nowrap;}
+    .gc-calsbtn .chev{transition:transform .2s ease;color:var(--slate);}
+    .gc-calsbtn[aria-expanded="true"] .chev{transform:rotate(180deg);}
+    .gc-cals{grid-column:1 / -1;display:none;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px 10px 8px;}
+    .gc-cals.open{display:block;}
+    .gc-cals .gc-cals-h{display:none;}
+    .gc-cal{padding:10px 8px;font-size:15px;}
+    .gc-private{display:none !important;}
+    html[data-theme="dark"] .gc-create{background:#EDEDEF;color:#0C0E13;} html[data-theme="dark"] .gc-create span{color:#0C0E13;}
+  }
 
   .gc-private{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.45;color:var(--slate);background:var(--panel-alt,#F6F8FC);border:1px solid var(--border);border-radius:12px;padding:10px 12px;}
 
@@ -3215,6 +3233,12 @@ html[data-theme="dark"] .gc-bell .bl-all:hover{color:#EC8E9B}
     });
   }
   if(document.readyState === 'complete') start(); else window.addEventListener('load', start);
+})();
+</script>
+<script>
+(function(){
+  var b = document.getElementById('gcCalsBtn'), box = document.getElementById('gcCalsBox'); if(!b || !box) return;
+  b.addEventListener('click', function(){ var on = !box.classList.contains('open'); box.classList.toggle('open', on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); });
 })();
 </script>
 </body>
