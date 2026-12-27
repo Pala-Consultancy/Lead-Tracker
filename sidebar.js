@@ -1042,8 +1042,13 @@
       {sel: '#navLinkedinSeq', name: 'LinkedIn DM log', text: 'Every prospect conversation in one place, just like on LinkedIn. See who’s waiting on you, who needs a follow-up, and what each chat is worth.'},
       {sel: '#navLinkedinPost', name: 'LinkedIn Post', text: 'Write your posts with hooks, AI help and a live preview, then schedule them or publish them straight to LinkedIn.'},
       {sel: '#navContentWriter', name: 'Content writer', text: 'Tell it what happened this week. It asks the right questions and writes posts from your own stories and proof.'}]},
+    {label: 'Instagram', title: 'Instagram', items: [
+      {sel: '#navInstagramDm', name: 'Instagram DM log', text: 'All your Instagram conversations with prospects in one place. See who replied, who needs a follow-up, and move them into your pipeline.'},
+      {sel: '#navInstagramAnalytics', name: 'Analytics', text: 'Your Instagram numbers in one place: profile visits, follower growth, accounts reached and new conversations, brought in with the PalaTrack Chrome extension.'}]},
     {label: 'Landing pages', title: 'Landing pages', items: [
-      {sel: '#navLandingTypes', name: 'Types', text: 'Pick the kind of landing page you want to make, like the Pre Call Conversion System: the page your leads see right after booking a call, so they show up ready to buy.'}]},
+      {sel: '#navLandingTypes', name: 'Types', text: 'Pick the kind of landing page you want to make, like the Pre Call Conversion System: the page your leads see right after booking a call, so they show up ready to buy.'},
+      {sel: '#navBooking', name: 'Booking pages', text: 'Your own booking page: people pick a time that suits you, and the call lands in your calendar with the video link and reminders.'},
+      {sel: '#navBookingStats', name: 'Booking analytics', text: 'Who visits your booking page, where they came from, and how many of them book a call.'}]},
     {label: 'Clients', title: 'Clients', items: [
       {sel: '#navClients', name: 'Client processes', text: 'A personal onboarding page for every new client: a welcome video, documents, forms, uploads and a call to book. They tick off the steps, and you follow their progress live.'},
       {sel: '#navOfferDoc', name: 'Offer Doc', text: 'Upload your offer document template, answer the AI’s questions, and get your own offer document that sells for you after the sales call.'}]},
@@ -1144,7 +1149,15 @@
       if (lab) els.unshift(lab);
     }
     if (step.page) { var b0 = els[0].getBoundingClientRect(); if (b0.top < 70 || b0.bottom > innerHeight - 40) els[0].scrollIntoView({block: b0.height > innerHeight * 0.6 ? 'start' : 'center', behavior: 'instant'}); }
-    else { els[0].scrollIntoView({block: 'nearest'}); els[els.length - 1].scrollIntoView({block: 'nearest'}); }
+    else {
+      els[0].scrollIntoView({block: 'nearest'}); els[els.length - 1].scrollIntoView({block: 'nearest'});
+      // leave room around it, so the lit-up box never gets cut off at the top or bottom of the screen
+      var sc = host(), lo = els.reduce(function (m, e) { return Math.max(m, e.getBoundingClientRect().bottom); }, 0), hi = els.reduce(function (m, e) { return Math.min(m, e.getBoundingClientRect().top); }, 1e9);
+      if (sc && sc.scrollHeight > sc.clientHeight) {
+        if (lo > innerHeight - 24) sc.scrollTop += lo - (innerHeight - 24);
+        else if (hi < 24) sc.scrollTop -= 24 - hi;
+      }
+    }
     var r = els.reduce(function (a, e) { var b = e.getBoundingClientRect(); return a ? {left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom)} : {left: b.left, top: b.top, right: b.right, bottom: b.bottom}; }, null);
     var L = Math.max(12, r.left - 6), T = Math.max(12, r.top - 6), R = Math.min(innerWidth - 12, r.right + 6), B = Math.min(innerHeight - 12, r.bottom + 6);
     return {left: L, top: T, width: R - L, height: B - T};
