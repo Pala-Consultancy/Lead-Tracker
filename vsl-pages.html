@@ -244,6 +244,48 @@
   #liveTxt{color:var(--slate);transition:color .15s;} #liveTxt.is-on{color:var(--ok);}
   .subs .dnf{display:inline-flex;align-items:center;margin-left:6px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:#FFF4E5;color:#9A5B0B;vertical-align:1px;}
   html[data-theme="dark"] .subs .dnf{background:rgba(245,170,70,.14);color:#F6C383;}
+
+  /* ---------- Layout and blocks: calmer, drag to reorder ---------- */
+  .lfold{border:1px solid var(--line);border-radius:12px;margin-top:12px;background:var(--paper);}
+  .lfold > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:9px;padding:11px 12px;font-size:13.5px;color:var(--ink);}
+  .lfold > summary::-webkit-details-marker{display:none;}
+  .lfold > summary svg:first-child{color:var(--slate);flex:none;}
+  .lfold > summary b{font-weight:600;}
+  .lfold .lsum{margin-left:auto;color:var(--slate);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .lfold > summary .chev{margin-left:8px;flex:none;color:var(--slate2);transition:transform .2s;} .lfold[open] > summary .chev{transform:rotate(180deg);}
+  .lfold-b{padding:0 12px 14px;} .lfold-b > .f:first-child{margin-top:2px;}
+  .lfold.lhid{background:none;border-style:dashed;margin-top:14px;}
+  .lfold.lhid .lrow{background:var(--panel);}
+  .lrows{position:relative;}
+  .lrow{gap:4px !important;padding:6px 8px 6px 4px !important;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s;}
+  .lrow:hover{border-color:rgba(12,14,19,.16);}
+  html[data-theme="dark"] .lrow:hover{border-color:rgba(255,255,255,.18);}
+  .lrow.off{cursor:default;padding-left:12px !important;}
+  .lrow.off .nm{text-decoration:none !important;color:var(--slate) !important;}
+  .lgrip{flex:none;width:24px;height:30px;display:flex;align-items:center;justify-content:center;border:0;border-radius:7px;background:none;color:var(--slate2);cursor:grab;touch-action:none;padding:0;}
+  .lgrip:hover{background:var(--panel2);color:var(--ink);}
+  .lrow .nm{padding:0 4px;}
+  .lrow .lacts{display:flex;gap:2px;opacity:0;transition:opacity .12s;}
+  .lrow:hover .lacts,.lrow:focus-within .lacts{opacity:1;}
+  .lrow .lb{display:inline-flex;align-items:center;justify-content:center;}
+  .lrows.dragging .lrow{transition:transform .18s cubic-bezier(.2,.7,.2,1);}
+  .lrows.dragging .lrow .lacts{opacity:0 !important;}
+  .lrows .lrow.drag{transition:none !important;position:relative;z-index:3;background:var(--panel);border-color:var(--ind);box-shadow:0 12px 28px -12px rgba(12,14,19,.35);cursor:grabbing;}
+  body.l-dragging,body.l-dragging *{cursor:grabbing !important;user-select:none !important;}
+  .ladd-wrap{position:relative;margin-top:10px;}
+  .ladd-btn{width:100%;height:40px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px dashed rgba(12,14,19,.2);border-radius:10px;background:none;color:var(--ink);font:600 13.5px Inter,sans-serif;cursor:pointer;transition:border-color .15s,background .15s;}
+  .ladd-btn:hover,.ladd-wrap.open .ladd-btn{border-color:var(--ind);background:var(--tint);color:var(--ind);}
+  html[data-theme="dark"] .ladd-btn{border-color:rgba(255,255,255,.2);}
+  .ladd-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 18px 40px -18px rgba(12,14,19,.35),0 2px 6px rgba(12,14,19,.06);opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .14s,transform .14s;}
+  .ladd-wrap.open .ladd-menu{opacity:1;transform:none;pointer-events:auto;}
+  .ladd-menu [data-ladd]{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer;color:var(--ink);}
+  .ladd-menu [data-ladd]:hover,.ladd-menu [data-ladd]:focus-visible{background:var(--panel2);outline:none;}
+  .ladd-menu .li-ic{width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--tint);color:var(--ind);}
+  .ladd-menu b{display:block;font:600 13.5px Inter,sans-serif;}
+  .ladd-menu small{display:block;margin-top:1px;font-size:12px;color:var(--slate);}
+  .ladd-foot{margin:6px 4px 2px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.45;color:var(--slate);}
+  #pv .v-blk.pv-find{animation:pvFind 1.6s ease;}
+  @keyframes pvFind{0%,55%{box-shadow:inset 0 0 0 2px #3730B3;}100%{box-shadow:inset 0 0 0 2px rgba(55,48,179,0);}}
 </style>
 </head>
 <body>
@@ -694,20 +736,61 @@
     const v = get(cur.page, path);
     return `<div class="f"><label>${label}</label><div class="seg" data-seg="${path}">${opts2.map(([k, l]) => `<button type="button" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
   }
+  const LADD = [
+    ['text', 'Text', 'A heading with a paragraph', '<path d="M5 6h14M12 6v13M9 19h6"/>'],
+    ['image', 'Image', 'One picture, full width or smaller', '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>'],
+    ['gallery', 'Photos', 'Several pictures in a row or a slider', '<rect x="3" y="5" width="8" height="6" rx="1.5"/><rect x="13" y="5" width="8" height="6" rx="1.5"/><rect x="3" y="13" width="8" height="6" rx="1.5"/><rect x="13" y="13" width="8" height="6" rx="1.5"/>'],
+    ['button', 'Button', 'A button to book or apply', '<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M9 12h6"/>'],
+    ['spacer', 'Space', 'Breathing room between blocks', '<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>'],
+    ['free', 'Free design', 'Place anything anywhere, like Wix', '<path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/>']];
+  const LSVG = (d, w) => `<svg width="${w || 16}" height="${w || 16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const GRIP = '<svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="3" r="1.4"/><circle cx="8.5" cy="3" r="1.4"/><circle cx="3.5" cy="8" r="1.4"/><circle cx="8.5" cy="8" r="1.4"/><circle cx="3.5" cy="13" r="1.4"/><circle cx="8.5" cy="13" r="1.4"/></svg>';
   function layoutEd() {
     const P = cur.page, o = VslPage.orderOf(P);
-    let h = '<div class="hint" style="margin-top:2px">Click any text in the preview to change it. Hover a block in the preview to drag it, move it, give it a background or hide it.</div>';
-    h += MAG ? segF('hero.layout', 'Headline and cover', [['split', 'Cover next to headline'], ['center', 'Centred']]) : segF('hero.layout', CASE ? 'Headline' : 'Headline and video', CASE ? [['center', 'Centred'], ['left', 'Left']] : [['center', 'Centred'], ['left', 'Left'], ['split', 'Video next to headline']]);
-    if (!MAG) h += segF('video.size', 'Video size', [['medium', 'Medium'], ['large', 'Large'], ['full', 'Full width']]);
-    h += segF('style.font', 'Heading font', [['tight', 'Modern'], ['grotesk', 'Bold'], ['serif', 'Classic'], ['playfair', 'Elegant']]);
-    h += '<div class="f"><label>Blocks, top to bottom</label>' + o.map((k, i) => {
-      const on = VslPage.shown(P, k), b = P.blocks[k];
-      const size = b && (b.type === 'image' || b.type === 'spacer') ? `<select class="in lsize" data-lsize="${k}">${(b.type === 'gallery' ? [['2', '2 per row'], ['3', '3 per row'], ['4', '4 per row'], ['slide', 'Sliding, nonstop'], ['logos', 'Logos (no box)']] : [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]).map(([v, l]) => `<option value="${v}"${String(b.size || (b.type === 'image' ? 'large' : b.type === 'gallery' ? '3' : 'medium')) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>` : '';
-      const name = b && b.type === 'text' && b.title ? VslPage.labelOf(P, k) + ': ' + b.title : VslPage.labelOf(P, k);
-      return `<div class="lrow${on ? '' : ' off'}"><span class="nm" title="${esc(name)}">${esc(name)}</span>${size}<button type="button" class="lb" data-lmove="${k}" data-d="-1"${i ? '' : ' disabled'} title="Move up">↑</button><button type="button" class="lb" data-lmove="${k}" data-d="1"${i < o.length - 1 ? '' : ' disabled'} title="Move down">↓</button><button type="button" class="sw${on ? ' on' : ''}" data-lsw="${k}" title="${on ? 'Hide' : 'Show'}"></button>${b ? `<button type="button" class="lb del" data-ldel="${k}" title="Delete">×</button>` : ''}</div>`;
-    }).join('') + '</div>';
-    h += '<div class="f"><label>Add a block at the bottom</label><div class="row" style="flex-wrap:wrap;gap:6px">' + [['free', '+ Free design'], ['text', '+ Text'], ['image', '+ Image'], ['gallery', '+ Photos'], ['button', '+ Button'], ['spacer', '+ Space']].map(([t, l]) => `<button type="button" class="btn sm" data-ladd="${t}" style="flex:none">${l}</button>`).join('') + '</div><div class="hint">Or hover between two blocks in the preview and click “Add a block”. A Free design section works like Wix: start from a ready-made design or a blank canvas, then put text, pictures, videos, buttons and shapes anywhere and give it any background. Shift-click or drag a box to select several things and line them up; Ctrl+C and Ctrl+V copy them, even into another section. On phones everything stacks neatly by itself, and in Phone view you can change the order and text size for phones only.</div></div>';
+    const vis = o.filter((k) => VslPage.shown(P, k)), hid = o.filter((k) => !VslPage.shown(P, k));
+    const nameOf = (k) => { const b = P.blocks[k]; return b && b.type === 'text' && b.title ? VslPage.labelOf(P, k) + ': ' + b.title : VslPage.labelOf(P, k); };
+    const sizeOf = (k) => { const b = P.blocks[k]; return b && (b.type === 'image' || b.type === 'spacer') ? `<select class="in lsize" data-lsize="${k}" aria-label="Size">${[['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']].map(([v, l]) => `<option value="${v}"${String(b.size || (b.type === 'image' ? 'large' : 'medium')) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>` : ''; };
+    const delOf = (k) => P.blocks[k] ? `<button type="button" class="lb del" data-ldel="${k}" title="Delete" aria-label="Delete">${LSVG('<path d="M6 6l12 12M18 6 6 18"/>', 14)}</button>` : '';
+    let h = '<div class="hint" style="margin-top:2px">Click any text in the preview to edit it.</div>';
+    // the look: set once, so it folds away
+    const curLbl = (path, opts2) => { const v = get(P, path), f = opts2.find((x) => x[0] === v); return f ? f[1] : ''; };
+    const HERO = MAG ? [['split', 'Cover next to headline'], ['center', 'Centred']] : CASE ? [['center', 'Centred'], ['left', 'Left']] : [['center', 'Centred'], ['left', 'Left'], ['split', 'Video next to headline']];
+    const VS = [['medium', 'Medium'], ['large', 'Large'], ['full', 'Full width']], FN = [['tight', 'Modern'], ['grotesk', 'Bold'], ['serif', 'Classic'], ['playfair', 'Elegant']];
+    const sumTxt = [curLbl('hero.layout', HERO), MAG ? '' : curLbl('video.size', VS), curLbl('style.font', FN)].filter(Boolean).join(' · ');
+    h += `<details class="lfold lstyle" data-g="lstyle"${openGroups.lstyle ? ' open' : ''}><summary>${LSVG('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>', 15)}<b>Style</b><span class="lsum">${esc(sumTxt)}</span>${CHEV}</summary><div class="lfold-b">`;
+    h += segF('hero.layout', MAG ? 'Headline and cover' : CASE ? 'Headline' : 'Headline and video', HERO);
+    if (!MAG) h += segF('video.size', 'Video size', VS);
+    h += segF('style.font', 'Heading font', FN);
+    h += '</div></details>';
+    // the blocks on the page: drag to reorder, click to find it in the preview
+    h += `<div class="f"><label>Blocks on your page</label><div class="lrows" id="lrows">` + vis.map((k, i) =>
+      `<div class="lrow" data-lrow="${k}" title="Show in the preview"><button type="button" class="lgrip" data-lgrip="${k}" aria-label="Drag to move ${esc(nameOf(k))}" title="Drag to move">${GRIP}</button><span class="nm">${esc(nameOf(k))}</span>${sizeOf(k)}` +
+      `<span class="lacts"><button type="button" class="lb" data-lmove="${k}" data-d="-1"${i ? '' : ' disabled'} title="Move up" aria-label="Move up">${LSVG('<path d="M12 19V5M6 11l6-6 6 6"/>', 14)}</button><button type="button" class="lb" data-lmove="${k}" data-d="1"${i < vis.length - 1 ? '' : ' disabled'} title="Move down" aria-label="Move down">${LSVG('<path d="M12 5v14M6 13l6 6 6-6"/>', 14)}</button>${delOf(k)}</span>` +
+      `<button type="button" class="sw on" data-lsw="${k}" title="Hide from the page" aria-label="Hide ${esc(nameOf(k))}"></button></div>`).join('') + '</div>';
+    // one calm button, with a menu
+    h += `<div class="ladd-wrap"><button type="button" class="ladd-btn" data-laddmenu aria-haspopup="true" aria-expanded="false">${LSVG('<path d="M12 5v14M5 12h14"/>', 15)}Add a block</button>` +
+      `<div class="ladd-menu" role="menu">${LADD.map(([t, l, d, ic]) => `<button type="button" role="menuitem" data-ladd="${t}"><span class="li-ic">${LSVG(ic, 17)}</span><span><b>${l}</b><small>${d}</small></span></button>`).join('')}` +
+      '<div class="ladd-foot">Adds it at the bottom. To add one between two blocks, hover the gap in the preview.</div></div></div></div>';
+    // switched-off blocks wait here, out of the way
+    if (hid.length) h += `<details class="lfold lhid" data-g="lhidden"${openGroups.lhidden ? ' open' : ''}><summary>${LSVG('<path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.2A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/>', 15)}<b>Hidden blocks</b><span class="lsum">${hid.length}</span>${CHEV}</summary><div class="lfold-b">` +
+      hid.map((k) => `<div class="lrow off" data-lrow-off="${k}"><span class="nm">${esc(nameOf(k))}</span><span class="lacts">${delOf(k)}</span><button type="button" class="sw" data-lsw="${k}" title="Show on the page" aria-label="Show ${esc(nameOf(k))}"></button></div>`).join('') +
+      '<div class="hint">Switch one on to put it back on your page.</div></div></details>';
     return h;
+  }
+  // put the visible blocks in a new order, and leave the hidden ones where they were
+  function setVisibleOrder(newVis) {
+    const P = cur.page, o = VslPage.orderOf(P), slots = [];
+    o.forEach((k, i) => { if (VslPage.shown(P, k)) slots.push(i); });
+    const out = o.slice(); slots.forEach((pos, n) => { out[pos] = newVis[n]; });
+    P.order = out; structural();
+  }
+  function findInPreview(k) {
+    const el = document.querySelector(`#pv .v-blk[data-blk="${CSS.escape(k)}"]`); if (!el) return;
+    const fr = $('pvFrame');
+    if (fr) { const a = fr.getBoundingClientRect(), r = el.getBoundingClientRect(); fr.scrollTo({top: Math.max(0, fr.scrollTop + r.top - a.top - Math.max(24, (a.height - r.height) / 2)), behavior: 'smooth'}); }
+    else el.scrollIntoView({behavior: 'smooth', block: 'center'});
+    el.classList.remove('pv-find'); void el.offsetWidth; el.classList.add('pv-find');
+    setTimeout(() => el.classList.remove('pv-find'), 1700);
   }
   function proofPics() {
     const ims = cur.page.proof.images || [];
@@ -763,6 +846,41 @@
     const sel = $('boardSel'); if (sel) { const v = cur.page.form.boardId; sel.innerHTML = '<option value="">Don’t add to a board</option>' + boards.map((b) => `<option value="${esc(b.id)}"${v === b.id ? ' selected' : ''}>${esc(b.name)}</option>`).join(''); }
   }
   // form events
+  document.addEventListener('click', (e) => { if (!e.target.closest('.ladd-wrap')) document.querySelectorAll('.ladd-wrap.open').forEach((w) => { w.classList.remove('open'); const b = w.querySelector('[data-laddmenu]'); if (b) b.setAttribute('aria-expanded', 'false'); }); });
+  document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const w = document.querySelector('.ladd-wrap.open'); if (w) { w.classList.remove('open'); const b = w.querySelector('[data-laddmenu]'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); } } });
+  // drag a block by its handle: the others slide out of the way, and the page follows when you let go
+  $('form').addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('[data-lgrip]'); if (!g || e.button !== 0) return;
+    e.preventDefault();
+    const list = $('lrows'), form = $('form'), row = g.closest('.lrow'); if (!list || !row) return;
+    const rows = [...list.querySelectorAll('.lrow')], from = rows.indexOf(row);
+    const tops = rows.map((r) => r.offsetTop), step = rows.length > 1 ? tops[1] - tops[0] : row.offsetHeight + 6;
+    const y0 = e.clientY, s0 = form.scrollTop; let to = from, raf = 0, lastY = y0;
+    row.classList.add('drag'); list.classList.add('dragging'); document.body.classList.add('l-dragging');
+    try { g.setPointerCapture(e.pointerId); } catch (err) {}
+    const paint = () => {
+      raf = 0;
+      const fr = form.getBoundingClientRect();
+      if (lastY < fr.top + 48) form.scrollTop -= 10; else if (lastY > fr.bottom - 48) form.scrollTop += 10;
+      const dy = lastY - y0 + (form.scrollTop - s0);
+      const maxUp = -tops[from] + tops[0], maxDn = tops[rows.length - 1] - tops[from];
+      row.style.transform = `translateY(${Math.max(maxUp - 12, Math.min(maxDn + 12, dy))}px)`;
+      to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / step)));
+      rows.forEach((r, j) => { if (j === from) return; let t = 0; if (from < to && j > from && j <= to) t = -step; if (to < from && j >= to && j < from) t = step; r.style.transform = t ? `translateY(${t}px)` : ''; });
+      if (lastY < fr.top + 48 || lastY > fr.bottom - 48) raf = requestAnimationFrame(paint);
+    };
+    const move = (ev) => { lastY = ev.clientY; if (!raf) raf = requestAnimationFrame(paint); };
+    const up = () => {
+      g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+      if (raf) cancelAnimationFrame(raf);
+      document.body.classList.remove('l-dragging');
+      if (to === from) { row.classList.remove('drag'); list.classList.remove('dragging'); rows.forEach((r) => { r.style.transform = ''; }); return; }
+      row.style.transform = `translateY(${tops[to] - tops[from]}px)`;
+      const v = rows.map((r) => r.dataset.lrow); v.splice(from, 1); v.splice(to, 0, row.dataset.lrow);
+      setTimeout(() => { setVisibleOrder(v); setTimeout(() => findInPreview(row.dataset.lrow), 120); }, 140);
+    };
+    g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  });
   $('form').addEventListener('toggle', (e) => { const g = e.target.closest('details[data-g]'); if (g) openGroups[g.dataset.g] = g.open; }, true);
   $('form').addEventListener('input', (e) => {
     const t = e.target;
@@ -803,10 +921,12 @@
     }
     const up = e.target.closest('[data-up]'); if (up) { upload(up.dataset.up); return; }
     const uf = e.target.closest('[data-upfile]'); if (uf) { uploadFile(uf.dataset.upfile); return; }
-    const lm = e.target.closest('[data-lmove]'); if (lm) { const k = lm.dataset.lmove, o = VslPage.orderOf(cur.page), i = o.indexOf(k), j = i + (+lm.dataset.d); if (j < 0 || j >= o.length) return; o.splice(i, 1); o.splice(j, 0, k); cur.page.order = o; structural(); return; }
+    const lm = e.target.closest('[data-lmove]'); if (lm) { const k = lm.dataset.lmove, v = VslPage.orderOf(cur.page).filter((x) => VslPage.shown(cur.page, x)), i = v.indexOf(k), j = i + (+lm.dataset.d); if (i < 0 || j < 0 || j >= v.length) return; v.splice(i, 1); v.splice(j, 0, k); setVisibleOrder(v); return; }
+    const lmn = e.target.closest('[data-laddmenu]'); if (lmn) { e.preventDefault(); const w = lmn.parentElement, on = !w.classList.contains('open'); w.classList.toggle('open', on); lmn.setAttribute('aria-expanded', on); if (on) { const f = w.querySelector('[data-ladd]'); const m = w.querySelector('.ladd-menu'); setTimeout(() => { if (m) m.scrollIntoView({behavior: 'smooth', block: 'nearest'}); if (f) f.focus({preventScroll: true}); }, 30); } return; }
     const ls = e.target.closest('[data-lsw]'); if (ls) { setShown(ls.dataset.lsw, !VslPage.shown(cur.page, ls.dataset.lsw)); structural(); return; }
     const ld = e.target.closest('[data-ldel]'); if (ld) { pvAction('del', ld.dataset.ldel); return; }
     const la = e.target.closest('[data-ladd]'); if (la) { const o = VslPage.orderOf(cur.page); addBlock(la.dataset.ladd, o[o.length - 1]); return; }
+    const lr = e.target.closest('[data-lrow]'); if (lr && !e.target.closest('button,select,input')) { findInPreview(lr.dataset.lrow); return; }
   });
   // pictures are made web-sized before they're uploaded (at most 2400 px wide, WebP or JPEG), so pages open fast;
   // a photo straight from a phone or a design tool is often 5–10 MB, which visitors would otherwise wait for
