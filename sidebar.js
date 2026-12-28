@@ -270,6 +270,78 @@
     OPEN[key] = on; try { localStorage.setItem('ptsGroups', JSON.stringify(OPEN)); } catch (err) {}
   });
   if(isHome) document.body.classList.add('pts-on-home');
+
+  // ----- Fold the side panel (landing page pages, on a computer) -----
+  // A small button folds the panel into a slim icon rail, so the editor and its preview get the room.
+  // The choice is remembered in this browser. Ctrl+\ (Cmd+\ on a Mac) does the same.
+  (function foldPanel(){
+    var FOLD_PAGES = ['vsl-pages.html', 'call-pages.html', 'landing-pages.html', 'booking-pages.html', 'booking-analytics.html'];
+    if (FOLD_PAGES.indexOf(here) < 0) return;
+    var KEY = 'ptsFolded', root = document.documentElement;
+    var FOLD_IC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="pts-fold-arrow" d="m16 10-2 2 2 2"/></svg>';
+    var mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+    var fs = document.createElement('style'); fs.id = 'pts-fold-styles';
+    var F = 'html:root.pts-folded body:not(.pts-phone) .pts-host.pts-host.pts-host.pts-host';
+    fs.textContent = '' +
+      '.pts-host{position:relative;}' +
+      'aside.home-sidebar.pts-host{position:fixed;}' +
+      '.pts-host .pts-fold{position:absolute;top:20px;right:10px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:transparent;color:var(--slate,#8A8F99);cursor:pointer;transition:background .15s,color .15s;z-index:2;}' +
+      '.pts-host .pts-fold:hover{background:rgba(12,14,19,.06);color:var(--ink,#0C0E13);}' +
+      'html[data-theme="dark"] .pts-host .pts-fold:hover{background:rgba(255,255,255,.08);color:#fff;}' +
+      '.pts-host .pts-fold:focus-visible{outline:2px solid #3730B3;outline-offset:2px;}' +
+      '.pts-host .pts-fold .pts-fold-arrow{transition:transform .2s ease;transform-origin:15px 12px;}' +
+      'html.pts-folded .pts-host .pts-fold .pts-fold-arrow{transform:scaleX(-1);}' +
+      'body.pts-phone .pts-host .pts-fold{display:none !important;}' +
+      '.pts-host.pts-anim{transition:width .22s cubic-bezier(.2,.7,.2,1),padding .22s cubic-bezier(.2,.7,.2,1) !important;}' +
+      // the rail
+      F + '{width:64px !important;min-width:64px !important;padding:18px 10px 14px !important;overflow-x:hidden;align-items:center;}' +
+      F + ' .pts-brand{margin:0 0 6px !important;justify-content:center;}' +
+      F + ' .pts-word,' + F + ' .pts-user-text,' + F + ' .pts-label,' + F + ' .pts-chev,' + F + ' .pts-theme,' + F + ' .pts-sub,' + F + ' .pts-grp-h{display:none !important;}' +
+      F + ' .pts-fold{position:static;margin:4px 0 16px;}' +
+      F + ' .pts-user{justify-content:center;padding:0 !important;margin:0 0 14px !important;background:none !important;border:0 !important;box-shadow:none !important;width:auto !important;}' +
+      F + ' .seq-sidebar-nav{width:100%;align-items:center;}' +
+      F + ' .seq-sidebar-link{justify-content:center;width:40px;height:38px;padding:0 !important;gap:0 !important;}' +
+      F + ' .seq-sidebar-link .icon{margin:0 !important;}' +
+      // only the section of the page you are on stays visible in the rail, below a thin line
+      F + ' .pts-grp{display:none !important;}' +
+      F + ' .pts-grp.pts-here{display:block !important;margin-top:10px;padding-top:10px;border-top:1px solid var(--border,rgba(12,14,19,.08));width:40px;}' +
+      F + ' .pts-grp.pts-here .pts-grp-in{visibility:visible !important;align-items:center;gap:1px;}' +
+      F + ' .pts-bottom{width:100%;display:flex;flex-direction:column;align-items:center;}';
+    document.head.appendChild(fs);
+
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'pts-fold'; btn.innerHTML = FOLD_IC;
+    var brand = host.querySelector('.pts-brand');
+    if (brand && brand.nextSibling) host.insertBefore(btn, brand.nextSibling); else host.appendChild(btn);
+    var act = host.querySelector('.pts-grp .seq-sidebar-link.active');
+    if (act) { var g = act.closest('.pts-grp'); if (g) g.classList.add('pts-here'); }
+
+    function labelOf(a) { var l = a.querySelector('.pts-label'); return l ? l.textContent.trim() : ''; }
+    function apply(on, animate) {
+      if (animate) { host.classList.add('pts-anim'); setTimeout(function () { host.classList.remove('pts-anim'); }, 260); }
+      root.classList.toggle('pts-folded', on);
+      var tip = (on ? 'Expand menu' : 'Collapse menu') + ' (' + (mac ? '⌘' : 'Ctrl') + '+\\)';
+      btn.setAttribute('aria-label', on ? 'Expand menu' : 'Collapse menu');
+      btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+      btn.title = tip;
+      [].forEach.call(host.querySelectorAll('.seq-sidebar-link'), function (a) {
+        if (on) { var t = labelOf(a); if (t) a.setAttribute('title', t); } else a.removeAttribute('title');
+      });
+      var av = host.querySelector('.pts-user');
+      if (av) { if (on) av.setAttribute('title', (document.getElementById('seqSidebarUserName') || {}).textContent || ''); else av.removeAttribute('title'); }
+      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+      try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+    }
+    var start = false; try { start = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    apply(start, false);
+    btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); apply(!root.classList.contains('pts-folded'), true); });
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === '\\' || e.code === 'Backslash')) {
+        if (document.body.classList.contains('pts-phone')) return;
+        e.preventDefault(); apply(!root.classList.contains('pts-folded'), true);
+      }
+    });
+  })();
   lockHref('navDashboard', 'boards.html');
 
   // ----- On a phone (and in the iPhone app): the side panel slides in from the left, and a tab bar sits at the bottom -----
