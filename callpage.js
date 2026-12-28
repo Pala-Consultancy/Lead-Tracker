@@ -355,6 +355,7 @@
     var out = '<div class="cp-glow" aria-hidden="true"></div><header class="cp-hero">' + (isPro(theme) && hero.badge !== false ? '<div class="cp-eyebrow"><i aria-hidden="true"></i>Booking confirmed</div>' : '') + '<h1' + ed('hero.title') + '>' + headline(hero.title || 'Your Call Is Confirmed!', hero.highlight) + '</h1>' + para(hero.subtitle, 'hero.subtitle') + '</header>';
     var step = 0, first = true;
     blocks.forEach(function (b, bi) {
+      if (b && b.hidden) return;                                   // hidden in the editor: not on the page
       var numbered = b.type !== 'results';
       if (numbered && !first) out += continueBar();
       first = false;
@@ -387,7 +388,7 @@
       }
       out += '<section class="cp-sec cp-' + esc(b.type) + '"' + (ED ? ' data-bi="' + bi + '"' : '') + '>' + (ED && blocks.length > 1 ? '<span class="cp-move" data-move="' + bi + '" title="Drag to move this step">\u2807 Move step</span>' : '') + head + body + '</section>';
     });
-    if (!blocks.length) out += '<section class="cp-sec"><div class="cp-frame cp-empty cp-short"><div>➕ Add your first step</div></div></section>';
+    if (!blocks.length) out += '<section class="cp-sec"><div class="cp-frame cp-empty cp-short"><div>+ Add your first step</div></div></section>';
     root.innerHTML = '<div class="cp-in">' + out + '</div>';
     try { loadThumbs(root); } catch (e) {}
     // a moving wall that's off screen stands still (and starts again when it scrolls into view)
